@@ -79,10 +79,11 @@ public static class AvatarCut {
     // -BlackBg: where the figure is, so the background fill stays out of its dark robe and shadows
     // (as dark as the black around it). Its clearly visible parts (rim light, skin, brass, the crystal:
     // further than SeenDist from the background) are joined over small gaps (closed by CloseR pixels),
-    // and everything they enclose is figure too, unless an enclosed patch is large and almost exactly
-    // the background colour (a real gap, between the staff and the robe, say).
-    const double SeenDist = 19, BareDist = 12;
-    const int CloseR = 10, BareMin = 400;
+    // and everything they enclose is figure too, unless an enclosed patch (of 150 pixels or more) is almost
+    // exactly the background colour: a real gap (between the staff and the robe, inside a loop of magic).
+    const double SeenDist = 19, BareDist = 16;
+    const int CloseR = 10, BareMin = 150;
+    const double MagicRing = 90;   // a small enclosed patch ringed this brightly (on average) is a gap in magic
 
     static bool[] Grow(bool[] m, int W, int H, int r, bool grow) {
         // Square dilation (grow) or erosion of mask m by r pixels, as two 1-D passes.
@@ -106,9 +107,15 @@ public static class AvatarCut {
         return o;
     }
 
-    static bool[] FigureInside(double[] dist, int W, int H) {
+    static bool[] FigureInside(double[] dist, byte[] px, int W, int H) {
         bool[] seen = new bool[W * H];
-        for (int k = 0; k < W * H; k++) seen[k] = dist[k] >= SeenDist;
+        // Bright, strongly coloured magic (sparks, swirls) is left out, so scattered sparks never join up
+        // and close in background between them; it shows anyway, through the colour key.
+        for (int k = 0; k < W * H; k++) {
+            int i = k * 4, mx = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])), mn = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
+            bool magic = mx >= 150 && mx - mn >= 0.45 * mx;
+            seen[k] = dist[k] >= SeenDist && !magic;
+        }
         bool[] closed = Grow(Grow(seen, W, H, CloseR, true), W, H, CloseR, false);
         // Outside: reached from the border without crossing the closed figure.
         bool[] outside = new bool[W * H];
@@ -137,7 +144,23 @@ public static class AvatarCut {
                 foreach (int n in new[] { x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1 })
                     if (n >= 0 && !done[n] && inside[n] && !closed[n] && dist[n] < BareDist) { done[n] = true; q.Enqueue(n); }
             }
-            if (comp.Count >= BareMin) foreach (int k in comp) inside[k] = false;
+            // Big ones are gaps; small ones too when bright magic rings them (specks among sparks), but
+            // not small ones in the dark cloth (the darkest bits of a robe's hem).
+            bool open = comp.Count >= BareMin;
+            if (!open) {
+                double ring = 0; int rn = 0;
+                foreach (int k in comp) {
+                    int x = k % W, y = k / W;
+                    for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                        int n = yy * W + xx;
+                        if (dist[n] >= BareDist) { ring += dist[n]; rn++; }
+                    }
+                }
+                open = rn > 0 && ring / rn >= MagicRing;
+            }
+            if (open) foreach (int k in comp) inside[k] = false;
         }
         return inside;
     }
@@ -162,7 +185,7 @@ public static class AvatarCut {
         }
         bool[] reached = new bool[W * H];
         // On black the figure's own shadows are as dark as the background: the fill must not get into it.
-        bool[] inside = BlackBg ? FigureInside(dist, W, H) : null;
+        bool[] inside = BlackBg ? FigureInside(dist, px, W, H) : null;
         var q = new Queue<int>();
         for (int x = 0; x < W; x++) { q.Enqueue(x); q.Enqueue((H - 1) * W + x); }
         for (int y = 0; y < H; y++) { q.Enqueue(y * W); q.Enqueue(y * W + W - 1); }
@@ -174,6 +197,22 @@ public static class AvatarCut {
             if (x > 0) q.Enqueue(k - 1); if (x < W - 1) q.Enqueue(k + 1);
             if (y > 0) q.Enqueue(k - W); if (y < H - 1) q.Enqueue(k + W);
         }
+        // -BlackBg: background enclosed by a loop of magic (a gap FigureInside gave back) is filled from
+        // inside, the same way, with the same soft edge.
+        if (inside != null) {
+            for (int k = 0; k < W * H; k++) if (!inside[k] && !reached[k] && dist[k] < BareDist) q.Enqueue(k);
+            while (q.Count > 0) {
+                int k = q.Dequeue();
+                if (reached[k] || dist[k] >= Soft || inside[k]) continue;
+                reached[k] = true;
+                int x = k % W, y = k / W;
+                if (x > 0) q.Enqueue(k - 1); if (x < W - 1) q.Enqueue(k + 1);
+                if (y > 0) q.Enqueue(k - W); if (y < H - 1) q.Enqueue(k + W);
+            }
+        }
+        // Outside the figure, anything not clearly visible is background or faint glow (specks of dark glow
+        // among sparks the fills couldn't reach): it is keyed by its colour like the edge.
+        if (inside != null) for (int k = 0; k < W * H; k++) if (!inside[k] && !reached[k] && dist[k] < Soft) reached[k] = true;
         // Background enclosed by the figure or its magic (a swirl closing around white, a gap between
         // hair and collar): any patch of near-white the border fill didn't reach is background too,
         // down to a dozen pixels. Crystal highlights are coloured, not white, so they stay. Pockets also
@@ -247,8 +286,9 @@ public static class AvatarCut {
         // shows as a light rim on the dark game background: trim two pixels off the outline (twice,
         // each pixel's alpha becomes the smallest in its 3x3 neighbourhood), then darken the pixels
         // right at the new outline, so any light left there turns into a dark edge.
-        byte[] e = Erode(Erode(o, W, H), W, H);
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        // On black (-BlackBg) there is no light rim, and the trim would turn small sparks into dark dots.
+        byte[] e = BlackBg ? o : Erode(Erode(o, W, H), W, H);
+        if (!BlackBg) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
             int k = y * W + x;
             if (e[k * 4 + 3] == 0) continue;
             bool edge = false;

@@ -103,6 +103,7 @@ object EnemyAvatars {
         EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f),
         // Made on a black background (cut-avatar.ps1 -BlackBg).
         EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt()),
+        EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt()),
     )
 
     /** The avatar of the k-th mage (0 = the first), or null if it has none yet. */
