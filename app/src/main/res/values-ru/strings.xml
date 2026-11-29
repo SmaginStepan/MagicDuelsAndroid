@@ -117,6 +117,21 @@
         <item>Колдун</item>
         <item>Архимаг</item>
         <item>Великий архимаг</item>
+        <item>Кователь чар</item>
+        <item>Владыка рун</item>
+        <item>Техномант</item>
+        <item>Эфиромант</item>
+        <item>Железный маг</item>
+        <item>Повелитель шестерней</item>
+        <item>Мудрец реактора</item>
+        <item>Архитехномант</item>
+        <item>Механомант</item>
+        <item>Владыка эфира</item>
+        <item>Заводной владыка</item>
+        <item>Колосс магии</item>
+        <item>Маг-титан</item>
+        <item>Звёздокованый</item>
+        <item>Вечный механизм</item>
     </string-array>
     <string-array name="mage_names">
         <item>Когвин</item>
@@ -137,5 +152,15 @@
         <item>Горран</item>
         <item>Ашкар</item>
         <item>Малахар</item>
+        <item>Форнак</item>
+        <item>Ориэль</item>
+        <item>Дракус</item>
+        <item>Тессра</item>
+        <item>Ворм</item>
+        <item>Кестран</item>
+        <item>Эзариэль</item>
+        <item>Никсар</item>
+        <item>Бронтус</item>
+        <item>Синдра</item>
     </string-array>
 </resources>

@@ -124,6 +124,21 @@
         <item>Warlock</item>
         <item>Archmage</item>
         <item>Grand Archmage</item>
+        <item>Spellforger</item>
+        <item>Runelord</item>
+        <item>Technomancer</item>
+        <item>Aethermancer</item>
+        <item>Ironmage</item>
+        <item>Gearlord</item>
+        <item>Reactor Sage</item>
+        <item>Arch-Technomancer</item>
+        <item>Mechanomancer</item>
+        <item>Aether Lord</item>
+        <item>Clockwork Sovereign</item>
+        <item>Arcane Colossus</item>
+        <item>Titan Magus</item>
+        <item>Starforged</item>
+        <item>Eternal Engine</item>
     </string-array>
     <string-array name="mage_names">
         <item>Cogwin</item>
@@ -144,5 +159,15 @@
         <item>Gorran</item>
         <item>Ashkar</item>
         <item>Malachar</item>
+        <item>Fornak</item>
+        <item>Oriel</item>
+        <item>Draxus</item>
+        <item>Tessra</item>
+        <item>Vorm</item>
+        <item>Kestran</item>
+        <item>Ezariel</item>
+        <item>Nyxar</item>
+        <item>Brontus</item>
+        <item>Cindra</item>
     </string-array>
 </resources>

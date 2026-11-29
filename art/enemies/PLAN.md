@@ -64,6 +64,16 @@ bot_02):
 | bot_16 | 18 | **Gorran**: heavy-set bearded warlock with a brass jaw and brass legs, back-mounted arcane engine with a purple core, purple crystal in spinning gears. Cut also -Close 6. **Relax** | 44627273-b150-4f60-a8f9-6191c4d045a2 (1) | d76f0c3e-557b-4bd9-b0f0-6b1b4e032dc9 (0) | 99ebcfa6-298d-46af-8829-215affb3d7fe (1), last frame |
 | bot_17 | 19 | **Ashkar**: slender sorcerer in a featureless brass mask, sand-coloured layered robe, two brass arms, three brass rings floating behind, sunset orange circuitry and crystal. **Relax** | da27fd7a-7dac-4b3d-ae80-2fafb5d49276 (1) | a42ff419-5f0f-4c6c-b1f9-d443c88e3e8c (1) | 42cc3960-72e4-4855-9f29-3ab4076096e7 (1), last frame |
 | bot_18 | 20 | **Malachar**: imposing archmage with a brass half-face plate, armoured brass chest with a glowing reactor core, brass arms with steam vents, midnight blue robe, icy blue crystal and sparks. Cut also -Haze. **Relax** | 6a280be0-ff8d-45ab-9e74-71f788e9c6ef (0) | cd15f836-f772-47b5-814d-945342173789 (3) | c3509fc4-26c1-4a99-9b78-8112f3edc7df (3), last frame |
+| bot_19 | 21 | **Fornak**: hulking golem-like battle mage, torso a riveted brass furnace with an amber fire grate, two heavy brass arms, bearded face under a brass helm, iron staff with an amber crystal. Cut `-BlackBg -Halo 30 -FrameBg`. **Relax** | 06db1847-ee8f-46f1-b455-ef6008714274 (1) | e17290e4-ca1b-44cb-ad5b-7020d01318bf (1) | b18530f7-88ee-4e30-878b-b17f3d02492c (0), last frame |
+| bot_20 | 22 | **Oriel**: tall veiled oracle woman, a halo of glowing pale gold brass lenses, brass hands, ivory and slate robe with brass shoulder plates, slender staff with a pale gold crystal eye. Cut `-BlackBg -Halo 30 -FrameBg`. **Relax** | b6f454ec-1f80-421d-88c7-2d9bde1f9b67 (0) | 54f241f3-28b3-4f5d-b7be-ab917d3f8476 (1), 0-4.6 s (ends back at idle) | 935697e9-2e57-4e3e-ac72-b4cc40622c2a (3), last frame |
+| bot_21 | 23 | **Draxus**: armoured knight-mage with a half-machine body, riveted chest, a massive brass engine arm with crimson vents, crimson visor slit, crimson crystal staff. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | 6e046825-a61b-45a0-b405-da8ce8d25088 (3) | 8ffa964f-9279-494b-bede-fa9d6bf143cf (2), 0-3.9 s (ends back at idle) | 9e20830b-d9b0-43b3-b242-179e8637b0ab (3), last frame |
+| bot_22 | 24 | **Tessra**: sorceress in a dress of brass cage hoops over dark teal cloth, brass legs, teal circuitry, two hovering drone orbs, teal crystal staff. Cut `-BlackBg -Halo 30 -FrameBg`. **Relax** | de635758-b38a-4fce-b534-b10348c7a81e (3) | 10c56ecc-7cfe-4b4d-842f-ad040bf4f92b (2) | 816c013c-8af4-4510-bf0e-8829af8b99eb (3), last frame |
+| bot_23 | 25 | **Vorm**: hunched old alchemist, half brass machinery, two tanks of acid green liquid on the back piped to a brass arm, breathing mask, crooked staff with a bubbling acid green crystal. Cut `-BlackBg -Halo 30 -FrameBg -Close 6`. **Relax** | 02ce162a-b395-4070-bfaf-f52e50f630ad (1) | d5c19ad3-58fa-4b61-af44-a0ba5ad3a26f (0) | 7f2cde27-744c-4f9e-ac17-b05232e7e995 (0), last frame |
+| bot_24 | 26 | **Kestran**: lean duelist, brass legs with steam jets, brass chest plate with ice blue circuitry, brass arm, short cape, blade-staff with an ice blue crystal. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | d7c0dbd4-1282-4b11-b7c2-cc8b159e299f (0) | 22f708be-0a69-425b-b345-8d115a338dc3 (0) | 31b33f3f-1954-426d-828d-c3d9ec08c0d5 (2), last frame |
+| bot_25 | 27 | **Ezariel**: tall gaunt priest with a brass spine and arms, brass mitre helmet with one violet eye, violet vestments, staff with a violet crystal in three brass rings. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | 72e5d20e-4136-4982-b83e-901dbd6ec313 (2) | c96fe68c-b736-4471-9260-f2f5f44de557 (1) | 5685da26-b4d7-4f37-8502-cd637c8695ad (1), last frame |
+| bot_26 | 28 | **Nyxar**: armoured warlock with a back-mounted arcane engine (magenta core), two drone orbs, brass arms, magenta circuitry on the scalp, magenta crystal staff. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | 161cecca-76d7-410c-80a5-f34c32c0b334 (0) | ae3a2571-5b16-4f04-a822-27d51612e3d6 (3) | 9003a702-1ed5-47db-bbff-0b922a24c2ff (0), last frame |
+| bot_27 | 29 | **Brontus**: massive armoured warlock, twin smoke stacks on the back engine, brass face grille, armoured arms with cyan-blue vents, cyan-blue crystal in a brass cage (asked cobalt, came out cyan). Cut `-BlackBg -Halo 30 -FrameBg -Close 6 -Haze (smoke)`. **Relax** | 053f3aa1-afaa-424d-942e-0b5826842f89 (1) | 58aa9e1c-2174-4b52-9959-db3fdd7cc623 (2) | 3ac8522e-df76-4021-8ec2-21e9696a950e (3), last frame |
+| bot_28 | 30 | **Cindra**: warlock woman, back engine with ember crystal pistons, brass arms and legs, brass half-face mask, staff with an ember crystal between brass gears. Cut `-BlackBg -Halo 30 -FrameBg -Close 6`. **Relax** | e652b20c-70ee-4fee-a8d9-f38049c6ac76 (2) | e77575e7-5227-4cd8-bd5e-367c32245480 (2) | dac43fbf-f0b9-40f6-989b-f1ebc21496fe (0), last frame |
 
 Dummies: one defeated image for both, `dummy_defeated.webp`: the last frame of
 b9db9d36-02df-4b59-a7fc-67ab0431de2c (4) (`… is struck by a powerful magic blast, its wooden post snaps
@@ -71,7 +81,7 @@ and it topples over …`).
 
 ## Roster plan (bots 19-50)
 
-Bots 1-18 are made (Apprentices 1-10, Adepts 11-18). The rest, in order, each a step more machine than
+Bots 1-28 are made (Apprentices 1-10, Adepts 11-20, Sorcerers 21-25, Warlocks 26-28). From bot 21 the titles go past Grand Archmage (Spellforger, Runelord … Eternal Engine, two bots each; `Opponents.titles`). From bot 19 every animation prompt adds `facing left the whole time and never turning away`. The rest, in order, each a step more machine than
 the last; accent colours rotate so neighbours differ. Names come with each bot.
 
 | Bots | Stage | Planned looks |
@@ -120,8 +130,8 @@ The standard sequence for the next opponent (mage k, `bot_kk`), with the user ch
    feet. Check the result on a dark background for leftover white specks (`-PocketMin`).
 5. **Add it.** Add it to `EnemyAvatars.all` in `ui/Avatars.kt` with its crystal position (`tipX`,
    `tipY`, measured on the idle frame) and glow colour, and its name as item k of `mage_names` in
-   `res/values`, `values-ru` and `values-es` and in `Opponents.names` (there are 12 names so far and
-   they repeat from mage 13, so every new bot gets a new one). Mages past the last one made still use
+   `res/values`, `values-ru` and `values-es` and in `Opponents.names` (there are 28 names so far and
+   they repeat from mage 29, so every new bot gets a new one). Mages past the last one made still use
    the drawn mage and their old names.
 6. **Record and check.** Add its row to the table above (name, look, image job, cast and defeat
    videos), build, install and check it on the phone.

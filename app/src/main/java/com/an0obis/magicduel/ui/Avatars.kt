@@ -121,6 +121,18 @@ object EnemyAvatars {
         EnemyAvatar("bot_16", R.drawable.bot_16, R.drawable.bot_16_cast1, R.drawable.bot_16_defeated, 0.18f, 0.71f, 0xFFDD64F7.toInt()),
         EnemyAvatar("bot_17", R.drawable.bot_17, R.drawable.bot_17_cast1, R.drawable.bot_17_defeated, 0.83f, 0.30f, 0xFFF5912B.toInt()),
         EnemyAvatar("bot_18", R.drawable.bot_18, R.drawable.bot_18_cast1, R.drawable.bot_18_defeated, 0.77f, 0.11f, 0xFF6FE9F6.toInt()),
+        // Sorcerers and warlocks (bots 19-28): made in Relax, cut with -BlackBg -Halo 30 and per bot
+        // -FrameBg (19, 20, 22, 23, 27, 28), -Close 6 (23, 27, 28) or -Close 3 (21, 24-26), -Haze (27's smoke).
+        EnemyAvatar("bot_19", R.drawable.bot_19, R.drawable.bot_19_cast1, R.drawable.bot_19_defeated, 0.17f, 0.15f, 0xFFF4982E.toInt()),
+        EnemyAvatar("bot_20", R.drawable.bot_20, R.drawable.bot_20_cast1, R.drawable.bot_20_defeated, 0.32f, 0.26f, 0xFFF2D58A.toInt()),
+        EnemyAvatar("bot_21", R.drawable.bot_21, R.drawable.bot_21_cast1, R.drawable.bot_21_defeated, 0.12f, 0.83f, 0xFFFF4A3A.toInt()),
+        EnemyAvatar("bot_22", R.drawable.bot_22, R.drawable.bot_22_cast1, R.drawable.bot_22_defeated, 0.80f, 0.27f, 0xFF46D9C6.toInt()),
+        EnemyAvatar("bot_23", R.drawable.bot_23, R.drawable.bot_23_cast1, R.drawable.bot_23_defeated, 0.16f, 0.42f, 0xFF7CF08C.toInt()),
+        EnemyAvatar("bot_24", R.drawable.bot_24, R.drawable.bot_24_cast1, R.drawable.bot_24_defeated, 0.61f, 0.13f, 0xFF8FE6FF.toInt()),
+        EnemyAvatar("bot_25", R.drawable.bot_25, R.drawable.bot_25_cast1, R.drawable.bot_25_defeated, 0.27f, 0.26f, 0xFFE05FDE.toInt()),
+        EnemyAvatar("bot_26", R.drawable.bot_26, R.drawable.bot_26_cast1, R.drawable.bot_26_defeated, 0.86f, 0.16f, 0xFFFB44EF.toInt()),
+        EnemyAvatar("bot_27", R.drawable.bot_27, R.drawable.bot_27_cast1, R.drawable.bot_27_defeated, 0.16f, 0.23f, 0xFF06DAF5.toInt()),
+        EnemyAvatar("bot_28", R.drawable.bot_28, R.drawable.bot_28_cast1, R.drawable.bot_28_defeated, 0.40f, 0.14f, 0xFFF77C23.toInt()),
     )
 
     /** The avatar of the k-th mage (0 = the first), or null if it has none yet. */

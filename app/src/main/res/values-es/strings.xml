@@ -117,6 +117,21 @@
         <item>Brujo</item>
         <item>Archimago</item>
         <item>Gran archimago</item>
+        <item>Forjador de hechizos</item>
+        <item>Señor de las runas</item>
+        <item>Tecnomante</item>
+        <item>Etermante</item>
+        <item>Mago de hierro</item>
+        <item>Señor de los engranajes</item>
+        <item>Sabio del reactor</item>
+        <item>Architecnomante</item>
+        <item>Mecanomante</item>
+        <item>Señor del éter</item>
+        <item>Soberano mecánico</item>
+        <item>Coloso arcano</item>
+        <item>Mago titán</item>
+        <item>Forjado en estrellas</item>
+        <item>Motor eterno</item>
     </string-array>
     <string-array name="mage_names">
         <item>Cogwin</item>
@@ -137,5 +152,15 @@
         <item>Gorran</item>
         <item>Ashkar</item>
         <item>Malachar</item>
+        <item>Fornak</item>
+        <item>Oriel</item>
+        <item>Draxus</item>
+        <item>Tessra</item>
+        <item>Vorm</item>
+        <item>Kestran</item>
+        <item>Ezariel</item>
+        <item>Nyxar</item>
+        <item>Brontus</item>
+        <item>Cindra</item>
     </string-array>
 </resources>

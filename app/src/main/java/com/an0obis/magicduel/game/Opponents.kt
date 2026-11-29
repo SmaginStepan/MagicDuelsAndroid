@@ -81,11 +81,17 @@ object Opponents {
     private val titles = listOf(
         "Novice", "Apprentice", "Initiate", "Adept", "Conjurer",
         "Magus", "Sorcerer", "Warlock", "Archmage", "Grand Archmage",
+        // Past Grand Archmage (bots 21-50, two per title), as the mages turn into machines.
+        "Spellforger", "Runelord", "Technomancer", "Aethermancer", "Ironmage",
+        "Gearlord", "Reactor Sage", "Arch-Technomancer", "Mechanomancer", "Aether Lord",
+        "Clockwork Sovereign", "Arcane Colossus", "Titan Magus", "Starforged", "Eternal Engine",
     )
     private val names = listOf(
         "Cogwin", "Rustjaw", "Ozrin", "Tamsa", "Brannoc", "Rimeya",
         "Vexa", "Voltan", "Druven", "Ysolde", "Harrow", "Quill",
         "Morwen", "Kaldrek", "Vaelis", "Gorran", "Ashkar", "Malachar",
+        "Fornak", "Oriel", "Draxus", "Tessra", "Vorm", "Kestran",
+        "Ezariel", "Nyxar", "Brontus", "Cindra",
     )
     private val robes = listOf(0xFF7A3E9D, 0xFFB0432F, 0xFF2F7D6B, 0xFF8E2C3A, 0xFF9A7A1F, 0xFF3E4FA8)
 
