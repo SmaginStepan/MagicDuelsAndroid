@@ -194,6 +194,17 @@ class BattleTest {
     }
 
     @Test
+    fun theTestWinEndsTheRoundInYourFavour() {
+        val b = Battle(Opponents.forLevel(12), seed = 1, introTime = 0f)
+        assertTrue(b.debugWin())
+        assertEquals(Side.PLAYER, b.winner)
+        assertEquals(0, b.enemy.hp)
+        assertTrue(b.drainEvents().contains(BattleEvent.GameOver(Side.PLAYER)))
+        assertFalse(b.debugWin()) // only once
+        assertFalse(downedBattle().debugWin()) // not while you are down
+    }
+
+    @Test
     fun atZeroHpYouGoDownAndTheDuelPauses() {
         val b = downedBattle()
         assertTrue(b.playerDown)

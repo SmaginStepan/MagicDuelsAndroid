@@ -253,6 +253,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private val dialogButtons = LinkedHashMap<String, RectF>()
     private val dialogCard = RectF()
     private val battleMenuButton = RectF()
+    // The enemy's name and HP bar: in debug builds a tap there wins the round at once (for testing).
+    private val enemyHpRect = RectF()
 
     /** "Cancel cast" button above your mage; only shown (and tappable) while you are casting. */
     private val cancelCastButton = RectF()
@@ -1080,6 +1082,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             if (endTimer > endCardDelay() + TAP_DELAY) nextBattle()
             return true
         }
+        if (BuildConfig.DEBUG && enemyHpRect.contains(x, y)) {
+            if (battle.debugWin()) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            return true
+        }
         if (hintCloseButton.contains(x, y)) {
             closeHint()
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -1337,6 +1343,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         label(c, opponentName(battle.opponent), x, enemyTop + 0.42f * u, nameSize, Pal.TEXT, Paint.Align.LEFT)
         label(c, hpText, x + w, enemyTop + 0.42f * u, 0.3f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
         drawHpBar(c, x, enemyTop + 0.56f * u, w, 0.26f * u, Side.ENEMY, Pal.ENEMY_HP)
+        enemyHpRect.set(x - 0.2f * u, enemyTop, x + w + 0.2f * u, enemyTop + 0.95f * u)
 
         val chipsTop = enemyTop + 1.08f * u
         if (battle.botQueue.isEmpty()) {

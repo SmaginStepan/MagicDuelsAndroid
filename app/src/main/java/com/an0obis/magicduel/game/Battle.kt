@@ -662,6 +662,16 @@ class Battle(
         end(side.opponent)
     }
 
+    /**
+     * For testing (the screen offers it in debug builds only): the enemy takes all its remaining HP
+     * at once, so the round ends in your win exactly as if your last spell had landed.
+     */
+    fun debugWin(): Boolean {
+        if (!started || winner != null || playerDown) return false
+        hurt(Side.ENEMY, enemy.hp)
+        return true
+    }
+
     private fun end(winner: Side) {
         this.winner = winner
         player.cancelCast()
