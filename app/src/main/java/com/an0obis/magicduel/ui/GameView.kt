@@ -910,7 +910,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 }
                 afterglow[e.side.ordinal] = 1f
                 lastCastColor[e.side.ordinal] = art.color(e.element)
-                sounds.play(Sounds.Fx.LAUNCH, 0.55f)
+                sounds.launch(e.element, 0.55f)
             }
             // Elements with a freeze clip show the shot freezing (drawFreeze); the others get a frost ring.
             is BattleEvent.Landed -> {
@@ -2709,7 +2709,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val rowH = 0.8f * u
         val avatarH = 3.6f * u
         val packH = 1.3f * u
-        val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + 2 * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u + rowH + 0.35f * u + rowH + pad
+        val creditH = 0.45f * u
+        val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + 2 * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u + rowH + 0.35f * u + rowH + creditH + pad
         val cx = width / 2f
         val cy = height / 2f
         dialogCard.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
@@ -2779,6 +2780,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val close = RectF(cx - 1.4f * u, y, cx + 1.4f * u, y + rowH)
         drawButton(c, close, s(R.string.close), null, primary = false, small = true)
         dialogButtons["close"] = close
+        // The spell launch sounds are CC BY 4.0, which asks for this credit (see audio/SOUNDS.md).
+        val credit = s(R.string.sound_credit)
+        text.textSize = 0.22f * u
+        val creditSize = 0.22f * u * min(1f, (x1 - x0) / text.measureText(credit))
+        label(c, credit, cx, y + rowH + creditH * 0.75f, creditSize, Pal.TEXT_DIM, Paint.Align.CENTER)
     }
 
     /**

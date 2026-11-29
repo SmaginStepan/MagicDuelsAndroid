@@ -13,7 +13,7 @@ import kotlin.random.Random
  * sounds don't feel mechanical. Nothing plays while [enabled] is false (Options → Sound effects).
  */
 class Sounds(context: Context) {
-    enum class Fx { CAST, LAUNCH, FREEZE, POP, WALL_BREAK, WALL_SHARDS, REFRESH, HIT_FIRE, HIT_WATER, HIT_EARTH, HIT_AIR, HIT_SHADOW, UI_CLICK, UI_MENU, UI_TOGGLE, UI_BACK, WIN, LOSE }
+    enum class Fx { CAST, LAUNCH, LAUNCH_FIRE, LAUNCH_WATER, LAUNCH_EARTH, LAUNCH_AIR, LAUNCH_LIGHTNING, FREEZE, POP, WALL_BREAK, WALL_SHARDS, REFRESH, HIT_FIRE, HIT_WATER, HIT_EARTH, HIT_AIR, HIT_SHADOW, UI_CLICK, UI_MENU, UI_TOGGLE, UI_BACK, WIN, LOSE }
 
     var enabled = true
 
@@ -30,6 +30,11 @@ class Sounds(context: Context) {
     private val ids: Map<Fx, IntArray> = mapOf(
         Fx.CAST to intArrayOf(R.raw.sfx_cast),
         Fx.LAUNCH to intArrayOf(R.raw.sfx_launch),
+        Fx.LAUNCH_FIRE to intArrayOf(R.raw.sfx_launch_fire),
+        Fx.LAUNCH_WATER to intArrayOf(R.raw.sfx_launch_water),
+        Fx.LAUNCH_EARTH to intArrayOf(R.raw.sfx_launch_earth),
+        Fx.LAUNCH_AIR to intArrayOf(R.raw.sfx_launch_air),
+        Fx.LAUNCH_LIGHTNING to intArrayOf(R.raw.sfx_launch_lightning),
         Fx.FREEZE to intArrayOf(R.raw.sfx_freeze_1, R.raw.sfx_freeze_2),
         Fx.POP to intArrayOf(R.raw.sfx_pop_1, R.raw.sfx_pop_2),
         Fx.HIT_FIRE to intArrayOf(R.raw.sfx_hit_fire_1, R.raw.sfx_hit_fire_2),
@@ -57,6 +62,19 @@ class Sounds(context: Context) {
         val v = volume.coerceIn(0f, 1f)
         pool.play(id, v, v, 1, 0, 0.94f + Random.nextFloat() * 0.12f)
     }
+
+    /** A shot of [e] is launched: each element has its own sound; shadow keeps the shared one. */
+    fun launch(e: Element, volume: Float = 1f) = play(
+        when (e) {
+            Element.FIRE -> Fx.LAUNCH_FIRE
+            Element.WATER -> Fx.LAUNCH_WATER
+            Element.EARTH -> Fx.LAUNCH_EARTH
+            Element.AIR -> Fx.LAUNCH_AIR
+            Element.LIGHTNING -> Fx.LAUNCH_LIGHTNING
+            Element.SHADOW -> Fx.LAUNCH
+        },
+        volume,
+    )
 
     /** Magic of [e] hits a mage. */
     fun hit(e: Element, volume: Float = 1f) = play(

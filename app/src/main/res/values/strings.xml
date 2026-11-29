@@ -48,6 +48,8 @@
     <string name="chain_fmt">Chain ×%1$d!</string>
     <string name="dummy_info">Training dummy: doesn\'t fire back</string>
     <string name="victory">Victory!</string>
+    <!-- Attribution required by CC BY 4.0 (audio/SOUNDS.md); the same in every language. -->
+    <string name="sound_credit" translatable="false">Spell sounds: &quot;8 Magic Attacks&quot; by leohpaz (OpenGameArt), CC BY 4.0</string>
     <string name="defeated">Defeated</string>
     <string name="beaten_fmt">You defeated %1$s</string>
     <string name="wins_fmt">%1$s wins this time</string>
