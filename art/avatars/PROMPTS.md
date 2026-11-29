@@ -129,7 +129,10 @@ blue magic and add `Deep saturated icy blue magic, no white glare, no bright fla
 | cast3 | a ring of runes round the crystal, then a projectile streaks right | A (`ANqvLOYqcqD9…`) | 0–4.9 s |
 | defeat | struck by a blast, staggers, drops the staff, sinks to his knees, head bowed | A (`ANqvLOawbogE…`) | 2.25–6.4 s (after the blast and its motion blur) |
 
-Cut with `cut-avatar.ps1 -Avatar mage -DefeatSheet -PocketMin 1 -FigureMargin 0.12 -NoWhite -ColorToAlpha`.
+Cut with `cut-avatar.ps1 -Avatar mage -DefeatSheet -PocketMin 1 -FigureMargin 0.12 -NoWhite -ColorToAlpha -ReviveGlow -FadeSides 60`.
+His crop already spans the whole video width, so magic and the cloak that run off the video were cut in a
+straight line at the frame's side; `-FadeSides 60` fades every clip out over its outer 60 video pixels
+(2026-11-29).
 His frost magic is white-blue, so erasing white (`-NoWhite`) left holes and pale halos. `-ColorToAlpha`
 un-blends every pale or bright-blue pixel outside the figure (his pose in each clip's first frame) from
 the white background with the least opacity that explains it: white goes clear, pale blue becomes a
@@ -222,7 +225,7 @@ light. Without it the sorceress's violet aura was a flat pale-violet blob and th
 rims. Their skin, robes, hair, the mage's grey-blue beard and his white crystal never match that rule.
 
 Cut with:
-- `cut-avatar.ps1 -Avatar mage … -ColorToAlpha -ReviveGlow`
+- `cut-avatar.ps1 -Avatar mage … -ColorToAlpha -ReviveGlow -FadeSides 60`
 - `cut-avatar.ps1 -Avatar sorceress … -NoWhite -ReviveGlow`
 - the conjurer's usual command.
 

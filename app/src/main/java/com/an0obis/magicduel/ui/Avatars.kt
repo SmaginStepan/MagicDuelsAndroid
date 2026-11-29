@@ -107,6 +107,8 @@ object EnemyAvatars {
         EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt()),
         // Cut with -Haze: her cast fills the frame with frost dust.
         EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt()),
+        // Cut with -Halo 30: her magenta crystal and bolt glow softly instead of in dark discs.
+        EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt()),
     )
 
     /** The avatar of the k-th mage (0 = the first), or null if it has none yet. */

@@ -11,6 +11,8 @@
 #   -Shadow removes a pale ground shadow under the feet (bot_02)
 #   -FigureMargin 0.1 crops to the figure (first frames and the defeated pose) plus 10% of the height,
 #       letting magic that fills the frame run past the edges (Google Flow clips: the sorceress)
+#   -FadeSides 60 fades every clip out over 60 video pixels at its left and right sides, so magic or a cloak
+#       running off the video ends softly instead of in a straight line (the mage, whose crop spans the whole video)
 #   -NoWhite erases pale whitish parts of the magic, which read as flat white patches in the game
 #   -FillCores (with -NoWhite) fills a white core enclosed by the spell with its colour instead of a hole (the mage)
 #   -ColorToAlpha un-blends pale magic outside the figure from white (white clear, pale blue a faint glow): the mage
@@ -18,6 +20,7 @@
 #   -BlackBg: the figure is on a plain black background (enemies from bot_03, art/enemies/PLAN.md)
 #   -Close 18 (with -BlackBg) bridges wider gaps in the figure's outline: a robe nearly as grey as the background (bot_05)
 #   -Haze (with -BlackBg) for frost dust: dim coloured haze and small pale specks don't join into the figure (bot_06)
+#   -Halo 30 (with -BlackBg): dim pixels within 30 px of a bright coloured light are its glow, made see-through (bot_07)
 #   -ReviveGlow un-blends the revive clip's aura of any colour from white (colour-to-alpha for that clip
 #       only, the others are cut as before): the sorceress's violet aura
 #
@@ -28,7 +31,7 @@
 # the animations and the defeated image line up exactly.
 param([string]$Avatar, [string]$Art = 'art\avatars', [string]$Prefix = 'avatar_', [int]$Height = 300, [int]$Cols = 8,
       [switch]$DefeatSheet, [switch]$NoIdle, [double]$PocketSeed = 18, [int]$PocketMin = 12, [switch]$Shadow,
-      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze)
+      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze, [int]$FadeSides = 0, [int]$Halo = 0)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -91,6 +94,7 @@ public static class AvatarCut {
     // a cloud of sparks counts as magic too, and pale specks smaller than SpeckMax pixels are not figure,
     // so neither joins up and closes in black between them; outside the figure, glow is un-blended from
     // black (alpha from brightness, full at GlowFull).
+    static int HaloR = 0; const double HaloDim = 90;   // -Halo, see FigureInside
     static bool Haze = false; const int SpeckMax = 1000, PartMin = 1500; const double GlowFull = 110;
 
     static bool[] Grow(bool[] m, int W, int H, int r, bool grow) {
@@ -152,6 +156,17 @@ public static class AvatarCut {
             seen[k] = dist[k] >= SeenDist && !magic;
         }
         if (Haze) DropSpecks(seen, W, H, SpeckMax);
+        // -Halo R: the soft glow round a bright light (a crystal, a bolt) is as dull as the robe in colour, so
+        // it is told by place: dim pixels within R of a bright, saturated core are glow, not figure.
+        if (HaloR > 0) {
+            bool[] core = new bool[W * H];
+            for (int k = 0; k < W * H; k++) {
+                int i = k * 4, mx = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])), mn = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
+                core[k] = mx >= 220 && mx - mn >= 0.5 * mx;
+            }
+            bool[] zone = Grow(core, W, H, HaloR, true);
+            for (int k = 0; k < W * H; k++) if (zone[k] && !core[k] && dist[k] < HaloDim) seen[k] = false;
+        }
         bool[] closed = Grow(Grow(seen, W, H, CloseR, true), W, H, CloseR, false);
         // -Haze: closing rounds a snowflake into a dark blob; only big parts (the figure, the staff) count.
         if (Haze) DropSpecks(closed, W, H, PartMin);
@@ -381,7 +396,7 @@ public static class AvatarCut {
             double a = reached[k] ? Math.Min(1.0, Math.Max(0.0, (dist[k] - Hard) / (Soft - Hard))) : 1.0;
             // -Haze: outside the figure everything is glow on black: its alpha grows with its brightness, so dim
             // haze turns see-through instead of a solid dark patch on the game background.
-            if (Haze && inside != null && !inside[k]) a = Math.Min(1.0, dist[k] / GlowFull);
+            if ((Haze || HaloR > 0) && inside != null && !inside[k]) a = Math.Min(1.0, Math.Max(0.0, dist[k] - Hard / 2) / (GlowFull - Hard / 2));   // the faintest noise stays clear
             if (a <= 0) continue;
             for (int c = 0; c < 3; c++) o[i + c] = (byte)Math.Min(255, Math.Max(0, (px[i + c] - (1 - a) * (bgp != null ? bgp[k * 3 + c] : bg[c])) / a));
             o[i + 3] = (byte)(a * 255);
@@ -728,20 +743,20 @@ public static class AvatarCut {
     // defeatIndex) unless null. All share one crop.
     // The revive's glow, and the conjurer's fire, can reach the clip's sides and top (a crystal held near
     // the edge, a blast leaving the frame): fade it out there instead of cutting it off in a straight line.
-    static void FadeEdges(byte[] e, int W, int H) {
+    static void FadeEdges(byte[] e, int W, int H, int fade = EdgeFade, bool top = true) {
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
-            int d = Math.Min(y, Math.Min(x, W - 1 - x));
-            if (d >= EdgeFade) continue;
+            int d = Math.Min(x, W - 1 - x); if (top) d = Math.Min(d, y);
+            if (d >= fade) continue;
             int i = (y * W + x) * 4;
-            e[i + 3] = (byte)(e[i + 3] * d / EdgeFade);
+            e[i + 3] = (byte)(e[i + 3] * d / fade);
         }
     }
 
     // reviveIndex: the clip that rises from the defeated pose to the idle one (or -1). It takes no part
     // in the crop (its ends are the defeated and idle poses, already framed), and with ColorToAlpha its
     // figure mask covers both ends, the kneeling and the standing figure.
-    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze) {
-        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; Haze = haze;
+    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, int halo) {
+        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; Haze = haze; HaloR = halo;
         PocketSeed = pocketSeed; PocketMin = pocketMin; Shadow = shadow; NoWhite = noWhite; FillCores = fillCores; ColorToAlpha = colorToAlpha; HotCores = hotCores;
         var casts = new List<List<byte[]>>();
         int W = 0, H = 0;
@@ -771,6 +786,7 @@ public static class AvatarCut {
                     // -ColorToAlpha: the clip's first frame (the pose) marks where the figure is.
                     if (ColorToAlpha && frames.Count == 0 && Mask == null) { Mask = FigureMask(cut, W, H); cut = Cut(Read(b), W, H); }
                     if (ReviveClip || HotCores) FadeEdges(cut, W, H);   // the conjurer: fire runs off the frame
+                    if (fadeSides > 0) FadeEdges(cut, W, H, fadeSides, false);   // -FadeSides: every clip, its sides only
                     frames.Add(cut);
                 }
             casts.Add(frames);
@@ -832,5 +848,5 @@ $defeated = if ($defeatIndex -ge 0) { Join-Path $res "${base}_defeated.png" } el
 # -BlackBg: figures on a plain black background (enemies from bot_03): tighter edges.
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
-[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent)
+[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $Halo)
 & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })
