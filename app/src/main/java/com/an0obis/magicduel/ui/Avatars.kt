@@ -109,6 +109,18 @@ object EnemyAvatars {
         EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt()),
         // Cut with -Halo 30: her magenta crystal and bolt glow softly instead of in dark discs.
         EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt()),
+        EnemyAvatar("bot_08", R.drawable.bot_08, R.drawable.bot_08_cast1, R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt()),
+        // Adepts and on (bots 9-18): made in Relax, cut with -BlackBg -Halo 30 (12 and 14-18 also -FrameBg; 16 -Close 6; 18 -Haze).
+        EnemyAvatar("bot_09", R.drawable.bot_09, R.drawable.bot_09_cast1, R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt()),
+        EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt()),
+        EnemyAvatar("bot_11", R.drawable.bot_11, R.drawable.bot_11_cast1, R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt()),
+        EnemyAvatar("bot_12", R.drawable.bot_12, R.drawable.bot_12_cast1, R.drawable.bot_12_defeated, 0.87f, 0.36f, 0xFFF4C546.toInt()),
+        EnemyAvatar("bot_13", R.drawable.bot_13, R.drawable.bot_13_cast1, R.drawable.bot_13_defeated, 0.18f, 0.18f, 0xFF17D19E.toInt()),
+        EnemyAvatar("bot_14", R.drawable.bot_14, R.drawable.bot_14_cast1, R.drawable.bot_14_defeated, 0.80f, 0.19f, 0xFFF0532D.toInt()),
+        EnemyAvatar("bot_15", R.drawable.bot_15, R.drawable.bot_15_cast1, R.drawable.bot_15_defeated, 0.32f, 0.14f, 0xFF2CDDDF.toInt()),
+        EnemyAvatar("bot_16", R.drawable.bot_16, R.drawable.bot_16_cast1, R.drawable.bot_16_defeated, 0.18f, 0.71f, 0xFFDD64F7.toInt()),
+        EnemyAvatar("bot_17", R.drawable.bot_17, R.drawable.bot_17_cast1, R.drawable.bot_17_defeated, 0.83f, 0.30f, 0xFFF5912B.toInt()),
+        EnemyAvatar("bot_18", R.drawable.bot_18, R.drawable.bot_18_cast1, R.drawable.bot_18_defeated, 0.77f, 0.11f, 0xFF6FE9F6.toInt()),
     )
 
     /** The avatar of the k-th mage (0 = the first), or null if it has none yet. */
