@@ -17,6 +17,7 @@
 #   -HotCores (with -ColorToAlpha) also un-blends warm glow and fills white-hot cores of fire: the conjurer
 #   -BlackBg: the figure is on a plain black background (enemies from bot_03, art/enemies/PLAN.md)
 #   -Close 18 (with -BlackBg) bridges wider gaps in the figure's outline: a robe nearly as grey as the background (bot_05)
+#   -Haze (with -BlackBg) for frost dust: dim coloured haze and small pale specks don't join into the figure (bot_06)
 #   -ReviveGlow un-blends the revive clip's aura of any colour from white (colour-to-alpha for that clip
 #       only, the others are cut as before): the sorceress's violet aura
 #
@@ -27,7 +28,7 @@
 # the animations and the defeated image line up exactly.
 param([string]$Avatar, [string]$Art = 'art\avatars', [string]$Prefix = 'avatar_', [int]$Height = 300, [int]$Cols = 8,
       [switch]$DefeatSheet, [switch]$NoIdle, [double]$PocketSeed = 18, [int]$PocketMin = 12, [switch]$Shadow,
-      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10)
+      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -86,6 +87,11 @@ public static class AvatarCut {
     const double SeenDist = 19, BareDist = 8;
     static int CloseR = 10; const int BareMin = 150;   // CloseR: -Close (wider for a robe as grey as the background)
     const double MagicRing = 90;   // a small enclosed patch ringed this brightly (on average) is a gap in magic
+    // -Haze: a clip full of frost dust (bot_06): the dim, strongly coloured haze around a glowing crystal or
+    // a cloud of sparks counts as magic too, and pale specks smaller than SpeckMax pixels are not figure,
+    // so neither joins up and closes in black between them; outside the figure, glow is un-blended from
+    // black (alpha from brightness, full at GlowFull).
+    static bool Haze = false; const int SpeckMax = 1000, PartMin = 1500; const double GlowFull = 110;
 
     static bool[] Grow(bool[] m, int W, int H, int r, bool grow) {
         // Square dilation (grow) or erosion of mask m by r pixels, as two 1-D passes.
@@ -109,16 +115,46 @@ public static class AvatarCut {
         return o;
     }
 
+    static bool HazeColour(byte[] px, int i) {
+        // Dim or bright, but strongly coloured: frost glow (cyan; a navy robe is greyer and bluer).
+        int mx = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])), mn = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
+        return mx >= 12 && mx - mn >= 0.6 * mx && px[i + 1] >= 0.72 * px[i];   // px is BGR: green near blue, cyan not navy
+    }
+
+    static void DropSpecks(bool[] m, int W, int H, int min) {
+        // Clears 8-connected parts of m smaller than min pixels.
+        bool[] done = new bool[W * H];
+        var q = new Queue<int>(); var comp = new List<int>();
+        for (int s = 0; s < W * H; s++) {
+            if (!m[s] || done[s]) continue;
+            comp.Clear(); q.Enqueue(s); done[s] = true;
+            while (q.Count > 0) {
+                int k = q.Dequeue(); comp.Add(k);
+                int x = k % W, y = k / W;
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                    int xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                    int n = yy * W + xx;
+                    if (m[n] && !done[n]) { done[n] = true; q.Enqueue(n); }
+                }
+            }
+            if (comp.Count < min) foreach (int k in comp) m[k] = false;
+        }
+    }
+
     static bool[] FigureInside(double[] dist, byte[] px, int W, int H) {
         bool[] seen = new bool[W * H];
         // Bright, strongly coloured magic (sparks, swirls) is left out, so scattered sparks never join up
         // and close in background between them; it shows anyway, through the colour key.
         for (int k = 0; k < W * H; k++) {
             int i = k * 4, mx = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])), mn = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
-            bool magic = mx >= 150 && mx - mn >= 0.45 * mx;
+            bool magic = (mx >= 150 && mx - mn >= 0.45 * mx) || (Haze && HazeColour(px, i));
             seen[k] = dist[k] >= SeenDist && !magic;
         }
+        if (Haze) DropSpecks(seen, W, H, SpeckMax);
         bool[] closed = Grow(Grow(seen, W, H, CloseR, true), W, H, CloseR, false);
+        // -Haze: closing rounds a snowflake into a dark blob; only big parts (the figure, the staff) count.
+        if (Haze) DropSpecks(closed, W, H, PartMin);
         // Outside: reached from the border without crossing the closed figure.
         bool[] outside = new bool[W * H];
         var q = new Queue<int>();
@@ -343,6 +379,9 @@ public static class AvatarCut {
                 continue;
             }
             double a = reached[k] ? Math.Min(1.0, Math.Max(0.0, (dist[k] - Hard) / (Soft - Hard))) : 1.0;
+            // -Haze: outside the figure everything is glow on black: its alpha grows with its brightness, so dim
+            // haze turns see-through instead of a solid dark patch on the game background.
+            if (Haze && inside != null && !inside[k]) a = Math.Min(1.0, dist[k] / GlowFull);
             if (a <= 0) continue;
             for (int c = 0; c < 3; c++) o[i + c] = (byte)Math.Min(255, Math.Max(0, (px[i + c] - (1 - a) * (bgp != null ? bgp[k * 3 + c] : bg[c])) / a));
             o[i + 3] = (byte)(a * 255);
@@ -701,8 +740,8 @@ public static class AvatarCut {
     // reviveIndex: the clip that rises from the defeated pose to the idle one (or -1). It takes no part
     // in the crop (its ends are the defeated and idle poses, already framed), and with ColorToAlpha its
     // figure mask covers both ends, the kneeling and the standing figure.
-    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close) {
-        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close;
+    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze) {
+        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; Haze = haze;
         PocketSeed = pocketSeed; PocketMin = pocketMin; Shadow = shadow; NoWhite = noWhite; FillCores = fillCores; ColorToAlpha = colorToAlpha; HotCores = hotCores;
         var casts = new List<List<byte[]>>();
         int W = 0, H = 0;
@@ -793,5 +832,5 @@ $defeated = if ($defeatIndex -ge 0) { Join-Path $res "${base}_defeated.png" } el
 # -BlackBg: figures on a plain black background (enemies from bot_03): tighter edges.
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
-[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close)
+[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent)
 & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })

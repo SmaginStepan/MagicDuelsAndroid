@@ -51,6 +51,7 @@ bot_02):
 | bot_03 | 5 | **Ozrin**: gaunt grey-bearded hedge mage, patched violet robe, brass ear piece with glowing violet coils, small clockwork shoulder pauldron, gnarled copper-wired staff with a violet crystal. **First on black** | a6078ca9-1301-461a-9a90-9d3af7a98c15 (0) | f16ff197-138f-463d-8b12-115e87f09504 (0) | 2320a8af-37c7-452c-9645-5a394a8dd6c9 (1), last frame |
 | bot_04 | 6 | **Tamsa**: stocky red-haired, freckled alchemist apprentice, mossy dark green robe with a leather apron, big brass clockwork left arm with glowing acid green vials, brass goggles, short brass staff with a bubbling acid green flask | 9b322a66-be2f-4c19-adf1-5ab5fdf960d1 (0) | f456c188-190c-4026-a777-23fc15a1a87c (2) | 5eeed165-7dcd-4eac-9ce0-378bb0082e04 (1), last frame |
 | bot_05 | 7 | **Brannoc**: broad-shouldered bearded battle mage, charcoal robe with crimson sashes, riveted brass clockwork forearm with a crimson core in the palm, iron staff with a crimson crystal in a brass claw. All in **Relax** mode. Its "black" came out dark grey with a gradient: cut with `-BlackBg -Close 18` | ad1cc48d-5fcb-48c8-a7b4-edb4f73cfeaf (3) | 3d8a9451-10fb-4e4b-8512-db9d9a39720d (1) | dc38e37b-0dc1-4dae-a943-c9d7fa418ebc (1), last frame |
+| bot_06 | 8 | **Rimeya**: tall slender young frost mage with a long silver-white braid, dark navy hooded robe with a pale grey sash, brass clockwork left hand with glowing ice blue finger joints, brass collar with ice blue tubes, slim brass staff with an ice blue crystal shard in a brass cage. **Fast** mode. Her cast fills the frame with frost dust: cut with `-BlackBg -Haze` | 4a67c3c5-2891-458a-b5f2-cf6e19a9e85d (3) | dd47ba82-8306-43e1-a737-9ce5a5a6e5df (3), 0–5.15 s | 7ff76209-2e67-4d7e-9e40-ee7cb7b8f6f9 (0), last frame |
 
 Dummies: one defeated image for both, `dummy_defeated.webp`: the last frame of
 b9db9d36-02df-4b59-a7fc-67ab0431de2c (4) (`… is struck by a powerful magic blast, its wooden post snaps
@@ -82,7 +83,9 @@ The standard sequence for the next opponent (mage k, `bot_kk`), with the user ch
    of bare background inside it, big ones or ones ringed by magic, open again), and skips the white-rim
    outline trim, which would turn small sparks into dark dots. The background is measured per row from
    the frame's edges on each clip's first frame (Midjourney's "black" can be a dark grey gradient). A robe
-   nearly as grey as that background needs a wider closing, `-Close 18` (bot_05). If Midjourney drew a
+   nearly as grey as that background needs a wider closing, `-Close 18` (bot_05). A cast full of frost dust
+   or glowing haze needs `-Haze` (bot_06): dim cyan haze and speck clusters stay out of the figure mask, and
+   everything outside the figure is un-blended from black, so the haze is see-through instead of black patches. If Midjourney drew a
    ground shadow anyway (bot_02), add `-Shadow`: it clears the pale, nearly colourless band under the
    feet. Check the result on a dark background for leftover white specks (`-PocketMin`).
 5. **Add it.** Add it to `EnemyAvatars.all` in `ui/Avatars.kt` with its crystal position (`tipX`,

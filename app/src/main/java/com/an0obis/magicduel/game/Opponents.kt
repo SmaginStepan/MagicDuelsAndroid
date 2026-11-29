@@ -83,7 +83,7 @@ object Opponents {
         "Magus", "Sorcerer", "Warlock", "Archmage", "Grand Archmage",
     )
     private val names = listOf(
-        "Cogwin", "Rustjaw", "Ozrin", "Tamsa", "Brannoc", "Ilvee",
+        "Cogwin", "Rustjaw", "Ozrin", "Tamsa", "Brannoc", "Rimeya",
         "Corvath", "Senna", "Druven", "Ysolde", "Harrow", "Quill",
     )
     private val robes = listOf(0xFF7A3E9D, 0xFFB0432F, 0xFF2F7D6B, 0xFF8E2C3A, 0xFF9A7A1F, 0xFF3E4FA8)
