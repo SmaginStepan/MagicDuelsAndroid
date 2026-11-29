@@ -55,6 +55,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -3349,12 +3351,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * The end card: Victory or Defeated, who's next (or who won), and above them the loser's defeated
-     * pose, trimmed to the figure and fitted into a band END_IMAGE_H tall.
+     * The end card: Victory (and whom you beat) or Defeated (and who won), and above it the loser's
+     * defeated pose, trimmed to the figure and fitted into a band END_IMAGE_H tall. A win pops in
+     * with a bounce over a turning sunburst, throws two bursts of confetti and twinkles.
      */
     private fun drawEndOverlay(c: Canvas) {
         val winner = battle.winner ?: return
-        val k = smooth01((endTimer - endCardDelay()) / 0.5f)
+        val t = endTimer - endCardDelay()
+        val k = smooth01(t / 0.5f)
         if (k <= 0f) return
         fill.color = withAlpha(BLACK, (150 * k).toInt())
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
@@ -3364,15 +3368,24 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cy = fieldTop + 2.5f * fu
         val imageBottom = cy - 1.2f * u
         val top = if (image != null) imageBottom - (END_IMAGE_H + 0.25f) * u else cy - 1.6f * u
-        rect.set(left + 0.6f * u, top, right - 0.6f * u, cy + 1.6f * u)
+        val card = RectF(left + 0.6f * u, top, right - 0.6f * u, cy + 1.6f * u)
+        val accent = enemyAvatar?.glow ?: GOLD
+        if (won) drawSunburst(c, cx, card.centerY(), k, accent)
+
+        c.save()
+        if (won) {
+            // Pops in from 70% with a little overshoot.
+            val pop = if (t < POP_TIME) 0.7f + 0.3f * backOut(t / POP_TIME) else 1f
+            c.scale(pop, pop, cx, card.centerY())
+        }
         fill.color = withAlpha(Pal.CARD, (240 * k).toInt())
-        c.drawRoundRect(rect, 0.35f * u, 0.35f * u, fill)
-        stroke.color = withAlpha(GOLD, (200 * k).toInt())
+        c.drawRoundRect(card, 0.35f * u, 0.35f * u, fill)
+        stroke.color = withAlpha(if (won) mix(GOLD, WHITE, 0.25f + 0.25f * sin(clock * 3f)) else GOLD, (200 * k).toInt())
         stroke.strokeWidth = 0.05f * u
-        c.drawRoundRect(rect, 0.35f * u, 0.35f * u, stroke)
+        c.drawRoundRect(card, 0.35f * u, 0.35f * u, stroke)
         if (image != null) {
             val src = art.opaqueBounds(image)
-            val maxW = rect.width() - 1f * u
+            val maxW = card.width() - 1f * u
             var h = END_IMAGE_H * u
             var w = h * src.width() / src.height()
             if (w > maxW) { h *= maxW / w; w = maxW }
@@ -3382,15 +3395,111 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             c.drawBitmap(art.image(image), src, dst, avatarPaint)
             avatarPaint.alpha = 255
         }
-        label(c, if (won) s(R.string.victory) else s(R.string.defeated), cx, cy - 0.45f * u, 0.8f * u, if (won) GOLD else Pal.ENEMY_HP, Paint.Align.CENTER, k)
-        val subtitle = when {
-            won && tutorial is Tutorial -> s(R.string.tutorial_complete_next, opponentName(Opponents.forLevel(level + 1)))
-            won -> s(R.string.next_fmt, opponentName(Opponents.forLevel(level + 1)))
-            else -> s(R.string.wins_fmt, opponentName(battle.opponent))
+        if (won) {
+            // "Victory!" breathes gently, with stars twinkling around it.
+            val titleSize = 0.8f * u * (1f + 0.04f * sin(clock * 3.2f))
+            label(c, s(R.string.victory), cx, cy - 0.45f * u, titleSize, GOLD, Paint.Align.CENTER, k)
+            drawTwinkles(c, cx, cy - 0.7f * u, card.width() * 0.42f, 0.55f * u, k, accent)
+        } else {
+            label(c, s(R.string.defeated), cx, cy - 0.45f * u, 0.8f * u, Pal.ENEMY_HP, Paint.Align.CENTER, k)
         }
-        label(c, subtitle, cx, cy + 0.35f * u, 0.36f * u, Pal.TEXT, Paint.Align.CENTER, k)
+        // Whom you beat (or who beat you); long titles shrink to fit the card.
+        val subtitle = s(if (won) R.string.beaten_fmt else R.string.wins_fmt, opponentName(battle.opponent))
+        text.textSize = 0.36f * u
+        val room = card.width() - 0.6f * u
+        val subWidth = text.measureText(subtitle)
+        val subSize = if (subWidth > room) 0.36f * u * room / subWidth else 0.36f * u
+        label(c, subtitle, cx, cy + 0.35f * u, subSize, Pal.TEXT, Paint.Align.CENTER, k)
         if (endTimer > endCardDelay() + TAP_DELAY) {
             label(c, s(R.string.tap_continue), cx, cy + 1.05f * u, 0.3f * u, Pal.TEXT_DIM, Paint.Align.CENTER, k * (0.6f + 0.4f * sin(clock * 4f)))
+        }
+        c.restore()
+        if (won) {
+            drawConfetti(c, card, t, accent, seed = 0)
+            drawConfetti(c, card, t - 0.9f, accent, seed = 1)
+        }
+    }
+
+    /** Ease-out with a small overshoot past 1 (the victory card's pop). */
+    private fun backOut(x: Float): Float {
+        val p = x.coerceIn(0f, 1f) - 1f
+        return 1f + p * p * (2.7f * p + 1.7f)
+    }
+
+    /** A cheap, repeatable random number in 0..1 for piece [i], property [j]. */
+    private fun hash01(i: Int, j: Int): Float {
+        var h = i * 374761393 + j * 668265263
+        h = (h xor (h ushr 13)) * 1274126177
+        return ((h xor (h ushr 16)) and 0xFFFFFF) / 16777216f
+    }
+
+    /** Soft rays, gold and the enemy's colour in turn, turning slowly behind the victory card. */
+    private fun drawSunburst(c: Canvas, x: Float, y: Float, k: Float, accent: Int) {
+        val radius = max(width, height).toFloat()
+        val spin = clock * 12f
+        for (i in 0 until SUN_RAYS) {
+            val a0 = Math.toRadians((spin + i * 360f / SUN_RAYS).toDouble())
+            val a1 = a0 + Math.toRadians(360.0 / SUN_RAYS * 0.45)
+            path.reset()
+            path.moveTo(x, y)
+            path.lineTo(x + radius * cos(a0).toFloat(), y + radius * sin(a0).toFloat())
+            path.lineTo(x + radius * cos(a1).toFloat(), y + radius * sin(a1).toFloat())
+            path.close()
+            fill.color = withAlpha(if (i % 2 == 0) GOLD else accent, (34 * k).toInt())
+            c.drawPath(path, fill)
+        }
+    }
+
+    /** Four-pointed stars twinkling in and out in a band around the title. */
+    private fun drawTwinkles(c: Canvas, x: Float, y: Float, halfW: Float, halfH: Float, k: Float, accent: Int) {
+        for (i in 0 until TWINKLES) {
+            val phase = (clock * (0.7f + 0.5f * hash01(i, 7)) + hash01(i, 8)) % 1f
+            val glow = sin(phase * PI.toFloat())
+            if (glow <= 0.05f) continue
+            val sx = x + (hash01(i, 9) * 2f - 1f) * halfW
+            val sy = y + (hash01(i, 10) * 2f - 1f) * halfH
+            val r = (0.08f + 0.1f * hash01(i, 11)) * u * glow
+            fill.color = withAlpha(if (i % 3 == 0) accent else WHITE, (230 * k * glow).toInt())
+            path.reset()
+            path.moveTo(sx, sy - r * 2f)
+            path.quadTo(sx, sy, sx + r * 2f, sy)
+            path.quadTo(sx, sy, sx, sy + r * 2f)
+            path.quadTo(sx, sy, sx - r * 2f, sy)
+            path.quadTo(sx, sy, sx, sy - r * 2f)
+            c.drawPath(path, fill)
+        }
+    }
+
+    /**
+     * One burst of confetti [t] seconds old, thrown up from the victory card's top corners: each piece
+     * flies out, slows, flutters down under gravity and spins (its flip shows as a narrowing).
+     */
+    private fun drawConfetti(c: Canvas, card: RectF, t: Float, accent: Int, seed: Int) {
+        if (t <= 0f || t > 4.5f) return
+        val fade = 1f - smooth01((t - 3.5f) / 1f)
+        for (n in 0 until CONFETTI) {
+            val i = n + seed * CONFETTI
+            val out = if (n % 2 == 0) 1f else -1f
+            val x0 = if (out > 0f) card.left + 0.4f * u else card.right - 0.4f * u
+            val y0 = card.top + 0.2f * u
+            val vx = out * (0.5f + 5.5f * hash01(i, 1)) * u
+            val vy = -(6f + 7f * hash01(i, 2)) * u
+            val e = (1f - exp(-CONFETTI_DRAG * t)) / CONFETTI_DRAG
+            val sway = sin(t * (3f + 3f * hash01(i, 3)) + 6.28f * hash01(i, 4)) * 0.35f * u
+            val px = x0 + vx * e + sway
+            val py = y0 + vy * e + 2.25f * u * t * t + 2.2f * u * t
+            if (py > height + u) continue
+            val size = (0.1f + 0.08f * hash01(i, 5)) * u
+            val spin = (hash01(i, 6) * 720f - 360f) * t + 360f * hash01(i, 12)
+            val flip = abs(cos(t * (4f + 5f * hash01(i, 13)) + 3f * hash01(i, 14)))
+            fill.color = withAlpha(CONFETTI_COLORS.getOrElse(i % 6) { accent }, (255 * fade).toInt())
+            c.save()
+            c.translate(px, py)
+            c.rotate(spin)
+            c.scale(1f, 0.25f + 0.75f * flip)
+            if (n % 5 == 0) c.drawCircle(0f, 0f, size * 0.55f, fill)
+            else c.drawRect(-size, -size * 0.5f, size, size * 0.5f, fill)
+            c.restore()
         }
     }
 
@@ -3520,6 +3629,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** When the end card starts fading in after a win (after a loss it waits for your avatar's collapse). */
         const val END_CARD_DELAY = 0.7f
+        // The victory card's celebration (see drawEndOverlay).
+        const val POP_TIME = 0.45f
+        const val SUN_RAYS = 16
+        const val TWINKLES = 14
+        const val CONFETTI = 60
+        const val CONFETTI_DRAG = 1.6f
+        // Gold, white, mint, pink, sky blue; the sixth slot is the beaten enemy's own colour.
+        val CONFETTI_COLORS = intArrayOf(GOLD, WHITE, 0xFF39D3B0.toInt(), 0xFFFF7EB6.toInt(), 0xFF8FB8FF.toInt())
 
         /** How long your avatar's defeat animation plays before it holds the defeated pose. */
         const val DEFEAT_ANIM_TIME = 2f

@@ -9,7 +9,8 @@ played by `ui/Sounds.kt` (Android `SoundPool`); Options → Sound effects turns 
 |---|---|---|---|
 | Basic Spell Impacts (20 WAV, 48 kHz/24-bit) by lentikula | https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx | CC0 | fire, water and lightning hits; ice for the freeze and walls breaking |
 | Impact Sounds (130 OGG) by Kenney | https://kenney.nl/assets/impact-sounds | CC0 | earth hits (impactMining), globes bursting (impactGlass_medium), walls breaking (impactGlass_heavy) |
-| Interface Sounds (100 OGG) by Kenney | https://kenney.nl/assets/interface-sounds | CC0 | menu taps, toggles, cancel, win, lose |
+| Interface Sounds (100 OGG) by Kenney | https://kenney.nl/assets/interface-sounds | CC0 | menu taps, toggles, cancel, lose |
+| Music Jingles (85 OGG) by Kenney, downloaded 2026-11-29 | https://kenney.nl/assets/music-jingles | CC0 | victory (steel drums) |
 | Magic Spell SFX (7 OGG) by JaggedStone | https://opengameart.org/content/magic-spell-sfx | CC0 | casting, launch, shadow hits |
 
 The packs themselves are not in the repository.
@@ -33,7 +34,8 @@ The packs themselves are not in the repository.
 | Language / sound switch | `sfx_ui_toggle.ogg` | toggle_001 | 0.8 |
 | Cast cancelled | `sfx_ui_back.ogg` | back_001 | 0.8 |
 | A Refresh all completes | `sfx_refresh.ogg` | magical_2.ogg (your pick of 5) | 0.9 |
-| Victory / defeat | `sfx_win.ogg`, `sfx_lose.ogg` | confirmation_002, error_006 | 1 |
+| Victory | `sfx_win.ogg` | Music Jingles jingles_STEEL10 (your pick of 5) | 1 |
+| Defeat | `sfx_lose.ogg` | error_006 | 1 |
 
 Variants are picked at random and every sound plays at a slightly random pitch (±6%).
 
