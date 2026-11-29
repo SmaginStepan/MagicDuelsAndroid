@@ -423,29 +423,44 @@ class Art(private val res: Resources, private val packageName: String) {
 
     fun refreshButton(size: Int): Bitmap = refreshButtons.getOrPut(size) { Bitmap.createScaledBitmap(refreshButtonSource, size, size, true) }
 
-    @Volatile
-    private var wallBreakAnim: Anim? = null
-    private val wallBreakLoading = java.util.concurrent.atomic.AtomicBoolean(false)
+    // Walls breaking: the crystal wall's clip `wall_break`, and each element pack's own,
+    // `<prefix>wall_break` (art/packs/PROMPTS.md), by resource name.
+    private val wallBreaks = ConcurrentHashMap<String, Anim>()
+    private val wallBreaksLoading: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** Starts decoding the wall-break sheet in the background (for duels with walls). */
-    fun prepareWallBreak() {
-        if (wallBreakAnim != null || !wallBreakLoading.compareAndSet(false, true)) return
+    @Suppress("DiscouragedApi")
+    private fun wallBreakId(prefix: String): Int = res.getIdentifier("${prefix}wall_break", "drawable", packageName)
+
+    /** Starts decoding the wall-break sheet of [prefix] in the background, if there is one. */
+    private fun prepareWallBreak(prefix: String) {
+        val id = wallBreakId(prefix)
+        if (id == 0 || wallBreaks.containsKey(prefix) || !wallBreaksLoading.add(prefix)) return
         Thread {
             val opts = BitmapFactory.Options().apply {
                 inScaled = false
                 if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
             }
-            val sheet = BitmapFactory.decodeResource(res, R.drawable.wall_break, opts) ?: decode(R.drawable.wall_break)
-            wallBreakAnim = Anim(sheet, FREEZE_COLS, FREEZE_ROWS)
+            val sheet = BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
+            wallBreaks[prefix] = Anim(sheet, FREEZE_COLS, FREEZE_ROWS)
         }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
+    /** Starts decoding the wall-break sheets in the background (for duels with walls): the crystal one and the pack's. */
+    fun prepareWallBreak() {
+        prepareWallBreak("")
+        if (pack.prefix.isNotEmpty()) prepareWallBreak(pack.prefix)
+    }
+
     /**
-     * A crystal wall shattering (art/walls/PROMPTS.md): 16 square frames (4×4 sheet `wall_break`), the
-     * whole wall in the first frame and the last flying shards in the last. Null until decoded (it
-     * starts decoding if needed).
+     * A wall breaking (art/walls/PROMPTS.md, art/packs/PROMPTS.md): 16 square frames (4×4 sheet), the
+     * whole wall in the first frame and the last flying pieces in the last. [mine]: one of your walls,
+     * which breaks in your element pack's own way (if it has a clip); everyone else's walls are crystal.
+     * Null until decoded (it starts decoding if needed).
      */
-    fun wallBreak(): Anim? = wallBreakAnim ?: run { prepareWallBreak(); null }
+    fun wallBreak(mine: Boolean = false): Anim? {
+        val prefix = if (mine && pack.prefix.isNotEmpty() && wallBreakId(pack.prefix) != 0) pack.prefix else ""
+        return wallBreaks[prefix] ?: run { prepareWallBreak(prefix); null }
+    }
 
     /**
      * A conjured wall of arcane crystal bricks for one field cell, [size] pixels, with slightly rounded

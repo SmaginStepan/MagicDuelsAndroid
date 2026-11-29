@@ -16,6 +16,7 @@
 #   -ColorToAlpha un-blends pale magic outside the figure from white (white clear, pale blue a faint glow): the mage
 #   -HotCores (with -ColorToAlpha) also un-blends warm glow and fills white-hot cores of fire: the conjurer
 #   -BlackBg: the figure is on a plain black background (enemies from bot_03, art/enemies/PLAN.md)
+#   -Close 18 (with -BlackBg) bridges wider gaps in the figure's outline: a robe nearly as grey as the background (bot_05)
 #   -ReviveGlow un-blends the revive clip's aura of any colour from white (colour-to-alpha for that clip
 #       only, the others are cut as before): the sorceress's violet aura
 #
@@ -26,7 +27,7 @@
 # the animations and the defeated image line up exactly.
 param([string]$Avatar, [string]$Art = 'art\avatars', [string]$Prefix = 'avatar_', [int]$Height = 300, [int]$Cols = 8,
       [switch]$DefeatSheet, [switch]$NoIdle, [double]$PocketSeed = 18, [int]$PocketMin = 12, [switch]$Shadow,
-      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg)
+      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -44,6 +45,7 @@ public static class AvatarCut {
     // the dark robes lie close to it, so the edges are much tighter.
     static double Hard = 32, Soft = 84;
     static bool BlackBg = false;   // the figure is on black: protect its dark inside (see FigureInside)
+    static double[] ClipBg;   // -BlackBg: the current clip's background, per pixel (see BackgroundMap)
     // Enclosed background pockets: patches seeded by pixels closer than PocketSeed to the background
     // colour, removed when at least PocketMin pixels (see Cut).
     static double PocketSeed = 18; static int PocketMin = 12;
@@ -81,8 +83,8 @@ public static class AvatarCut {
     // further than SeenDist from the background) are joined over small gaps (closed by CloseR pixels),
     // and everything they enclose is figure too, unless an enclosed patch (of 150 pixels or more) is almost
     // exactly the background colour: a real gap (between the staff and the robe, inside a loop of magic).
-    const double SeenDist = 19, BareDist = 16;
-    const int CloseR = 10, BareMin = 150;
+    const double SeenDist = 19, BareDist = 8;
+    static int CloseR = 10; const int BareMin = 150;   // CloseR: -Close (wider for a robe as grey as the background)
     const double MagicRing = 90;   // a small enclosed patch ringed this brightly (on average) is a gap in magic
 
     static bool[] Grow(bool[] m, int W, int H, int r, bool grow) {
@@ -165,6 +167,63 @@ public static class AvatarCut {
         return inside;
     }
 
+    // -BlackBg: the background colour at every pixel. Midjourney's "black" is often a dark grey with a
+    // vignette or a lighter corner, which one colour can't match. Each row's colour at the left and right
+    // edges (the median of the outer 8 columns) is blended across the row. Rows where an edge is far from
+    // the frame's overall background (magic flying off the side) take the nearest good row's colour, and
+    // the edge colours are smoothed over 25 rows.
+    static double[] BackgroundMap(byte[] px, int W, int H, int[] bg) {
+        const int Band = 8, Smooth = 12; const double Far = 45;
+        double[,] edge = new double[2 * H, 3];   // rows 0..H-1 the left edge, H..2H-1 the right
+        bool[] good = new bool[2 * H];
+        var ch = new List<int>[3]; for (int c = 0; c < 3; c++) ch[c] = new List<int>();
+        for (int side = 0; side < 2; side++)
+            for (int y = 0; y < H; y++) {
+                for (int c = 0; c < 3; c++) ch[c].Clear();
+                for (int x = side == 0 ? 0 : W - Band; x < (side == 0 ? Band : W); x++) {
+                    int i = (y * W + x) * 4;
+                    for (int c = 0; c < 3; c++) ch[c].Add(px[i + c]);
+                }
+                double d2 = 0;
+                for (int c = 0; c < 3; c++) {
+                    ch[c].Sort();
+                    edge[side * H + y, c] = ch[c][ch[c].Count / 2];
+                    double d = edge[side * H + y, c] - bg[c]; d2 += d * d;
+                }
+                good[side * H + y] = Math.Sqrt(d2) < Far;
+            }
+        // A row is only good if it also matches its neighbourhood (the median of 61 rows around it):
+        // faint magic at the frame's edge is a local bump the gradient doesn't have.
+        const int Near = 30; const double Bump = 10;
+        bool[] good2 = new bool[2 * H];
+        var nb = new List<double>[3]; for (int c = 0; c < 3; c++) nb[c] = new List<double>();
+        for (int side = 0; side < 2; side++)
+            for (int y = 0; y < H; y++) {
+                for (int c = 0; c < 3; c++) nb[c].Clear();
+                for (int yy = Math.Max(0, y - Near); yy <= Math.Min(H - 1, y + Near); yy++)
+                    for (int c = 0; c < 3; c++) nb[c].Add(edge[side * H + yy, c]);
+                double d2 = 0;
+                for (int c = 0; c < 3; c++) { nb[c].Sort(); double d = edge[side * H + y, c] - nb[c][nb[c].Count / 2]; d2 += d * d; }
+                good2[side * H + y] = good[side * H + y] && Math.Sqrt(d2) < Bump;
+            }
+        good = good2;
+        double[,] smooth = new double[2 * H, 3];
+        for (int side = 0; side < 2; side++)
+            for (int y = 0; y < H; y++) {
+                // The nearest good rows within the window, or the overall background if none.
+                double[] sum = new double[3]; int n = 0;
+                for (int yy = Math.Max(0, y - Smooth); yy <= Math.Min(H - 1, y + Smooth); yy++)
+                    if (good[side * H + yy]) { for (int c = 0; c < 3; c++) sum[c] += edge[side * H + yy, c]; n++; }
+                for (int c = 0; c < 3; c++) smooth[side * H + y, c] = n > 0 ? sum[c] / n : bg[c];
+            }
+        double[] map = new double[W * H * 3];
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            double t = W > 1 ? x / (double)(W - 1) : 0;
+            for (int c = 0; c < 3; c++) map[(y * W + x) * 3 + c] = smooth[y, c] * (1 - t) + smooth[H + y, c] * t;
+        }
+        return map;
+    }
+
     static int[] Background(byte[] px, int W, int H) {
         var r = new List<int>(); var g = new List<int>(); var b = new List<int>();
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
@@ -177,10 +236,17 @@ public static class AvatarCut {
 
     static byte[] Cut(byte[] px, int W, int H) {
         int[] bg = Background(px, W, H);
+        // The background colour per pixel: one colour on white; on black (-BlackBg) it follows the
+        // video's gradient (a vignette, a lighter corner), see BackgroundMap.
+        // The camera is static, so the background is measured once per clip, on its first frame (the pose,
+        // before any magic reaches the frame's edges), and kept for the clip's other frames.
+        if (BlackBg && (ClipBg == null || ClipBg.Length != W * H * 3)) ClipBg = BackgroundMap(px, W, H, bg);
+        double[] bgp = BlackBg ? ClipBg : null;
         double[] dist = new double[W * H];
         for (int k = 0; k < W * H; k++) {
             int i = k * 4;
-            double db = px[i] - bg[0], dg = px[i + 1] - bg[1], dr = px[i + 2] - bg[2];
+            double b0 = bgp != null ? bgp[k * 3] : bg[0], b1 = bgp != null ? bgp[k * 3 + 1] : bg[1], b2 = bgp != null ? bgp[k * 3 + 2] : bg[2];
+            double db = px[i] - b0, dg = px[i + 1] - b1, dr = px[i + 2] - b2;
             dist[k] = Math.Sqrt(db * db + dg * dg + dr * dr);
         }
         bool[] reached = new bool[W * H];
@@ -278,7 +344,7 @@ public static class AvatarCut {
             }
             double a = reached[k] ? Math.Min(1.0, Math.Max(0.0, (dist[k] - Hard) / (Soft - Hard))) : 1.0;
             if (a <= 0) continue;
-            for (int c = 0; c < 3; c++) o[i + c] = (byte)Math.Min(255, Math.Max(0, (px[i + c] - (1 - a) * bg[c]) / a));
+            for (int c = 0; c < 3; c++) o[i + c] = (byte)Math.Min(255, Math.Max(0, (px[i + c] - (1 - a) * (bgp != null ? bgp[k * 3 + c] : bg[c])) / a));
             o[i + 3] = (byte)(a * 255);
         }
         FillMagicCores(o, px, W, H);
@@ -635,8 +701,8 @@ public static class AvatarCut {
     // reviveIndex: the clip that rises from the defeated pose to the idle one (or -1). It takes no part
     // in the crop (its ends are the defeated and idle poses, already framed), and with ColorToAlpha its
     // figure mask covers both ends, the kneeling and the standing figure.
-    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft) {
-        Hard = hard; Soft = soft; BlackBg = hard < 32;
+    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close) {
+        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close;
         PocketSeed = pocketSeed; PocketMin = pocketMin; Shadow = shadow; NoWhite = noWhite; FillCores = fillCores; ColorToAlpha = colorToAlpha; HotCores = hotCores;
         var casts = new List<List<byte[]>>();
         int W = 0, H = 0;
@@ -647,7 +713,7 @@ public static class AvatarCut {
             ReviveClip = di == reviveIndex;
             ColorToAlpha = colorToAlpha || GlowClip;
             var frames = new List<byte[]>();
-            Mask = null;
+            Mask = null; ClipBg = null;   // a new clip: its background is measured again
             string[] files = Directory.GetFiles(dir, "frame_*.png").OrderBy(f => f).ToArray();
             if (ColorToAlpha && di == reviveIndex) {
                 bool[] both = null;
@@ -727,5 +793,5 @@ $defeated = if ($defeatIndex -ge 0) { Join-Path $res "${base}_defeated.png" } el
 # -BlackBg: figures on a plain black background (enemies from bot_03): tighter edges.
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
-[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg)
+[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close)
 & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })

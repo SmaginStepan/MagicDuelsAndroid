@@ -366,3 +366,26 @@ light inside it and small lights on the panels blink, the white armored sphere s
 {trail} streams and flickers, the cog stays level and fixed …` (the fire cog still travels about 180 px
 in its video; the head lock holds it). Cut with `-Kind plushglobe -Protect 0.9` (cores) and
 `-Kind projectile` (cogs); the wall with `cut-symbols.ps1 -Kind walls`.
+
+## Walls breaking (all packs, 2026-11-29)
+
+Each pack's wall image was animated like the crystal wall's shatter (`../walls/PROMPTS.md`): Animate
+manually, **Loop off**, **End Frame** = black (`../hits/black_end.png`), **High** motion, with
+`the {WALL} stays flat and facing the camera, it does not turn, tilt or move: {HOW IT BREAKS}, static
+camera, locked-off shot, no camera movement, no zoom, no rotation, pure black background`.
+
+| Pack | {HOW IT BREAKS} | Video (job / variation) |
+|---|---|---|
+| Dark Spikes | glowing violet cracks, then sharp black obsidian shards, broken spikes and violet sparks | 9e7631a2-802b-49ba-a309-a6a329752b09 / 0 |
+| Living Grove | the roots crack and snap, then splintered root pieces, wood chips, green leaves and moss | b4c53092-d955-4d71-8869-20f448b1d500 / 2 |
+| Plush Toys | the seams split, then puffs of cotton stuffing, loose buttons and fabric scraps | 8e5ea3f3-0b93-4462-a4e1-f34f92264722 / 0 |
+| Game Stream | the backlight glitches, then flying keycaps, glowing pixel fragments and sparks | 32fe7dc1-c96c-44af-b395-2aa481112fd6 / 0 |
+| Clockwork | the gears jam with golden sparks, then flying gears, cogs, springs and bolts | d4696daa-4783-4a66-bec7-d909c5135450 / 1 |
+
+The first three were made in Relax mode; Game Stream and Clockwork were sent over Relax's queue limit,
+vanished and were made again in Fast. Rejected: variations that rushed at the camera or tilted into
+perspective. 16 frames from 0.8 s to 4.4 s (`anim/<pack>_wall_break/`), cut like the crystal one:
+`anim-sheets.ps1 -Kind wall -Frames art\packs\anim\spiked_wall_break -Out
+app\src\main\res\drawable-nodpi\spiked_wall_break.webp -WallLo 8 -WallHi 40` (the dark Dark Spikes and
+Game Stream walls need the low key; Living Grove `-WallLo 18 -WallHi 80`; the others the default 28–110).
+In the game `Art.wallBreak(mine)` plays `<prefix>wall_break` for your own walls.

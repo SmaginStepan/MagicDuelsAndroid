@@ -101,7 +101,9 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   move.
 
 ## Menu and tutorial
-- The game opens on a start menu: your **essence** in the top right corner (a tap opens the shop),
+- The game opens on a start menu: your **essence** in the top right corner (a tap opens the shop), the
+  four element globes under the title in your element pack's look (a tap opens "Choose element pack";
+  closing it goes back to the menu),
   **Continue** (shows your level and next opponent) and **PvP duel** ("soon") as two big rows, and a
   row of three: **Leaderboard**, **Shop** and **Options** (language, sound, your name, your avatar,
   your element pack and **Restart game**, which asks first and then goes back to level 1 with the
@@ -160,8 +162,10 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   row with a last "more packs soon" card). Unlocking works as for avatars (the popup shows its globes, a wall and a shot; from the
   picker, closing it goes back there) and puts the pack to use at once, in the current duel too. A pack
   you own is used with a tap (in the picker that also goes back to Options). With a pack's globes your
-  landed shot shows a frost ring instead of the classic freeze clip. Unlocked packs and the one in use
-  are saved, also through Restart game.
+  landed shot shows a frost ring instead of the classic freeze clip. Your walls break in the pack's own
+  way (its own clip: obsidian shards, root chips and leaves, cotton stuffing, flying keycaps, gears and
+  springs); the bot's walls keep the crystal shatter. Unlocked packs and the one in use are saved, also
+  through Restart game.
 
 ## Leaderboard
 - An online board of every player's **highest level** and name, on the ScoreServer service

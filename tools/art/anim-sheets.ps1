@@ -6,7 +6,7 @@
 #     where (Cx, Cy) and D are the globe's centre and diameter in the video's end frame (video pixels).
 param([string]$Art, [string]$Res, [string]$Element = "fire", [switch]$ProjectilesOnly,
       [string]$Kind, [string]$Frames, [string]$Out, [double]$Cx, [double]$Cy, [double]$D, [string]$Track, [switch]$NoLock, [double]$HeadFrac = 0.45,
-      [double]$BallBack = 0.2, [double]$BallR = 0.2, [double]$HeadDensity = 0.3, [int]$KeyLo = 8, [double]$Protect = 0)
+      [double]$BallBack = 0.2, [double]$BallR = 0.2, [double]$HeadDensity = 0.3, [int]$KeyLo = 8, [double]$Protect = 0, [int]$WallLo = 28, [int]$WallHi = 110)
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
 using System;
@@ -703,7 +703,8 @@ if ($Kind) {
     if ($webp) { $Out = [IO.Path]::ChangeExtension($Out, ".png") }
     switch ($Kind) {
         "hit"        { "hit:        " + [AnimSheet]::Hit($Frames, $Out, 256, 28, 110) }
-        "wall"       { "wall:       " + [AnimSheet]::Wall($Frames, $Out, 256, 28, 110) }
+        # -WallLo -WallHi: the brightness key (lower for a dark wall, the Dark Spikes or Game Stream pack's).
+        "wall"       { "wall:       " + [AnimSheet]::Wall($Frames, $Out, 256, $WallLo, $WallHi) }
         # Element packs (art/packs/PROMPTS.md): dark spiked subjects on a tinted dark background.
         "spikyglobe" { "spikyglobe: " + [AnimSheet]::SpikyGlobe($Frames, $Out, 128, 48) }
         "spikyshot"  { "spikyshot:  " + [AnimSheet]::Projectile($Frames, $Out, 128, 8, 60, -not $NoLock, $HeadFrac, $true, $BallBack, $BallR) }

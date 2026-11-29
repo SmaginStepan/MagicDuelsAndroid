@@ -232,8 +232,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** The "Choose your avatar" popup was opened from Options (closing it goes back there). */
     private var avatarFromOptions = false
 
-    /** Where "Choose element pack" was opened from: Options or "Choose your avatar" (closing goes back). */
-    private var packsFrom = Dialog.OPTIONS
+    /** Where "Choose element pack" was opened from: Options, "Choose your avatar" or the menu (null); closing goes back. */
+    private var packsFrom: Dialog? = Dialog.OPTIONS
 
     /** The avatar in the unlock popup, and the popup it was opened from (closing goes back there). */
     private var unlocking: Avatar? = null
@@ -563,6 +563,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         pack = p
         art.pack = p
         art.preload(battle.elements)
+        if (battle.opponent.walls) art.prepareWallBreak() // its own wall break, if it has one
         save()
     }
 
@@ -1219,6 +1220,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             "pvp" -> dialog = Dialog.PVP
             "options" -> dialog = Dialog.OPTIONS
             "shop", "essence" -> dialog = Dialog.SHOP
+            // The four globes under the title: "Choose element pack" (closing it goes back to the menu).
+            "packs" -> {
+                packsFrom = null
+                dialog = Dialog.PACKS
+            }
             else -> return
         }
         if (dialog != null) dialogOpenedAt = clock
@@ -1622,9 +1628,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         // A broken wall shatters (a Midjourney clip, art/walls/PROMPTS.md): its crystal bricks crumble into
         // shards that fly out past the cell, as the clip grows from the wall's size. The clip starts from
-        // one of the wall looks, so the wall's own look fades out over its first frames.
-        val clip = art.wallBreak()
+        // one of the wall looks, so the wall's own look fades out over its first frames. Your own walls
+        // break in your element pack's way (its own clip, art/packs/PROMPTS.md).
         for (b in brokenWalls) {
+            val clip = art.wallBreak(b.mine)
             val k = b.t / WALL_BREAK_TIME
             if (clip != null) {
                 val half = size * (1f + WALL_BREAK_GROW * easeOut(k)) / 2f
@@ -2117,6 +2124,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
 
         menuButtons.clear()
+        // The globes wear your element pack; a tap on them opens "Choose element pack".
+        menuButtons["packs"] = RectF(cx - rowW / 2f - 0.2f * u, gy - 0.2f * u, cx + rowW / 2f + 0.2f * u, gy + gs + 0.2f * u)
         val bw = min(width - 1.8f * u, 6.6f * u)
         val bx = cx - bw / 2f
         var by = gy + gs + 1.0f * u
