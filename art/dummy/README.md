@@ -36,11 +36,13 @@ In the game the hit animation plays at 20 fps (0.8 s) each time the dummy takes 
 
 ## Idle loop (2026-11-30)
 
-G4 → Animate manually, **Loop**, Low motion: `The training dummy faces the viewer straight on the whole time and never
-rotates, never turns and never spins: the post and the body stay fixed in place. Only the floppy purple hat and the
-tattered scarf flutter slightly in a light breeze, the stitched blue runes and the rune on the base glow and pulse
-softly, a few tiny golden sparkles drift, very small subtle idle motion only, seamless loop, front view, static camera,
-locked-off shot, no camera movement, no zoom, the whole dummy stays in frame, same plain light background`. Video
-c1113f2c-4c6c-4716-8287-9126416ada12, variation 1 (a first try without "never rotates" spun the dummy round in all four). 32 frames in
-`idle/`; `cut-sprite.ps1 ... -LoopDir artdummyidle -OutLoop ...dummy_idle_anim.png` cuts them with the same crop
-into an 8×4 sheet, which the game loops while the dummy stands.
+G4 → Animate manually, **Loop**, Low motion: `A nearly still image: the training dummy is completely motionless and fixed
+in place like a photograph, its head, body, hat, arms and post do not move or rotate at all and it keeps facing the viewer
+exactly as in the first frame. Only the loose ends of its tattered purple scarf and the ragged hem of its sack body ripple
+very slightly in a soft breeze. The X eyes stay dark brown X shapes, no glow, no sparkles, no color changes. Seamless loop,
+front view, static camera, locked-off shot, no camera movement, no zoom, same plain light background`. Video
+03142e3f-b6ec-484c-addf-a14347f19a8d, variation 1. Any prompt that mentions the dummy moving (swaying, fluttering hat,
+glowing runes) made Midjourney turn it sideways and light up its eyes: ffabcc83-… and c1113f2c-… (eyes glow blue),
+3ebf2577-… (turns). Only "motionless like a photograph, only the scarf ends ripple" kept it facing front.
+32 frames in `idle/` (not in git); `cut-sprite.ps1 ... -LoopDir artdummyidle -OutLoop ...dummy_idle_anim.png` cuts
+them with the same crop into an 8×4 sheet, which the game loops while the dummy stands.
