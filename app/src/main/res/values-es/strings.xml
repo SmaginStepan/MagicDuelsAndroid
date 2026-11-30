@@ -79,12 +79,10 @@
     <string name="pack_plush">Peluches</string>
     <string name="pack_stream">Stream</string>
     <string name="pack_mech">Mecánica</string>
-    <string name="pack_more">Pronto más packs</string>
     <string name="unlock_title_fmt">¿Desbloquear %1$s?</string>
     <string name="unlock">Desbloquear</string>
     <string name="you_have_fmt">Tienes %1$d</string>
     <string name="not_enough_essence">No tienes suficiente esencia. Recoge el regalo diario o consigue un pack en la tienda.</string>
-    <string name="avatar_more">Pronto más avatares</string>
 
     <!-- Esencia: el regalo diario, revivir y la tienda -->
     <string name="shop">Tienda</string>

@@ -2610,18 +2610,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
     }
 
-    /** An empty card [r] that says more are coming ([text], centred). */
-    private fun drawSoonCard(c: Canvas, r: RectF, text: String, ts: Float = 0.26f * u) {
-        fill.color = withAlpha(BLACK, 90)
-        c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-        stroke.color = withAlpha(WHITE, 40)
-        stroke.strokeWidth = 0.03f * u
-        c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
-        val lines = wrap(text, ts, r.width() - 0.3f * u)
-        val ly = r.centerY() - (lines.size - 1) * 0.7f * ts + 0.35f * ts
-        lines.forEachIndexed { i, line -> label(c, line, r.centerX(), ly + i * 1.4f * ts, ts, Pal.TEXT_DIM, Paint.Align.CENTER) }
-    }
-
     /**
      * Element pack [p]'s look in [area]: its four globes in a row (animated), and under them one of its
      * walls next to a flying shot.
@@ -2884,7 +2872,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /**
      * "Choose your avatar": a card per avatar in a grid of two, each with its idle pose and name: the
      * free one marked Free, the paid ones you haven't unlocked dimmed with their price. Yours is outlined
-     * in gold. A last card says more avatars are coming. A tap on one you own picks it and closes the
+     * in gold. They come in price order: the free one, the standard ones, then premium. A tap on one you own picks it and closes the
      * popup; on a locked one it opens the unlock popup. Under the grid, the "Element pack" row opens
      * "Choose element pack" (closing that comes back here).
      */
@@ -2895,7 +2883,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cols = 2
         val cardW = (w - 2 * pad - (cols - 1) * gap) / cols
         val cardH = cardW * 1.45f
-        val slots = Avatars.all.size + 1 // + "more avatars soon"
+        val avatars = Avatars.all.sortedBy { it.price }
+        val slots = avatars.size
         val rows = (slots + cols - 1) / cols
         val packH = 1.3f * u
         val h = 1.3f * u + rows * cardH + (rows - 1) * gap + 0.35f * u + packH + 0.35f * u + 0.8f * u + pad
@@ -2918,17 +2907,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             r.bottom = r.top + cardH
             fill.color = withAlpha(BLACK, 90)
             c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-            val a = Avatars.all.getOrNull(i)
-            if (a == null) {
-                // More (paid) avatars will appear here.
-                stroke.color = withAlpha(WHITE, 40)
-                stroke.strokeWidth = 0.03f * u
-                c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
-                wrap(s(R.string.avatar_more), 0.27f * u, cardW - 0.4f * u).forEachIndexed { k, line ->
-                    label(c, line, r.centerX(), r.centerY() + k * 0.38f * u, 0.27f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
-                }
-                continue
-            }
+            val a = avatars[i]
             // Soft light behind the figure, in the colour of its crystal.
             fill.shader = RadialGradient(r.centerX(), r.top + cardH * 0.45f, cardW * 0.6f, withAlpha(a.glow, 70), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
             c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
@@ -2964,7 +2943,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * "Choose element pack" (from Options or "Choose your avatar"): a card per pack in a grid of two, as
-     * in the shop: its globes, name and Chosen, Owned or price. A last card says more are coming. A tap on
+     * in the shop: its globes, name and Chosen, Owned or price, in price order (standard before premium). A tap on
      * one you own puts it on and goes back where the picker came from; on a locked one it opens the
      * unlock popup.
      */
@@ -2975,7 +2954,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cols = 2
         val cardW = (w - 2 * pad - (cols - 1) * gap) / cols
         val cardH = cardW * 1.2f
-        val slots = ElementPacks.all.size + 1 // + "more packs soon"
+        val packs = ElementPacks.all.sortedBy { it.price }
+        val slots = packs.size
         val rows = (slots + cols - 1) / cols
         val h = 1.3f * u + rows * cardH + (rows - 1) * gap + 0.35f * u + 0.8f * u + pad
         val card = drawCard(c, w, h, s(R.string.choose_pack))
@@ -2985,11 +2965,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             val x = card.left + pad + (i % cols) * (cardW + gap)
             val y = top + (i / cols) * (cardH + gap)
             val r = RectF(x, y, x + cardW, y + cardH)
-            val p = ElementPacks.all.getOrNull(i)
-            if (p == null) {
-                drawSoonCard(c, r, s(R.string.pack_more), 0.28f * u)
-                continue
-            }
+            val p = packs[i]
             drawPackCard(c, p, r, 0.3f * u)
             dialogButtons["packpick_${p.id}"] = r
         }

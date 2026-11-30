@@ -85,12 +85,10 @@
     <string name="pack_plush">Plush Toys</string>
     <string name="pack_stream">Game Stream</string>
     <string name="pack_mech">Clockwork</string>
-    <string name="pack_more">More packs soon</string>
     <string name="unlock_title_fmt">Unlock %1$s?</string>
     <string name="unlock">Unlock</string>
     <string name="you_have_fmt">You have %1$d</string>
     <string name="not_enough_essence">Not enough essence. Collect the daily gift, or get a pack in the shop.</string>
-    <string name="avatar_more">More avatars soon</string>
 
     <!-- Essence: the daily gift, revives and the shop -->
     <string name="shop">Shop</string>
