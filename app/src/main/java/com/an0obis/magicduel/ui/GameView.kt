@@ -2459,7 +2459,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * The shop: essence packs (free to test in debug builds; bought through Google Play later) and the
-     * paid avatars, unlocked with essence (a card says more are coming). Your essence shows in the corner.
+     * paid avatars and element packs, unlocked with essence, standard ones before premium. Your essence
+     * shows in the corner.
      */
     private fun drawShop(c: Canvas) {
         val w = min(width - 1.2f * u, 7.6f * u)
@@ -2467,16 +2468,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val gap = 0.25f * u
         val packW = (w - 2 * pad - (SHOP_PACKS.size - 1) * gap) / SHOP_PACKS.size
         val packH = packW * 1.3f
-        // The avatars for sale and a "more soon" card, in one row (narrower cards once there are more).
-        val avCols = max(SHOP_PACKS.size, Avatars.paid.size + 1)
+        // The avatars for sale in one row (narrower cards once there are more), standard ones first, then premium.
+        val forSale = Avatars.paid.sortedBy { it.price }
+        val avCols = max(SHOP_PACKS.size, forSale.size)
         val avW = (w - 2 * pad - (avCols - 1) * gap) / avCols
         val skinsH = avW * 1.75f
         // Element packs for sale: three in a row, or four smaller ones a row once there are more than three
         // (in as many rows as they need).
-        val packCols = if (ElementPacks.paid.size > 3) 4 else 3
+        val packs = ElementPacks.paid.sortedBy { it.price }
+        val packCols = if (packs.size > 3) 4 else 3
         val epW = (w - 2 * pad - (packCols - 1) * gap) / packCols
         val elH = epW * 1.45f
-        val packRows = max(1, (ElementPacks.paid.size + packCols - 1) / packCols)
+        val packRows = max(1, (packs.size + packCols - 1) / packCols)
         val packsH = packRows * elH + (packRows - 1) * gap
         val h = 1.3f * u + 0.5f * u + packH + 0.55f * u + 0.5f * u + skinsH + 0.3f * u + 0.5f * u + packsH + 0.35f * u + 0.8f * u + pad
         val card = drawCard(c, w, h, s(R.string.shop))
@@ -2522,23 +2525,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         label(c, s(R.string.shop_avatars), card.left + pad, y + 0.3f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
         y += 0.5f * u
         // The paid avatars: the figure on its crystal's light, its name, and its price (or Chosen /
-        // Owned once unlocked; a tap on one you own puts it on). The last card says more are coming.
-        val forSale = Avatars.paid
-        for (i in 0..forSale.size) {
+        // Owned once unlocked; a tap on one you own puts it on).
+        for (i in forSale.indices) {
             val x = card.left + pad + i * (avW + gap)
             val r = RectF(x, y, x + avW, y + skinsH)
             fill.color = withAlpha(BLACK, 90)
             c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-            val a = forSale.getOrNull(i)
-            if (a == null) {
-                stroke.color = withAlpha(WHITE, 40)
-                stroke.strokeWidth = 0.03f * u
-                c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
-                val lines = wrap(s(R.string.avatar_more), 0.26f * u, avW - 0.3f * u)
-                val ly = r.centerY() - (lines.size - 1) * 0.18f * u + 0.09f * u
-                lines.forEachIndexed { k, line -> label(c, line, r.centerX(), ly + k * 0.36f * u, 0.26f * u, Pal.TEXT_DIM, Paint.Align.CENTER) }
-                continue
-            }
+            val a = forSale[i]
             val owned = owns(a)
             fill.shader = RadialGradient(r.centerX(), r.top + skinsH * 0.4f, avW * 0.62f, withAlpha(a.glow, 70), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
             c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
@@ -2562,22 +2555,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             dialogButtons["skin_${a.id}"] = r
         }
         y += skinsH + 0.3f * u
-        // Element packs for sale, each with its four globes (the classic look is chosen in Options); with
-        // room left in the row a last card says more are coming. A tap uses a pack you own, or opens the
-        // unlock popup.
+        // Element packs for sale, standard ones first, then premium, each with its four globes (the classic look
+        // is chosen in Options). A tap uses a pack you own, or opens the unlock popup.
         label(c, s(R.string.shop_packs), card.left + pad, y + 0.3f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
         y += 0.5f * u
-        val packs = ElementPacks.paid
-        for (i in 0 until packRows * packCols) {
-            if (i > packs.size) break // one "more soon" card in the room left, nothing after it
+        for (i in packs.indices) {
             val x = card.left + pad + (i % packCols) * (epW + gap)
             val py = y + (i / packCols) * (elH + gap)
             val r = RectF(x, py, x + epW, py + elH)
-            val p = packs.getOrNull(i)
-            if (p == null) {
-                drawSoonCard(c, r, s(R.string.pack_more), if (packCols > 3) 0.22f * u else 0.26f * u)
-                continue
-            }
+            val p = packs[i]
             drawPackCard(c, p, r, if (packCols > 3) 0.2f * u else 0.24f * u)
             dialogButtons["epack_${p.id}"] = r
         }
