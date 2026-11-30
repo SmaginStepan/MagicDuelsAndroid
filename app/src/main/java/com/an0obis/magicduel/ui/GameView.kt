@@ -1503,19 +1503,23 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val frame = enemyFrame(RectF(), x, a)
         val h = frame.height()
         val beaten = if (battle.winner == Side.PLAYER) smooth01(endTimer / ENEMY_DEFEAT_FADE) else 0f
-        val light = castColor ?: a.glow
-        fill.shader = RadialGradient(
-            frame.centerX(), frame.top + h * 0.45f, h * 0.55f,
-            withAlpha(light, ((50 + 60 * cast) * (1f - 0.5f * beaten)).toInt()), withAlpha(light, 0), Shader.TileMode.CLAMP,
-        )
-        c.drawCircle(frame.centerX(), frame.top + h * 0.45f, h * 0.55f, fill)
-        fill.shader = null
-        avatarPaint.alpha = 255
-        avatarPaint.colorFilter = if (flash[1] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[1]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         // Like yours, the clip lasts as long as the bot's quickest cast (but at most BOT_CAST_ANIM_MAX:
         // bots cast slowly) and ends as the shot leaves; until it starts the bot keeps its idle loop.
         val castSheet = if (e.isCasting && battle.winner == null) art.sheetIfReady(a.castRes) else null
         val clipT = if (castSheet != null) castClipT(e, min(e.shortestCastTime, BOT_CAST_ANIM_MAX)) else 0f
+        // The light behind the figure goes out while the clip plays, as behind yours.
+        val backdrop = backdropLight(clipT, enemyLastCastAnim != null, enemyCastEndedAt)
+        val light = castColor ?: a.glow
+        if (backdrop > 0f) {
+            fill.shader = RadialGradient(
+                frame.centerX(), frame.top + h * 0.45f, h * 0.55f,
+                withAlpha(light, ((50 + 60 * cast) * (1f - 0.5f * beaten) * backdrop).toInt()), withAlpha(light, 0), Shader.TileMode.CLAMP,
+            )
+            c.drawCircle(frame.centerX(), frame.top + h * 0.45f, h * 0.55f, fill)
+            fill.shader = null
+        }
+        avatarPaint.alpha = 255
+        avatarPaint.colorFilter = if (flash[1] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[1]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         val anim = if (clipT > 0f) castSheet else null
         if (anim != null) {
             enemyLastCastFrame = drawClip(c, anim, clipT, frame, avatarPaint)
@@ -1555,6 +1559,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             c.drawCircle(tx, ty, r, fill)
             fill.shader = null
         }
+    }
+
+    /**
+     * How bright the light behind an avatar is (0 to 1): it fades out as its cast clip starts ([clipT]
+     * past 0), stays out while the clip plays, and comes back as the figure settles into its idle pose
+     * ([settling]: the last clip frame is still fading out, since [endedAt]).
+     */
+    private fun backdropLight(clipT: Float, settling: Boolean, endedAt: Float): Float = when {
+        clipT > 0f -> 1f - smooth01(clipT / 0.12f)
+        settling && endedAt >= 0f -> smooth01((clock - endedAt) / AVATAR_SETTLE_TIME)
+        settling -> 0f
+        else -> 1f
     }
 
     /**
@@ -3157,20 +3173,24 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val h = frame.height()
         c.save()
         if (k > 0f) c.rotate(-DEFEAT_TILT * k, frame.centerX(), frame.bottom)
-        val light = castColor ?: avatar.glow
-        fill.shader = RadialGradient(
-            frame.centerX(), frame.top + h * 0.45f, h * 0.55f,
-            withAlpha(light, ((50 + 60 * cast) * (1f - 0.6f * fade)).toInt()), withAlpha(light, 0), Shader.TileMode.CLAMP,
-        )
-        c.drawCircle(frame.centerX(), frame.top + h * 0.45f, h * 0.55f, fill)
-        fill.shader = null
-        avatarPaint.alpha = (255 * (1f - 0.6f * k)).toInt()
-        avatarPaint.colorFilter = if (flash[0] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[0]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         // The cast clip always lasts as long as your quickest cast and ends with the throw as the shot
         // leaves; in a longer cast the avatar stands still until the clip starts.
         // Until the clip starts (a cast longer than your quickest one) the idle loop keeps playing.
         val castSheet = if (p.isCasting && !lost) art.avatarCast(avatar, castAnim) else null
         val clipT = if (castSheet != null) castClipT(p, p.shortestCastTime) else 0f
+        // The light behind the figure goes out while the clip plays, so the animation reads clearly.
+        val backdrop = backdropLight(clipT, lastCastAnim != null, castEndedAt)
+        val light = castColor ?: avatar.glow
+        if (backdrop > 0f) {
+            fill.shader = RadialGradient(
+                frame.centerX(), frame.top + h * 0.45f, h * 0.55f,
+                withAlpha(light, ((50 + 60 * cast) * (1f - 0.6f * fade) * backdrop).toInt()), withAlpha(light, 0), Shader.TileMode.CLAMP,
+            )
+            c.drawCircle(frame.centerX(), frame.top + h * 0.45f, h * 0.55f, fill)
+            fill.shader = null
+        }
+        avatarPaint.alpha = (255 * (1f - 0.6f * k)).toInt()
+        avatarPaint.colorFilter = if (flash[0] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[0]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         val anim = if (clipT > 0f) castSheet else null
         if (defeat != null) {
             drawClip(c, defeat, downTimer / DEFEAT_ANIM_TIME, frame, avatarPaint)
