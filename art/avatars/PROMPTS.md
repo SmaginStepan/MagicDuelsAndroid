@@ -246,3 +246,67 @@ frames to the casts' size. Then the avatar's usual cut command plus `-IdleOnly` 
 | Mage | 0a20c1fd-61fd-40b5-af57-bd33b23d24a5 (2) |
 | Sorceress | a38c7c17-503a-4b6d-b98f-76889b5b8fc9 (3) |
 | Conjurer | 307ebf92-510b-49d7-adc4-8f31d3afee78 (2) |
+
+## Mage on black, remade with Google Flow (2026-11-30)
+
+All six of his clips were remade on a **plain black background** (replacing the white-background Flow clips above
+and his Midjourney idle loop; their frames are kept in `anim/mage_flow_white/`, not in git).
+
+- **Still:** Nano Banana 2.1 (Flow, Image, 9:16, 0 credits) edited `mage_idle_720x1280.png` to black: `Edit this image:
+  keep the old archmage exactly the same, same pose, same size, same position in the frame, same flat 2D style, same
+  colours, same staff and crystal. Only change the background: replace the white background with a plain pure black
+  background. Do not add any rim light, outline, edge glow, halo or light border around him …`. Pick 2 of 4 (a first
+  try asked for a blue-white rim light; you asked to drop the light border). Grabbed at 768×1376, fitted to 720×1280 on
+  pure black (near-black noise zeroed): `.playwright-mcp/flow/mage_black_720x1280.png`.
+- **Clips:** Veo 3.1 Lite, 9:16, x2 each, silent, project `fcb5346a-…`. Every prompt starts `The grim old archmage with a
+  long grey beard, in the hooded deep navy robe and tall pointed hat, faces the right edge of the frame. Silent, mouth
+  closed the whole time, no talking, no lip movement.` and ends `… The same plain pure black background, no floor, no
+  shadow, no light on the background. Flat 2D animation in the style of the image, the same flat colours and hard-edged
+  shading. Deep saturated icy blue magic, no white glare, no bright flash.` 140 credits (7 jobs × 20).
+
+| Clip | Frames | Action | Pick | Frames used |
+|---|---|---|---|---|
+| idle | Start = End = still | breathes, robe and beard stir, crystal pulses | B (`ANqvLObNdxr4…`) | 32 over the whole 7.9 s loop |
+| cast1 | Start = End | magic swirls round the crystal, swings the staff, bolt to the right | A (`ANqvLOZjfHvb…`) | 0–3.6 s (to the bolt leaving) |
+| cast2 | Start = End | frost orb in his palm, flung to the right (remade: the first two takes, `ANqvLOYlUDDM…`, `ANqvLObwexsx…`, never threw it; the remake adds "with a strong throwing motion … flies fast in a straight line … exits the frame through the right edge within a second. After the throw his hand is empty") | A of the remake (`ANqvLOZ--fK7…`) | 0–3.9 s |
+| cast3 | Start = End | rune ring round the crystal, then a beam to the right | A (`ANqvLOZFwcu_…`) | 0–3.6 s |
+| defeat | Start only | struck by a blast from the right, sinks to his knees, head bowed | B (`ANqvLObCUZC6…`) | 3.6–6.0 s (after the blast) |
+| revive | Start = defeat's last frame, End = still | icy blue shimmer, the staff rises, he stands up | A (`ANqvLOZan3XO…`) | 0–7.87 s |
+
+Cut with `cut-avatar.ps1 -Avatar mage -DefeatSheet -BlackBg -Halo 80 -Haze -Close 18 -FigureMargin 0.12 -FadeSides 60`.
+`-Close 18` keeps his near-black staff solid (with the default it had holes); `-Halo 80` and `-Haze` make the dim blue
+glow round the magic see-through (with `-Halo 30` it stood in dark patches 40–50 px round the bolt and the revive aura).
+Drawn with `scale = 1.06` (the figure fills 83% of the frame's height, 80% before), crystal at 0.182, 0.217.
+
+## Lich (skeleton mage), premium avatar, 35 essence (2026-11-30)
+
+**Image** (Midjourney, Fast): three directions on a plain black background with the avatars' usual style tail
+(`… three-quarter view facing right … on a plain pure black background --ar 3:4 --s 150 --no … white background, gore,
+blood`): A a violet hooded lich with a green crystal (`d6c077a1-67d5-46a2-ac23-3b99078a0ae8`), B a crowned skeleton
+king with a cyan soul flame (`cb4e8bf4-…`), C a crimson-eyed necromancer (`e63ca3bb-…`). You picked **A3** (index 2):
+
+```
+flat 2D fantasy game art of a skeleton mage, a lich with a bare skull and glowing green eye sockets, a tattered hooded deep violet robe, bony hands, holding a gnarled bone staff topped with a glowing green crystal, menacing and dark, full body from the hood to the feet, three-quarter view facing right, standing, centered, the whole figure fits in the frame with space around it, minimalist flat 2D fantasy game art, bold simple shapes, very little detail, limited dark muted palette with one glowing accent color, flat colors with hard-edged two-tone shading, no outlines, no texture, on a plain pure black background --ar 3:4 --s 150 --no 3d, render, realistic, photo, painterly, sketch, texture, intricate detail, gradient background, backdrop, floor, ground shadow, text, border, frame, multiple characters, cute, smile, white background, gore, blood
+```
+
+`originals/skeleton.png` (928×1232), scaled to 720 wide at y = 164 on a 720×1280 black canvas, its near-black
+background flood-filled to pure black from the edges: `.playwright-mcp/flow/skeleton_black_720x1280.png`.
+
+**Clips** (Google Flow, Veo 3.1 Lite, 9:16, x2 each, silent, project `fcb5346a-…`, 120 credits). Prompts as the Mage's
+on black, with `The hooded skeleton lich with a bare skull, glowing green eye sockets and a tattered deep violet robe,
+holding a gnarled bone staff topped with a glowing green crystal, faces the right edge of the frame. Silent, its jaw
+closed the whole time, no talking, no jaw movement.` and `Deep saturated toxic green magic`.
+
+| Clip | Pick | Frames used |
+|---|---|---|
+| idle | A (`ANqvLOYcB1uY…`) | 32 over the whole loop |
+| cast1 (green sphere, bolt) | A (`ANqvLObd9BNT…`) | 0–4.5 s |
+| cast2 (orb thrown from the hand) | B (`ANqvLOZR7uyC…`) | 0–3.5 s |
+| cast3 (rune ring, fireball) | A (`ANqvLOYD8OQs…`) | 0–4.0 s |
+| defeat (blast tears the robe, sinks to its knees) | A (`ANqvLOa9xMST…`) | 2.6–6.4 s |
+| revive (Start = defeat's last frame, End = the still) | A (`ANqvLOZtMDXT…`) | 0–7.87 s |
+
+Cut with `cut-avatar.ps1 -Avatar skeleton -DefeatSheet -BlackBg -Halo 30 -Haze -Close 18 -BareMin 20000 -FigureMargin
+0.12 -FadeSides 60`. Its robe's deepest folds are pure black, so the default rule reopened them as square holes;
+`-BareMin 20000` keeps enclosed black patches as figure. (`-Halo 80` made the violet robe near the green crystal
+see-through.) Drawn with `scale = 1.20` (the figure fills 69% of its frame), crystal at 0.731, 0.245.

@@ -130,20 +130,18 @@ object Opponents {
     /**
      * The opponent at [level] (0 = first duel). After the dummies come the [mageCount] mages, each a
      * little quicker and tougher; then the same mages again as Nightmare 1, then Nightmare 2 and so on
-     * (the dummies don't come back). The progression goes on through the Nightmares: HP keeps growing by
-     * [HP_PER_LEVEL] past [MAX_HP], and casts and waits keep getting [LATE_SPEED_STEP] quicker per level.
+     * (the dummies don't come back). HP stops at [MAX_HP] for good (from level 28), and casts and waits
+     * keep getting [LATE_SPEED_STEP] quicker per level through the Nightmares.
      */
     fun forLevel(level: Int): Opponent {
         if (level < dummies.size) return dummies[level.coerceAtLeast(0)]
         val k = level - dummies.size
         val m = mageOf(k)
         val nightmare = k / mageCount
-        // Levels past the first run: HP grows again from the cap.
-        val past = (k - (mageCount - 1)).coerceAtLeast(0)
         return Opponent(
             name = "${titles[min(m / 2, titles.lastIndex)]} ${names[m]}",
             kind = AvatarKind.MAGE,
-            hp = min(MAX_HP, FIRST_MAGE_HP + HP_PER_LEVEL * k) + HP_PER_LEVEL * past,
+            hp = min(MAX_HP, FIRST_MAGE_HP + HP_PER_LEVEL * k),
             castTime = curve(k, FIRST_CAST_TIME, castTurn, MIN_CAST_TIME),
             idleTime = curve(k, FIRST_IDLE_TIME, idleTurn, MIN_IDLE_TIME),
             laneScale = laneScale(k),

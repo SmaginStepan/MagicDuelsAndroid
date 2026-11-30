@@ -44,8 +44,8 @@ object Avatars {
         "mage", R.string.avatar_mage, R.drawable.avatar_mage,
         intArrayOf(R.drawable.avatar_mage_cast1, R.drawable.avatar_mage_cast2, R.drawable.avatar_mage_cast3),
         R.drawable.avatar_mage_defeat, R.drawable.avatar_mage_defeated,
-        // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); room for magic over his head.
-        tipX = 0.173f, tipY = 0.280f, glow = 0xFFBFE4FF.toInt(), scale = 1.10f,
+        // All his clips remade with Google Flow on a plain black background (art/avatars/PROMPTS.md, 2026-11-30).
+        tipX = 0.182f, tipY = 0.217f, glow = 0xFFBFE4FF.toInt(), scale = 1.06f,
         reviveRes = R.drawable.avatar_mage_revive, idleAnimRes = R.drawable.avatar_mage_idle,
     )
     val SORCERESS = Avatar(
@@ -66,8 +66,18 @@ object Avatars {
         reviveRes = R.drawable.avatar_conjurer_revive, idleAnimRes = R.drawable.avatar_conjurer_idle, price = Economy.PRICE_NORMAL,
     )
 
+    val SKELETON = Avatar(
+        "skeleton", R.string.avatar_skeleton, R.drawable.avatar_skeleton,
+        intArrayOf(R.drawable.avatar_skeleton_cast1, R.drawable.avatar_skeleton_cast2, R.drawable.avatar_skeleton_cast3),
+        R.drawable.avatar_skeleton_defeat, R.drawable.avatar_skeleton_defeated,
+        // The premium skeleton lich: a Midjourney image, every clip made with Google Flow on black
+        // (art/avatars/PROMPTS.md, 2026-11-30). Its figure fills less of its frame, so it's drawn taller.
+        tipX = 0.731f, tipY = 0.245f, glow = 0xFF6CF07A.toInt(), scale = 1.20f,
+        reviveRes = R.drawable.avatar_skeleton_revive, idleAnimRes = R.drawable.avatar_skeleton_idle, price = Economy.PRICE_PREMIUM,
+    )
+
     /** Every avatar, the free one first (it is the default): the Archmage; then the paid ones. */
-    val all = listOf(MAGE, SORCERESS, CONJURER)
+    val all = listOf(MAGE, SORCERESS, CONJURER, SKELETON)
 
     /** The avatars on sale (shown in the shop). */
     val paid: List<Avatar> get() = all.filter { it.paid }

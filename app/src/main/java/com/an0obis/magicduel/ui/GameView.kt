@@ -223,8 +223,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         else -> o.name
     }
 
-    /** "Nightmare n" for an opponent of the ladder's n-th repeat, else null. */
-    private fun nightmareLabel(o: Opponent): String? = if (o.nightmare > 0) s(R.string.nightmare_fmt, o.nightmare) else null
+    /** "Nightmare" for the ladder's first repeat, "Nightmare n" for its n-th after that, else null. */
+    private fun nightmareLabel(o: Opponent): String? = when {
+        o.nightmare == 1 -> s(R.string.nightmare)
+        o.nightmare > 1 -> s(R.string.nightmare_fmt, o.nightmare)
+        else -> null
+    }
 
     /**
      * The Nightmare skulls: one per Nightmare, side by side and ending at [right] (centred on [cy],
@@ -539,6 +543,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         art.retainSheets(setOfNotNull(botCast) + idles)
         botCast?.let { art.prepareSheet(it) }
         idles.forEach { art.prepareSheet(it, Avatars.IDLE_ROWS) }
+    }
+
+    /**
+     * As a cast clip begins, the idle loop (wherever it was) fades out over its first [CLIP_IDLE_FADE]
+     * of the clip, so the switch to the clip's first frame (the still pose) doesn't jump.
+     */
+    private fun fadeIdleOver(c: Canvas, clipT: Float, idleAnim: Int?, still: Bitmap, dst: RectF) {
+        if (clipT >= CLIP_IDLE_FADE) return
+        val base = avatarPaint.alpha
+        avatarPaint.alpha = (base * (1f - clipT / CLIP_IDLE_FADE)).toInt()
+        drawIdle(c, idleAnim, still, dst, avatarPaint)
+        avatarPaint.alpha = base
     }
 
     /**
@@ -1496,13 +1512,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         fill.shader = null
         avatarPaint.alpha = 255
         avatarPaint.colorFilter = if (flash[1] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[1]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
-        val anim = if (e.isCasting && battle.winner == null) art.sheetIfReady(a.castRes) else null
-        var clipT = 0f
+        // Like yours, the clip lasts as long as the bot's quickest cast (but at most BOT_CAST_ANIM_MAX:
+        // bots cast slowly) and ends as the shot leaves; until it starts the bot keeps its idle loop.
+        val castSheet = if (e.isCasting && battle.winner == null) art.sheetIfReady(a.castRes) else null
+        val clipT = if (castSheet != null) castClipT(e, min(e.shortestCastTime, BOT_CAST_ANIM_MAX)) else 0f
+        val anim = if (clipT > 0f) castSheet else null
         if (anim != null) {
-            // Like yours, the clip lasts as long as the bot's quickest cast (but at most BOT_CAST_ANIM_MAX:
-            // bots cast slowly) and ends as the shot leaves; until it starts the bot stands still.
-            clipT = castClipT(e, min(e.shortestCastTime, BOT_CAST_ANIM_MAX))
             enemyLastCastFrame = drawClip(c, anim, clipT, frame, avatarPaint)
+            fadeIdleOver(c, clipT, a.idleAnimRes, art.image(a.idleRes), frame)
             enemyLastCastAnim = anim
             enemyCastEndedAt = -1f
         } else {
@@ -2450,7 +2467,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val gap = 0.25f * u
         val packW = (w - 2 * pad - (SHOP_PACKS.size - 1) * gap) / SHOP_PACKS.size
         val packH = packW * 1.3f
-        val skinsH = packW * 1.75f
+        // The avatars for sale and a "more soon" card, in one row (narrower cards once there are more).
+        val avCols = max(SHOP_PACKS.size, Avatars.paid.size + 1)
+        val avW = (w - 2 * pad - (avCols - 1) * gap) / avCols
+        val skinsH = avW * 1.75f
         // Element packs for sale: three in a row, or four smaller ones a row once there are more than three
         // (in as many rows as they need).
         val packCols = if (ElementPacks.paid.size > 3) 4 else 3
@@ -2505,8 +2525,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // Owned once unlocked; a tap on one you own puts it on). The last card says more are coming.
         val forSale = Avatars.paid
         for (i in 0..forSale.size) {
-            val x = card.left + pad + i * (packW + gap)
-            val r = RectF(x, y, x + packW, y + skinsH)
+            val x = card.left + pad + i * (avW + gap)
+            val r = RectF(x, y, x + avW, y + skinsH)
             fill.color = withAlpha(BLACK, 90)
             c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
             val a = forSale.getOrNull(i)
@@ -2514,13 +2534,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 stroke.color = withAlpha(WHITE, 40)
                 stroke.strokeWidth = 0.03f * u
                 c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
-                val lines = wrap(s(R.string.avatar_more), 0.26f * u, packW - 0.3f * u)
+                val lines = wrap(s(R.string.avatar_more), 0.26f * u, avW - 0.3f * u)
                 val ly = r.centerY() - (lines.size - 1) * 0.18f * u + 0.09f * u
                 lines.forEachIndexed { k, line -> label(c, line, r.centerX(), ly + k * 0.36f * u, 0.26f * u, Pal.TEXT_DIM, Paint.Align.CENTER) }
                 continue
             }
             val owned = owns(a)
-            fill.shader = RadialGradient(r.centerX(), r.top + skinsH * 0.4f, packW * 0.62f, withAlpha(a.glow, 70), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
+            fill.shader = RadialGradient(r.centerX(), r.top + skinsH * 0.4f, avW * 0.62f, withAlpha(a.glow, 70), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
             c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
             fill.shader = null
             val src = art.opaqueBounds(a.idleRes)
@@ -3186,14 +3206,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         avatarPaint.colorFilter = if (flash[0] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[0]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         // The cast clip always lasts as long as your quickest cast and ends with the throw as the shot
         // leaves; in a longer cast the avatar stands still until the clip starts.
-        val anim = if (p.isCasting && !lost) art.avatarCast(avatar, castAnim) else null
-        var clipT = 0f
+        // Until the clip starts (a cast longer than your quickest one) the idle loop keeps playing.
+        val castSheet = if (p.isCasting && !lost) art.avatarCast(avatar, castAnim) else null
+        val clipT = if (castSheet != null) castClipT(p, p.shortestCastTime) else 0f
+        val anim = if (clipT > 0f) castSheet else null
         if (defeat != null) {
             drawClip(c, defeat, downTimer / DEFEAT_ANIM_TIME, frame, avatarPaint)
             lastCastAnim = null
         } else if (anim != null) {
-            clipT = castClipT(p, p.shortestCastTime)
             lastCastFrame = drawClip(c, anim, clipT, frame, avatarPaint)
+            fadeIdleOver(c, clipT, avatar.idleAnimRes, art.avatarIdle(avatar), frame)
             lastCastAnim = anim
             castEndedAt = -1f
         } else {
@@ -3745,6 +3767,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** After a cast, your avatar settles from its last pose (the throw) back into its idle pose over this long. */
         const val AVATAR_SETTLE_TIME = 0.4f
+
+        /** The share of a cast clip over which the idle loop fades out as the clip begins (about 0.2 s). */
+        const val CLIP_IDLE_FADE = 0.06f
 
         /** Height of a flying projectile image, in field cells. */
         const val SHOT_HEIGHT = 1.35f

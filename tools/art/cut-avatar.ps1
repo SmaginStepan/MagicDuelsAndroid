@@ -21,6 +21,8 @@
 #   -Close 18 (with -BlackBg) bridges wider gaps in the figure's outline: a robe nearly as grey as the background (bot_05)
 #   -Haze (with -BlackBg) for frost dust: dim coloured haze and small pale specks don't join into the figure (bot_06)
 #   -Halo 30 (with -BlackBg): dim pixels within 30 px of a bright coloured light are its glow, made see-through (bot_07)
+#   -BareMin 5000 (with -BlackBg): an enclosed patch exactly as black as the background reopens as a gap only from this
+#       many pixels (150 by default); raise it for a robe whose deepest folds are pure black (the skeleton)
 #   -FrameBg (with -BlackBg) measures the background on every frame instead of each clip's first: its dark grey drifts (bot_12)
 #   -ReviveGlow un-blends the revive clip's aura of any colour from white (colour-to-alpha for that clip
 #       only, the others are cut as before): the sorceress's violet aura
@@ -35,7 +37,7 @@
 # the animations and the defeated image line up exactly.
 param([string]$Avatar, [string]$Art = 'art\avatars', [string]$Prefix = 'avatar_', [int]$Height = 300, [int]$Cols = 8,
       [switch]$DefeatSheet, [switch]$NoIdle, [double]$PocketSeed = 18, [int]$PocketMin = 12, [switch]$Shadow,
-      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze, [int]$FadeSides = 0, [int]$Halo = 0, [switch]$FrameBg, [switch]$IdleOnly)
+      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze, [int]$FadeSides = 0, [int]$Halo = 0, [switch]$FrameBg, [switch]$IdleOnly, [int]$BareMin = 150)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -92,7 +94,7 @@ public static class AvatarCut {
     // and everything they enclose is figure too, unless an enclosed patch (of 150 pixels or more) is almost
     // exactly the background colour: a real gap (between the staff and the robe, inside a loop of magic).
     const double SeenDist = 19, BareDist = 8;
-    static int CloseR = 10; const int BareMin = 150;   // CloseR: -Close (wider for a robe as grey as the background)
+    static int CloseR = 10; static int BareMin = 150;   // CloseR: -Close (wider for a robe as grey as the background); BareMin: -BareMin
     const double MagicRing = 90;   // a small enclosed patch ringed this brightly (on average) is a gap in magic
     // -Haze: a clip full of frost dust (bot_06): the dim, strongly coloured haze around a glowing crystal or
     // a cloud of sparks counts as magic too, and pale specks smaller than SpeckMax pixels are not figure,
@@ -760,8 +762,8 @@ public static class AvatarCut {
     // reviveIndex: the clip that rises from the defeated pose to the idle one (or -1). It takes no part
     // in the crop (its ends are the defeated and idle poses, already framed), and with ColorToAlpha its
     // figure mask covers both ends, the kneeling and the standing figure.
-    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int idleIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, int halo, bool frameBg) {
-        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; Haze = haze; HaloR = halo; FrameBg = frameBg;
+    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int idleIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, int halo, bool frameBg, int bareMin) {
+        Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; BareMin = bareMin; Haze = haze; HaloR = halo; FrameBg = frameBg;
         PocketSeed = pocketSeed; PocketMin = pocketMin; Shadow = shadow; NoWhite = noWhite; FillCores = fillCores; ColorToAlpha = colorToAlpha; HotCores = hotCores;
         var casts = new List<List<byte[]>>();
         int W = 0, H = 0;
@@ -854,5 +856,5 @@ $defeated = if ($defeatIndex -ge 0 -and -not $IdleOnly) { Join-Path $res "${base
 # -BlackBg: figures on a plain black background (enemies from bot_03): tighter edges.
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
-[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $Halo, $FrameBg.IsPresent)
+[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $Halo, $FrameBg.IsPresent, $BareMin)
 & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })

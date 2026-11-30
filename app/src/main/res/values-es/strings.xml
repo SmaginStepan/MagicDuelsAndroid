@@ -6,6 +6,7 @@
     <string name="start_game">Empezar</string>
     <string name="level_fmt">Nivel %1$d</string>
     <string name="nightmare_fmt">Pesadilla %1$d</string>
+    <string name="nightmare">Pesadilla</string>
     <string name="tutorial_tag">tutorial</string>
     <string name="leaderboard">Clasificación</string>
     <string name="pvp_duel">Duelo PvP</string>
@@ -66,6 +67,7 @@
     <string name="avatar_mage">Archimago</string>
     <string name="avatar_sorceress">Hechicera</string>
     <string name="avatar_conjurer">Conjurador</string>
+    <string name="avatar_skeleton">Liche</string>
     <string name="avatar_free">Gratis</string>
     <string name="avatar_owned">Tuyo</string>
     <string name="avatar_chosen">Elegido</string>

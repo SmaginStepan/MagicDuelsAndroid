@@ -74,11 +74,11 @@ class OpponentsTest {
         assertEquals(Opponents.forLevel(first).nameIndex, Opponents.forLevel(first + n).nameIndex)
         assertEquals(Opponents.forLevel(first).titleIndex, Opponents.forLevel(first + n).titleIndex)
         assertEquals(Opponents.forLevel(first + n - 1).nameIndex, Opponents.forLevel(first + 2 * n - 1).nameIndex)
-        // The progression goes on: +HP_PER_LEVEL HP and 1% quicker every level, past the cap.
+        // HP stays at the cap; casts, waits and lane times keep getting 1% quicker every level.
         var previous = Opponents.forLevel(first + n - 1)
         for (level in first + n until first + 3 * n) {
             val next = Opponents.forLevel(level)
-            assertEquals(previous.hp + Opponents.HP_PER_LEVEL, next.hp)
+            assertEquals(Opponents.MAX_HP, next.hp)
             assertEquals(previous.castTime * Opponents.LATE_SPEED_STEP, next.castTime, 0.0001f)
             assertEquals(previous.idleTime * Opponents.LATE_SPEED_STEP, next.idleTime, 0.0001f)
             assertEquals(previous.laneScale * Opponents.LATE_SPEED_STEP, next.laneScale, 0.0001f)

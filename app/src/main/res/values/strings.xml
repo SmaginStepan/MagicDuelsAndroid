@@ -7,6 +7,7 @@
     <string name="start_game">Start game</string>
     <string name="level_fmt">Level %1$d</string>
     <string name="nightmare_fmt">Nightmare %1$d</string>
+    <string name="nightmare">Nightmare</string>
     <string name="tutorial_tag">tutorial</string>
     <string name="leaderboard">Leaderboard</string>
     <string name="pvp_duel">PvP duel</string>
@@ -72,6 +73,7 @@
     <string name="avatar_mage">Archmage</string>
     <string name="avatar_sorceress">Sorceress</string>
     <string name="avatar_conjurer">Conjurer</string>
+    <string name="avatar_skeleton">Lich</string>
     <string name="avatar_free">Free</string>
     <string name="avatar_owned">Owned</string>
     <string name="avatar_chosen">Chosen</string>
