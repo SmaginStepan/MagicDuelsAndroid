@@ -133,6 +133,30 @@ object EnemyAvatars {
         EnemyAvatar("bot_26", R.drawable.bot_26, R.drawable.bot_26_cast1, R.drawable.bot_26_defeated, 0.86f, 0.16f, 0xFFFB44EF.toInt()),
         EnemyAvatar("bot_27", R.drawable.bot_27, R.drawable.bot_27_cast1, R.drawable.bot_27_defeated, 0.16f, 0.23f, 0xFF06DAF5.toInt()),
         EnemyAvatar("bot_28", R.drawable.bot_28, R.drawable.bot_28_cast1, R.drawable.bot_28_defeated, 0.40f, 0.14f, 0xFFF77C23.toInt()),
+        // Warlocks to the final titan (bots 29-50): made in Relax, cut with -BlackBg -Halo 30 -Close 3, plus
+        // -FrameBg (34, 35, 39-41, 45), -Shadow (34), -FadeSides 40 (winged 41-45, 50), -Haze (cosmic 46-49).
+        EnemyAvatar("bot_29", R.drawable.bot_29, R.drawable.bot_29_cast1, R.drawable.bot_29_defeated, 0.28f, 0.18f, 0xFF1ECF91.toInt()),
+        EnemyAvatar("bot_30", R.drawable.bot_30, R.drawable.bot_30_cast1, R.drawable.bot_30_defeated, 0.26f, 0.20f, 0xFFE5D1B7.toInt()),
+        EnemyAvatar("bot_31", R.drawable.bot_31, R.drawable.bot_31_cast1, R.drawable.bot_31_defeated, 0.15f, 0.24f, 0xFF23D9D6.toInt()),
+        EnemyAvatar("bot_32", R.drawable.bot_32, R.drawable.bot_32_cast1, R.drawable.bot_32_defeated, 0.20f, 0.63f, 0xFFFF4040.toInt()),
+        EnemyAvatar("bot_33", R.drawable.bot_33, R.drawable.bot_33_cast1, R.drawable.bot_33_defeated, 0.18f, 0.38f, 0xFFF5A030.toInt()),
+        EnemyAvatar("bot_34", R.drawable.bot_34, R.drawable.bot_34_cast1, R.drawable.bot_34_defeated, 0.15f, 0.24f, 0xFF94E192.toInt()),
+        EnemyAvatar("bot_35", R.drawable.bot_35, R.drawable.bot_35_cast1, R.drawable.bot_35_defeated, 0.29f, 0.30f, 0xFF9BD8FF.toInt()),
+        EnemyAvatar("bot_36", R.drawable.bot_36, R.drawable.bot_36_cast1, R.drawable.bot_36_defeated, 0.25f, 0.20f, 0xFFC060FF.toInt()),
+        EnemyAvatar("bot_37", R.drawable.bot_37, R.drawable.bot_37_cast1, R.drawable.bot_37_defeated, 0.30f, 0.11f, 0xFFFF3FA8.toInt()),
+        EnemyAvatar("bot_38", R.drawable.bot_38, R.drawable.bot_38_cast1, R.drawable.bot_38_defeated, 0.11f, 0.13f, 0xFF3A7BFF.toInt()),
+        EnemyAvatar("bot_39", R.drawable.bot_39, R.drawable.bot_39_cast1, R.drawable.bot_39_defeated, 0.21f, 0.29f, 0xFFEC7012.toInt()),
+        EnemyAvatar("bot_40", R.drawable.bot_40, R.drawable.bot_40_cast1, R.drawable.bot_40_defeated, 0.88f, 0.16f, 0xFF6CEDCF.toInt()),
+        EnemyAvatar("bot_41", R.drawable.bot_41, R.drawable.bot_41_cast1, R.drawable.bot_41_defeated, 0.79f, 0.21f, 0xFFF2E2B0.toInt()),
+        EnemyAvatar("bot_42", R.drawable.bot_42, R.drawable.bot_42_cast1, R.drawable.bot_42_defeated, 0.73f, 0.08f, 0xFFFC5861.toInt()),
+        EnemyAvatar("bot_43", R.drawable.bot_43, R.drawable.bot_43_cast1, R.drawable.bot_43_defeated, 0.27f, 0.70f, 0xFF45EBFA.toInt()),
+        EnemyAvatar("bot_44", R.drawable.bot_44, R.drawable.bot_44_cast1, R.drawable.bot_44_defeated, 0.14f, 0.76f, 0xFFC27BFF.toInt()),
+        EnemyAvatar("bot_45", R.drawable.bot_45, R.drawable.bot_45_cast1, R.drawable.bot_45_defeated, 0.13f, 0.20f, 0xFFE48624.toInt()),
+        EnemyAvatar("bot_46", R.drawable.bot_46, R.drawable.bot_46_cast1, R.drawable.bot_46_defeated, 0.12f, 0.49f, 0xFF7FE6FF.toInt()),
+        EnemyAvatar("bot_47", R.drawable.bot_47, R.drawable.bot_47_cast1, R.drawable.bot_47_defeated, 0.24f, 0.15f, 0xFFFF4FD0.toInt()),
+        EnemyAvatar("bot_48", R.drawable.bot_48, R.drawable.bot_48_cast1, R.drawable.bot_48_defeated, 0.16f, 0.66f, 0xFF4DEB8C.toInt()),
+        EnemyAvatar("bot_49", R.drawable.bot_49, R.drawable.bot_49_cast1, R.drawable.bot_49_defeated, 0.21f, 0.17f, 0xFFFF4030.toInt()),
+        EnemyAvatar("bot_50", R.drawable.bot_50, R.drawable.bot_50_cast1, R.drawable.bot_50_defeated, 0.22f, 0.21f, 0xFFFFF0C8.toInt()),
     )
 
     /** The avatar of the k-th mage (0 = the first), or null if it has none yet. */

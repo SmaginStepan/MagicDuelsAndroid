@@ -92,6 +92,10 @@ object Opponents {
         "Morwen", "Kaldrek", "Vaelis", "Gorran", "Ashkar", "Malachar",
         "Fornak", "Oriel", "Draxus", "Tessra", "Vorm", "Kestran",
         "Ezariel", "Nyxar", "Brontus", "Cindra",
+        "Verdane", "Ostrum", "Thalos", "Ravenna", "Gundrik", "Skelm",
+        "Neve", "Vortigan", "Mirelle", "Azurak", "Pyrrhus", "Jadra",
+        "Solarion", "Kravena", "Cerebrax", "Obsidius", "Leontor", "Glacius",
+        "Nebrisa", "Viridax", "Ignarok", "Aeternum",
     )
     private val robes = listOf(0xFF7A3E9D, 0xFFB0432F, 0xFF2F7D6B, 0xFF8E2C3A, 0xFF9A7A1F, 0xFF3E4FA8)
 
