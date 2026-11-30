@@ -1480,7 +1480,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             art.drawMage(c, x, enemyFoot, enemyH, false, battle.opponent.robeColor, true, castColor, cast, clock, flash[1], DEFEAT_TILT * k, 1f - 0.6f * k)
             return
         }
-        drawEnemySprite(c, sprite, x, castColor, cast)
+        drawEnemySprite(c, sprite, x)
     }
 
     /** Where a bot's sprite is drawn, standing on [enemyFoot] centred on [x]. */
@@ -1498,7 +1498,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * afterwards it settles back into the idle pose. Hits flash it white and shake it. When you win it sinks into its defeated pose (the
      * last frame of its collapse, so the same figure in the same place).
      */
-    private fun drawEnemySprite(c: Canvas, a: EnemyAvatar, x: Float, castColor: Int?, cast: Float) {
+    private fun drawEnemySprite(c: Canvas, a: EnemyAvatar, x: Float) {
         val e = battle.enemy
         val frame = enemyFrame(RectF(), x, a)
         val h = frame.height()
@@ -1507,17 +1507,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // bots cast slowly) and ends as the shot leaves; until it starts the bot keeps its idle loop.
         val castSheet = if (e.isCasting && battle.winner == null) art.sheetIfReady(a.castRes) else null
         val clipT = if (castSheet != null) castClipT(e, min(e.shortestCastTime, BOT_CAST_ANIM_MAX)) else 0f
-        // The light behind the figure goes out while the clip plays, as behind yours.
-        val backdrop = backdropLight(clipT, enemyLastCastAnim != null, enemyCastEndedAt)
-        val light = castColor ?: a.glow
-        if (backdrop > 0f) {
-            fill.shader = RadialGradient(
-                frame.centerX(), frame.top + h * 0.45f, h * 0.55f,
-                withAlpha(light, ((50 + 60 * cast) * (1f - 0.5f * beaten) * backdrop).toInt()), withAlpha(light, 0), Shader.TileMode.CLAMP,
-            )
-            c.drawCircle(frame.centerX(), frame.top + h * 0.45f, h * 0.55f, fill)
-            fill.shader = null
-        }
         avatarPaint.alpha = 255
         avatarPaint.colorFilter = if (flash[1] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[1]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         val anim = if (clipT > 0f) castSheet else null
@@ -1550,27 +1539,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
         }
         avatarPaint.colorFilter = null
-        val tipGlow = 1f - smooth01(clipT / 0.12f)
-        if (castColor != null && cast > 0f && tipGlow > 0f && battle.winner == null) {
-            val tx = frame.left + a.tipX * frame.width()
-            val ty = frame.top + a.tipY * h
-            val r = (0.2f + 0.3f * cast) * u
-            fill.shader = RadialGradient(tx, ty, r, withAlpha(castColor, (200 * cast * tipGlow).toInt()), withAlpha(castColor, 0), Shader.TileMode.CLAMP)
-            c.drawCircle(tx, ty, r, fill)
-            fill.shader = null
-        }
-    }
-
-    /**
-     * How bright the light behind an avatar is (0 to 1): it fades out as its cast clip starts ([clipT]
-     * past 0), stays out while the clip plays, and comes back as the figure settles into its idle pose
-     * ([settling]: the last clip frame is still fading out, since [endedAt]).
-     */
-    private fun backdropLight(clipT: Float, settling: Boolean, endedAt: Float): Float = when {
-        clipT > 0f -> 1f - smooth01(clipT / 0.12f)
-        settling && endedAt >= 0f -> smooth01((clock - endedAt) / AVATAR_SETTLE_TIME)
-        settling -> 0f
-        else -> 1f
     }
 
     /**
@@ -3152,9 +3120,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * Your avatar (Midjourney sprite). While you cast, one of its three cast animations (48 frames)
      * plays, always as long as your quickest cast (into lane 5) and ending with the throw as the shot
      * leaves; in a longer cast the figure stands still until the clip starts. Neighbouring frames are
-     * blended so the motion stays smooth. Behind it,
-     * a soft light in its crystal's colour (the spell's colour while casting) keeps the dark figure
-     * readable; the crystal glows with the spell. Hits flash it white and shake it; on defeat it
+     * blended so the motion stays smooth. No light is drawn behind or on
+     * it, so the animation reads clearly. Hits flash it white and shake it; on defeat it
      * plays its collapse animation and stays in the defeated pose.
      */
     private fun drawPlayerAvatar(c: Canvas) {
@@ -3165,8 +3132,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val fade = if (lost) smooth01(downTimer / 0.8f) else 0f
         val k = if (defeat == null) fade else 0f
         val p = battle.player
-        val castColor = castColor(p) ?: if (afterglow[0] > 0f) lastCastColor[0] else null
-        val cast = if (p.isCasting) p.castProgress else afterglow[0]
         val x = playerX + sin(clock * 55f) * shake[0] * 0.08f * u
         avatarFrame(playerAvatarRect, playerX).inset(playerAvatarRect.width() * 0.2f, 0f)
         val frame = avatarFrame(RectF(), x)
@@ -3178,17 +3143,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // Until the clip starts (a cast longer than your quickest one) the idle loop keeps playing.
         val castSheet = if (p.isCasting && !lost) art.avatarCast(avatar, castAnim) else null
         val clipT = if (castSheet != null) castClipT(p, p.shortestCastTime) else 0f
-        // The light behind the figure goes out while the clip plays, so the animation reads clearly.
-        val backdrop = backdropLight(clipT, lastCastAnim != null, castEndedAt)
-        val light = castColor ?: avatar.glow
-        if (backdrop > 0f) {
-            fill.shader = RadialGradient(
-                frame.centerX(), frame.top + h * 0.45f, h * 0.55f,
-                withAlpha(light, ((50 + 60 * cast) * (1f - 0.6f * fade) * backdrop).toInt()), withAlpha(light, 0), Shader.TileMode.CLAMP,
-            )
-            c.drawCircle(frame.centerX(), frame.top + h * 0.45f, h * 0.55f, fill)
-            fill.shader = null
-        }
         avatarPaint.alpha = (255 * (1f - 0.6f * k)).toInt()
         avatarPaint.colorFilter = if (flash[0] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[0]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         val anim = if (clipT > 0f) castSheet else null
@@ -3219,17 +3173,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
         }
         avatarPaint.colorFilter = null
-        // The crystal glow flashes up as the cast begins and fades as the cast motion gets going
-        // (the staff moves away from where the glow is); it lights up again as the shot leaves.
-        val tipGlow = 1f - smooth01(clipT / 0.12f)
-        if (castColor != null && cast > 0f && tipGlow > 0f) {
-            val tx = frame.left + avatar.tipX * frame.width()
-            val ty = frame.top + avatar.tipY * h
-            val r = (0.25f + 0.35f * cast) * u
-            fill.shader = RadialGradient(tx, ty, r, withAlpha(castColor, (200 * cast * tipGlow * (1f - fade)).toInt()), withAlpha(castColor, 0), Shader.TileMode.CLAMP)
-            c.drawCircle(tx, ty, r, fill)
-            fill.shader = null
-        }
         c.restore()
     }
 
