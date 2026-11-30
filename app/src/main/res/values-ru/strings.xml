@@ -68,6 +68,7 @@
     <string name="avatar_sorceress">Чародейка</string>
     <string name="avatar_conjurer">Заклинатель</string>
     <string name="avatar_skeleton">Лич</string>
+    <string name="avatar_dwarf">Гном-механик</string>
     <string name="avatar_free">Бесплатно</string>
     <string name="avatar_owned">Открыт</string>
     <string name="avatar_chosen">Выбран</string>

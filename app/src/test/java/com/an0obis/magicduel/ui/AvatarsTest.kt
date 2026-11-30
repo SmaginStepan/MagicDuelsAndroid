@@ -11,8 +11,9 @@ class AvatarsTest {
         assertEquals(Avatars.MAGE, Avatars.all.first()) // the free one is the default
         assertEquals(Economy.PRICE_NORMAL, Avatars.SORCERESS.price)
         assertEquals(Economy.PRICE_NORMAL, Avatars.CONJURER.price)
-        assertEquals(listOf(Avatars.SORCERESS, Avatars.CONJURER, Avatars.SKELETON), Avatars.paid)
+        assertEquals(listOf(Avatars.SORCERESS, Avatars.CONJURER, Avatars.SKELETON, Avatars.DWARF), Avatars.paid)
         assertEquals(Economy.PRICE_PREMIUM, Avatars.SKELETON.price)
+        assertEquals(Economy.PRICE_PREMIUM, Avatars.DWARF.price)
     }
 
     @Test

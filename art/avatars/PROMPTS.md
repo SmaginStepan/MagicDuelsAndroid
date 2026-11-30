@@ -314,3 +314,38 @@ with a round close; a square one filled gaps with black boxes. `-BareMin 60000` 
 as robe. `-Halo` is left off because the pink rim light counted as a light and bit the hem. `-Haze` stays on;
 without it the revive's green smoke turned into solid blobs. Drawn with `scale = 1.20` (the figure fills 69% of its
 frame), crystal at 0.731, 0.245.
+
+## Dwarf Mechanic, premium avatar, 35 essence (2026-11-30)
+
+**Image** (Midjourney, Fast, the Lich's style tail with `grim and determined, full body from the head to the boots` and
+`chibi` added to `--no`): A a copper-bearded mechanic with an amber wrench-staff (`b27c9dc4-1256-465f-bed2-a2f877ef8984`),
+B a white-bearded tinker with a blue lightning hammer (`44c59e2b-…`), C a black-bearded runesmith with a teal gear
+crystal (`387fe7ed-…`). You picked **A4** (index 3):
+
+```
+flat 2D fantasy game art of a stout dwarf mechanic mage with a thick braided copper-red beard, brass goggles pushed up on his forehead, a dark blue work coat with a leather apron and brass buckles, a brass mechanical gauntlet on one hand, holding a heavy brass wrench-staff topped with a glowing amber crystal set in a gear, grim and determined, full body from the head to the boots, three-quarter view facing right, standing, centered, the whole figure fits in the frame with space around it, minimalist flat 2D fantasy game art, bold simple shapes, very little detail, limited dark muted palette with one glowing accent color, flat colors with hard-edged two-tone shading, no outlines, no texture, on a plain pure black background --ar 3:4 --s 150 --no 3d, render, realistic, photo, painterly, sketch, texture, intricate detail, gradient background, backdrop, floor, ground shadow, text, border, frame, multiple characters, cute, smile, chibi, white background
+```
+
+`originals/dwarf.png` (928×1232), fitted like the Lich's: `.playwright-mcp/flow/dwarf_black_720x1280.png`.
+
+**Clips** (Google Flow, Veo 3.1 Lite, 9:16, x2 each, silent, project `fcb5346a-…`, 120 credits; one revive take
+timed out and was refunded). Prompts as the Lich's, with `The stout dwarf mechanic mage with a thick braided
+copper-red beard, brass goggles on his forehead and a dark blue work coat, holding a heavy brass wrench-staff topped
+with a glowing amber crystal, with a big brass mechanical gauntlet on his other hand, faces the right edge of the
+frame. Silent, mouth closed …` and `Deep saturated amber-orange magic`.
+
+| Clip | Pick | Frames used |
+|---|---|---|
+| idle | B (`ANqvLOZ2BSfw…`) | 32 over the whole loop |
+| cast1 (gears of light round the crystal, bolt from the staff) | A (`ANqvLObLE5eC…`) | 0–4.9 s |
+| cast2 (steaming gauntlet, punch, fireball) | A (`ANqvLOYHwl_q…`) | 0–4.9 s |
+| cast3 (ring of runes and gears, beam from the crystal) | A (`ANqvLOZJ1sdK…`) | 0–5.1 s |
+| defeat (amber blast, drops the staff, sinks to his knees) | A (`ANqvLOZPLItC…`) | 2.8–5.6 s (after the blast) |
+| revive (Start = defeat's last frame, End = the still; amber ring of sparks) | `ANqvLOYWW1OX…` | 0–7.87 s |
+
+Cut with `cut-avatar.ps1 -Avatar dwarf -DefeatSheet -BlackBg -Close 40 -Round -BareMin 60000 -FigureMargin 0.12
+-FadeSides 60`, the Lich's solid cut **without `-Haze`**: his copper beard and brass are the same amber as his magic,
+so `-Haze` took the whole figure for glow and made it see-through. His boots and lower coat are as black as the
+background, so a narrower close (14, 26) bit holes into his legs. The price: the dim amber aura round the revive
+stays a solid dark glow instead of fading out. Drawn with `scale = 1.20` (the figure fills 69% of its frame, like
+the Lich), crystal at 0.186, 0.232.

@@ -74,6 +74,7 @@
     <string name="avatar_sorceress">Sorceress</string>
     <string name="avatar_conjurer">Conjurer</string>
     <string name="avatar_skeleton">Lich</string>
+    <string name="avatar_dwarf">Dwarf Mechanic</string>
     <string name="avatar_free">Free</string>
     <string name="avatar_owned">Owned</string>
     <string name="avatar_chosen">Chosen</string>
