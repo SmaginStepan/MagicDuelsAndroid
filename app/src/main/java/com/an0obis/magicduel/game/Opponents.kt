@@ -25,6 +25,8 @@ data class Opponent(
     val dummyIndex: Int = -1,
     val titleIndex: Int = -1,
     val nameIndex: Int = -1,
+    /** 0 on the first run up the ladder; n on its n-th repeat, "Nightmare n" (see [Opponents.forLevel]). */
+    val nightmare: Int = 0,
     /** The chance that a move this bot plans is a wall instead of a shot. */
     val wallChance: Float = Rules.BOT_WALL_CHANCE,
     /** False on the first duel (the tutorial): walls unlock from level 2, which teaches them. */
@@ -99,20 +101,44 @@ object Opponents {
     )
     private val robes = listOf(0xFF7A3E9D, 0xFFB0432F, 0xFF2F7D6B, 0xFF8E2C3A, 0xFF9A7A1F, 0xFF3E4FA8)
 
-    /** The opponent at [level] (0 = first duel). */
+    /** How many mages one run up the ladder has (one per name and avatar); then the Nightmares repeat them. */
+    val mageCount: Int get() = names.size
+
+    /**
+     * In a Nightmare each level is this factor of the previous one's cast and wait times (1% faster),
+     * starting from the floors the first run ends on ([MIN_CAST_TIME], [MIN_IDLE_TIME]).
+     */
+    const val NIGHTMARE_SPEED_STEP = 0.99f
+
+    /** Which mage of the run (0 until [mageCount]) the k-th mage of the ladder is. */
+    fun mageOf(k: Int): Int = Math.floorMod(k, mageCount)
+
+    /**
+     * The opponent at [level] (0 = first duel). After the dummies come the [mageCount] mages, each a
+     * little quicker and tougher; then the same mages again as Nightmare 1, then Nightmare 2 and so on
+     * (the dummies don't come back). The progression goes on through the Nightmares: HP keeps growing by
+     * [HP_PER_LEVEL] past [MAX_HP], and casts and waits get [NIGHTMARE_SPEED_STEP] quicker per level
+     * from the floors.
+     */
     fun forLevel(level: Int): Opponent {
         if (level < dummies.size) return dummies[level.coerceAtLeast(0)]
         val k = level - dummies.size
+        val m = mageOf(k)
+        val nightmare = k / mageCount
         val speed = speed(k)
+        // Levels past the first run: from its last level's HP and floors, harder each level.
+        val past = (k - (mageCount - 1)).coerceAtLeast(0)
+        val quicker = NIGHTMARE_SPEED_STEP.pow(past)
         return Opponent(
-            name = "${titles[min(k / 2, titles.lastIndex)]} ${names[k % names.size]}",
+            name = "${titles[min(m / 2, titles.lastIndex)]} ${names[m]}",
             kind = AvatarKind.MAGE,
-            hp = min(MAX_HP, FIRST_MAGE_HP + HP_PER_LEVEL * k),
-            castTime = max(MIN_CAST_TIME, FIRST_CAST_TIME * speed),
-            idleTime = max(MIN_IDLE_TIME, FIRST_IDLE_TIME * speed),
-            robeColor = robes[k % robes.size].toInt(),
-            titleIndex = min(k / 2, titles.lastIndex),
-            nameIndex = k % names.size,
+            hp = min(MAX_HP, FIRST_MAGE_HP + HP_PER_LEVEL * k) + HP_PER_LEVEL * past,
+            castTime = max(MIN_CAST_TIME, FIRST_CAST_TIME * speed) * quicker,
+            idleTime = max(MIN_IDLE_TIME, FIRST_IDLE_TIME * speed) * quicker,
+            robeColor = robes[m % robes.size].toInt(),
+            titleIndex = min(m / 2, titles.lastIndex),
+            nameIndex = m,
+            nightmare = nightmare,
         )
     }
 }

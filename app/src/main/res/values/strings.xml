@@ -6,6 +6,7 @@
     <string name="continue_game">Continue</string>
     <string name="start_game">Start game</string>
     <string name="level_fmt">Level %1$d</string>
+    <string name="nightmare_fmt">Nightmare %1$d</string>
     <string name="tutorial_tag">tutorial</string>
     <string name="leaderboard">Leaderboard</string>
     <string name="pvp_duel">PvP duel</string>

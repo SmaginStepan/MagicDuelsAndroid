@@ -5,6 +5,7 @@
     <string name="continue_game">Продолжить</string>
     <string name="start_game">Начать игру</string>
     <string name="level_fmt">Уровень %1$d</string>
+    <string name="nightmare_fmt">Кошмар %1$d</string>
     <string name="tutorial_tag">обучение</string>
     <string name="leaderboard">Рейтинг</string>
     <string name="pvp_duel">PvP-дуэль</string>

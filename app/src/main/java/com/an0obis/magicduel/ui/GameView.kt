@@ -203,7 +203,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** The current opponent's Midjourney avatar: null for the dummies and for mages without one yet. */
     private val enemyAvatar: EnemyAvatar?
-        get() = if (battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(level - Opponents.dummyCount)
+        get() = if (battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
 
     /** The game's texts in [language], whatever language the phone uses. */
     private var str: Resources = localized(language)
@@ -221,6 +221,35 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         o.dummyIndex >= 0 -> str.getStringArray(R.array.dummy_names)[o.dummyIndex]
         o.titleIndex >= 0 -> s(R.string.opponent_fmt, str.getStringArray(R.array.mage_titles)[o.titleIndex], str.getStringArray(R.array.mage_names)[o.nameIndex])
         else -> o.name
+    }
+
+    /** "Nightmare n" for an opponent of the ladder's n-th repeat, else null. */
+    private fun nightmareLabel(o: Opponent): String? = if (o.nightmare > 0) s(R.string.nightmare_fmt, o.nightmare) else null
+
+    /**
+     * The Nightmare skulls: one per Nightmare, side by side and ending at [right] (centred on [cy],
+     * each [size] tall); past [MAX_SKULLS] one skull and "×n". Returns how wide they are (0 off Nightmare).
+     */
+    private fun drawSkulls(c: Canvas, nightmare: Int, right: Float, cy: Float, size: Float, alpha: Float = 1f, measureOnly: Boolean = false): Float {
+        if (nightmare <= 0) return 0f
+        val skull = art.image(R.drawable.nightmare_skull)
+        val w = size * skull.width / skull.height
+        val gap = size * 0.08f
+        val count = if (nightmare > MAX_SKULLS) 1 else nightmare
+        val tag = if (nightmare > MAX_SKULLS) "×$nightmare" else null
+        text.textSize = size * 0.8f
+        val tagW = tag?.let { text.measureText(it) + gap } ?: 0f
+        val total = count * w + (count - 1) * gap + tagW
+        if (measureOnly) return total
+        var x = right - total
+        bitmapPaint.alpha = (255 * alpha).toInt()
+        repeat(count) {
+            c.drawBitmap(skull, null, RectF(x, cy - size / 2f, x + w, cy + size / 2f), bitmapPaint)
+            x += w + gap
+        }
+        bitmapPaint.alpha = 255
+        if (tag != null) label(c, tag, right, cy + size * 0.28f, size * 0.8f, NIGHTMARE, Paint.Align.RIGHT, alpha)
+        return total
     }
 
     /** Your name as shown in the duel: what you typed in Options, or "You". */
@@ -1365,7 +1394,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val hpWidth = text.measureText(hpText)
         text.textSize = 0.38f * u
         val nameWidth = text.measureText(opponentName(battle.opponent))
-        val room = w - hpWidth - 0.25f * u
+        // In a Nightmare its skulls sit just before the HP number, by the bar.
+        val skullSize = 0.36f * u
+        val skullsRight = x + w - hpWidth - 0.15f * u
+        val skullsW = drawSkulls(c, battle.opponent.nightmare, skullsRight, enemyTop + 0.3f * u, skullSize, measureOnly = true)
+        drawSkulls(c, battle.opponent.nightmare, skullsRight, enemyTop + 0.3f * u, skullSize)
+        val room = w - hpWidth - 0.25f * u - if (skullsW > 0f) skullsW + 0.15f * u else 0f
         val nameSize = if (nameWidth > room) 0.38f * u * room / nameWidth else 0.38f * u
         label(c, opponentName(battle.opponent), x, enemyTop + 0.42f * u, nameSize, Pal.TEXT, Paint.Align.LEFT)
         label(c, hpText, x + w, enemyTop + 0.42f * u, 0.3f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
@@ -2165,6 +2199,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         var by = gy + gs + 1.0f * u
         val opponent = Opponents.forLevel(level)
         val sub = s(R.string.level_fmt, level + 1) + " · " + opponentName(opponent) +
+            (nightmareLabel(opponent)?.let { " · $it" } ?: "") +
             if (level == 0 && !tutorialDone) " · " + s(R.string.tutorial_tag) else ""
         val cont = RectF(bx, by, bx + bw, by + 1.25f * u)
         drawButton(c, cont, s(if (played) R.string.continue_game else R.string.start_game), sub, primary = true, small = false)
@@ -3326,7 +3361,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cx = fieldLeft + 2.5f * fu
         val cy = fieldTop + 2.5f * fu
         val imgH = 2.5f * u
-        val h = 0.3f * u + imgH + 1.6f * u
+        val nightmare = nightmareLabel(battle.opponent)
+        val h = 0.3f * u + imgH + 1.6f * u + if (nightmare != null) 0.6f * u else 0f
         val top = cy - h / 2f
         c.save()
         c.scale(pop, pop, cx, cy)
@@ -3362,6 +3398,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         label(c, s(R.string.level_fmt, level + 1), cx, foot + 0.8f * u, 0.7f * u, GOLD, Paint.Align.CENTER, a)
         label(c, opponentName(o), cx, foot + 1.32f * u, 0.38f * u, Pal.TEXT, Paint.Align.CENTER, a)
+        if (nightmare != null) {
+            // "Nightmare n" with its skulls, centred under the name.
+            val size = 0.42f * u
+            text.textSize = 0.4f * u
+            val tw = text.measureText(nightmare)
+            val sw = drawSkulls(c, o.nightmare, 0f, 0f, size, measureOnly = true)
+            val x0 = cx - (sw + 0.2f * u + tw) / 2f
+            drawSkulls(c, o.nightmare, x0 + sw, foot + 1.86f * u, size, a)
+            label(c, nightmare, x0 + sw + 0.2f * u, foot + 2.0f * u, 0.4f * u, NIGHTMARE, Paint.Align.LEFT, a)
+        }
         c.restore()
     }
 
@@ -3435,7 +3481,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             label(c, s(R.string.defeated), cx, cy - 0.45f * u, 0.8f * u, Pal.ENEMY_HP, Paint.Align.CENTER, k)
         }
         // Whom you beat (or who beat you); long titles shrink to fit the card.
-        val subtitle = s(if (won) R.string.beaten_fmt else R.string.wins_fmt, opponentName(battle.opponent))
+        val subtitle = s(if (won) R.string.beaten_fmt else R.string.wins_fmt, opponentName(battle.opponent)) +
+            (nightmareLabel(battle.opponent)?.let { " · $it" } ?: "")
         text.textSize = 0.36f * u
         val room = card.width() - 0.6f * u
         val subWidth = text.measureText(subtitle)
@@ -3677,6 +3724,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** A bot sprite's height, as a multiple of [enemyH]. */
         const val ENEMY_AVATAR_SCALE = 1.05f
+
+        /** The Nightmare label's colour, and how many skulls show side by side before it's one and "×n". */
+        val NIGHTMARE = 0xFFE5485D.toInt()
+        const val MAX_SKULLS = 5
 
         /** How much taller (in layout units) the opponent may grow on a tall screen (see layoutFor). */
         const val ENEMY_GROW_MAX = 1.0f
