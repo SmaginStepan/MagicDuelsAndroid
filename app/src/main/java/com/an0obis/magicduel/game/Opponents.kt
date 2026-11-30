@@ -1,6 +1,5 @@
 package com.an0obis.magicduel.game
 
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 
@@ -25,6 +24,8 @@ data class Opponent(
     val dummyIndex: Int = -1,
     val titleIndex: Int = -1,
     val nameIndex: Int = -1,
+    /** Its lane times as a share of the normal ones ([Opponents.laneScale]): under 1 for late bots. */
+    val laneScale: Float = 1f,
     /** 0 on the first run up the ladder; n on its n-th repeat, "Nightmare n" (see [Opponents.forLevel]). */
     val nightmare: Int = 0,
     /** The chance that a move this bot plans is a wall instead of a shot. */
@@ -37,8 +38,8 @@ data class Opponent(
 
 /**
  * The endless ladder: two training dummies, then mages that level up.
- * Each mage casts and waits a little shorter than the previous one (see [speed]; never below the
- * floors) and has a little more HP.
+ * Each mage casts and waits a little shorter than the previous one (see [speed], then [LATE_SPEED_STEP])
+ * and has a little more HP.
  */
 object Opponents {
     private val dummies = listOf(
@@ -72,8 +73,27 @@ object Opponents {
         return s
     }
 
+    /**
+     * Where the early curve turns: once a mage's base cast would drop under [MIN_CAST_TIME] (level 27)
+     * or its wait under [MIN_IDLE_TIME] (level 47), that time instead gets [LATE_SPEED_STEP] shorter
+     * every level from there, for ever (through the Nightmares too), so no stretch of the ladder stands
+     * still. From the cast's turn on, the bot's lane times ([Rules.LANE_TIME]) shrink at the same rate
+     * ([Opponent.laneScale]), so its whole casts get quicker, not just their small base part.
+     */
     const val MIN_CAST_TIME = 0.8f
     const val MIN_IDLE_TIME = 0.6f
+    const val LATE_SPEED_STEP = 0.99f
+
+    /** The first mage whose early-curve cast would be under [MIN_CAST_TIME] or wait under [MIN_IDLE_TIME]. */
+    private val castTurn: Int by lazy { generateSequence(0) { it + 1 }.first { FIRST_CAST_TIME * speed(it) <= MIN_CAST_TIME } }
+    private val idleTurn: Int by lazy { generateSequence(0) { it + 1 }.first { FIRST_IDLE_TIME * speed(it) <= MIN_IDLE_TIME } }
+
+    /** The early curve [first] × [speed] until [turn], then [turnValue] × [LATE_SPEED_STEP] per level. */
+    private fun curve(k: Int, first: Float, turn: Int, turnValue: Float): Float =
+        if (k < turn) first * speed(k) else turnValue * LATE_SPEED_STEP.pow(k - turn)
+
+    /** Mage [k]'s lane times as a share of the normal ones: 1 until the cast's turn, then [LATE_SPEED_STEP] per level. */
+    fun laneScale(k: Int): Float = if (k < castTurn) 1f else LATE_SPEED_STEP.pow(k - castTurn)
 
     /** The first mage's HP (half the 90 it was); each next one has [HP_PER_LEVEL] more, up to [MAX_HP]. */
     const val FIRST_MAGE_HP = 45
@@ -104,12 +124,6 @@ object Opponents {
     /** How many mages one run up the ladder has (one per name and avatar); then the Nightmares repeat them. */
     val mageCount: Int get() = names.size
 
-    /**
-     * In a Nightmare each level is this factor of the previous one's cast and wait times (1% faster),
-     * starting from the floors the first run ends on ([MIN_CAST_TIME], [MIN_IDLE_TIME]).
-     */
-    const val NIGHTMARE_SPEED_STEP = 0.99f
-
     /** Which mage of the run (0 until [mageCount]) the k-th mage of the ladder is. */
     fun mageOf(k: Int): Int = Math.floorMod(k, mageCount)
 
@@ -117,24 +131,22 @@ object Opponents {
      * The opponent at [level] (0 = first duel). After the dummies come the [mageCount] mages, each a
      * little quicker and tougher; then the same mages again as Nightmare 1, then Nightmare 2 and so on
      * (the dummies don't come back). The progression goes on through the Nightmares: HP keeps growing by
-     * [HP_PER_LEVEL] past [MAX_HP], and casts and waits get [NIGHTMARE_SPEED_STEP] quicker per level
-     * from the floors.
+     * [HP_PER_LEVEL] past [MAX_HP], and casts and waits keep getting [LATE_SPEED_STEP] quicker per level.
      */
     fun forLevel(level: Int): Opponent {
         if (level < dummies.size) return dummies[level.coerceAtLeast(0)]
         val k = level - dummies.size
         val m = mageOf(k)
         val nightmare = k / mageCount
-        val speed = speed(k)
-        // Levels past the first run: from its last level's HP and floors, harder each level.
+        // Levels past the first run: HP grows again from the cap.
         val past = (k - (mageCount - 1)).coerceAtLeast(0)
-        val quicker = NIGHTMARE_SPEED_STEP.pow(past)
         return Opponent(
             name = "${titles[min(m / 2, titles.lastIndex)]} ${names[m]}",
             kind = AvatarKind.MAGE,
             hp = min(MAX_HP, FIRST_MAGE_HP + HP_PER_LEVEL * k) + HP_PER_LEVEL * past,
-            castTime = max(MIN_CAST_TIME, FIRST_CAST_TIME * speed) * quicker,
-            idleTime = max(MIN_IDLE_TIME, FIRST_IDLE_TIME * speed) * quicker,
+            castTime = curve(k, FIRST_CAST_TIME, castTurn, MIN_CAST_TIME),
+            idleTime = curve(k, FIRST_IDLE_TIME, idleTurn, MIN_IDLE_TIME),
+            laneScale = laneScale(k),
             robeColor = robes[m % robes.size].toInt(),
             titleIndex = min(m / 2, titles.lastIndex),
             nameIndex = m,

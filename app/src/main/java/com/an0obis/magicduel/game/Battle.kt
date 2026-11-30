@@ -47,9 +47,9 @@ object RefreshAll : Move
  * A duellist: hit points plus the move currently being cast. Casting a spell into a lane takes
  * [Rules.castTime] of the caster's [baseCastTime] (longer for the top lanes); a wall takes
  * [Rules.wallCastTime], longer than any spell; both times [castScale] (the player's casts are
- * quicker, [Rules.PLAYER_CAST_SCALE]).
+ * quicker, [Rules.PLAYER_CAST_SCALE]). [laneScale] shrinks the lane part of every cast (late bots).
  */
-class Caster(val side: Side, val maxHp: Int, val baseCastTime: Float, val castScale: Float = 1f) {
+class Caster(val side: Side, val maxHp: Int, val baseCastTime: Float, val castScale: Float = 1f, val laneScale: Float = 1f) {
     var hp = maxHp
         private set
 
@@ -79,13 +79,13 @@ class Caster(val side: Side, val maxHp: Int, val baseCastTime: Float, val castSc
 
     /** How long casting [move] takes this caster. */
     fun castTimeOf(move: Move): Float = castScale * when (move) {
-        is Spell -> Rules.castTime(baseCastTime, move.shot.lane)
-        is WallSpell -> Rules.wallCastTime(baseCastTime)
-        RefreshAll -> Rules.shortestCastTime(baseCastTime)
+        is Spell -> Rules.castTime(baseCastTime, move.shot.lane, laneScale)
+        is WallSpell -> Rules.wallCastTime(baseCastTime, laneScale)
+        RefreshAll -> Rules.shortestCastTime(baseCastTime, laneScale)
     }
 
     /** This caster's quickest spell cast (into the bottom lane); avatars play their cast clips at this length. */
-    val shortestCastTime: Float get() = castScale * Rules.shortestCastTime(baseCastTime)
+    val shortestCastTime: Float get() = castScale * Rules.shortestCastTime(baseCastTime, laneScale)
 
     internal fun startCast(move: Move) {
         castMove = move
@@ -226,7 +226,7 @@ class Battle(
     val board: Board = startBoard ?: Board.randomStart(random, elements)
     val spells = SpellGrid(random, elements)
     val player = Caster(Side.PLAYER, Rules.PLAYER_HP, Rules.PLAYER_CAST_TIME, Rules.PLAYER_CAST_SCALE)
-    val enemy = Caster(Side.ENEMY, opponent.hp, opponent.castTime)
+    val enemy = Caster(Side.ENEMY, opponent.hp, opponent.castTime, laneScale = opponent.laneScale)
 
     private val plannedMoves = ArrayDeque<Move>()
 

@@ -77,12 +77,17 @@ object Rules {
     /**
      * How long casting into [lane] takes for a caster whose base cast time is [base]. The time from
      * starting the cast to the shot reaching the field is still `base + LANE_TIME[lane]`, as it was
-     * when shots flew slowly after a fixed cast.
+     * when shots flew slowly after a fixed cast. [laneScale] shrinks the lane times (late bots cast
+     * quicker overall, see Opponents); never under [MIN_SPELL_CAST].
      */
-    fun castTime(base: Float, lane: Int): Float = base + LANE_TIME[lane] - FLIGHT_TIME
+    fun castTime(base: Float, lane: Int, laneScale: Float = 1f): Float =
+        (base + LANE_TIME[lane] * laneScale - FLIGHT_TIME).coerceAtLeast(MIN_SPELL_CAST)
+
+    /** The shortest a spell cast can take, however quick the caster. */
+    const val MIN_SPELL_CAST = 0.1f
 
     /** The caster's quickest spell cast (into the bottom lane); avatars play their cast clips at this length. */
-    fun shortestCastTime(base: Float): Float = LANE_TIME.indices.minOf { castTime(base, it) }
+    fun shortestCastTime(base: Float, laneScale: Float = 1f): Float = LANE_TIME.indices.minOf { castTime(base, it, laneScale) }
 
     /**
      * Conjuring walls takes this many times as long as the caster's slowest spell (into lane 1):
@@ -91,7 +96,7 @@ object Rules {
      */
     const val WALL_CAST_FACTOR = 1.25f
 
-    fun wallCastTime(base: Float): Float = castTime(base, 0) * WALL_CAST_FACTOR
+    fun wallCastTime(base: Float, laneScale: Float = 1f): Float = castTime(base, 0, laneScale) * WALL_CAST_FACTOR
 
     /** The chance that a move the bot plans is a wall (in a random column) instead of a shot. */
     const val BOT_WALL_CHANCE = 0.2f
