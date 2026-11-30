@@ -306,7 +306,11 @@ closed the whole time, no talking, no jaw movement.` and `Deep saturated toxic g
 | defeat (blast tears the robe, sinks to its knees) | A (`ANqvLOa9xMST…`) | 2.6–6.4 s |
 | revive (Start = defeat's last frame, End = the still) | A (`ANqvLOZtMDXT…`) | 0–7.87 s |
 
-Cut with `cut-avatar.ps1 -Avatar skeleton -DefeatSheet -BlackBg -Halo 30 -Haze -Close 18 -BareMin 20000 -FigureMargin
-0.12 -FadeSides 60`. Its robe's deepest folds are pure black, so the default rule reopened them as square holes;
-`-BareMin 20000` keeps enclosed black patches as figure. (`-Halo 80` made the violet robe near the green crystal
-see-through.) Drawn with `scale = 1.20` (the figure fills 69% of its frame), crystal at 0.731, 0.245.
+Cut with `cut-avatar.ps1 -Avatar skeleton -DefeatSheet -BlackBg -Haze -Close 40 -Round -BareMin 60000 -FigureMargin
+0.12 -FadeSides 60`. The robe's shadow side and deepest folds are as pure black as the background, so the frames
+don't show where the robe ends there. A narrow close let the background leak in, leaving holes in the robe and
+between the ribs (the first cut, with `-Halo 30 -Close 18 -BareMin 20000`). `-Close 40 -Round` seals the outline
+with a round close; a square one filled gaps with black boxes. `-BareMin 60000` keeps big enclosed black patches
+as robe. `-Halo` is left off because the pink rim light counted as a light and bit the hem. `-Haze` stays on;
+without it the revive's green smoke turned into solid blobs. Drawn with `scale = 1.20` (the figure fills 69% of its
+frame), crystal at 0.731, 0.245.
