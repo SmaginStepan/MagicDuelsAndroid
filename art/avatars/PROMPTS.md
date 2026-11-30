@@ -232,3 +232,17 @@ Cut with:
 The sorceress's other sheets were restored from git after the re-cut, since the `-NoWhite` rules have
 been tuned for the mage since she was cut. Checked on the dark game background: no white or pale
 patches, and each last frame matches the idle pose.
+
+## Idle loops (Midjourney, 2026-11-30)
+
+Each avatar breathes in place: Animate the original image (Loop on, Low motion) with `The character stands in place in a calm idle pose, breathing slowly, mouth closed and silent, no talking, the robe and hair sway very gently, the staff crystal glows and pulses softly, small subtle idle motion only, the pose stays the same, keeps facing the same direction the whole time and never turns around, no walking, no casting, seamless loop, static camera, locked-off shot, no camera movement, no zoom, the whole figure stays in frame, same plain white background`.
+The videos are 544×720, the casts 720×1280 (Google Flow), so `tools/art/fit-frames.ps1 -Ref anim/<name>/cast1/frame_00.png
+-In anim/<name>_mjidle -Out anim/<name>/idle` finds the match (scale 1.3225, 164 px down for all three) and pads the 32
+frames to the casts' size. Then the avatar's usual cut command plus `-IdleOnly` writes `avatar_<name>_idle.webp`
+(8×4 sheet, same crop).
+
+| Avatar | Idle video (variation) |
+|---|---|
+| Mage | 0a20c1fd-61fd-40b5-af57-bd33b23d24a5 (2) |
+| Sorceress | a38c7c17-503a-4b6d-b98f-76889b5b8fc9 (3) |
+| Conjurer | 307ebf92-510b-49d7-adc4-8f31d3afee78 (2) |

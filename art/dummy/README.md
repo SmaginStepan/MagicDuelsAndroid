@@ -33,3 +33,14 @@ four variations.)
 
 In the game the hit animation plays at 20 fps (0.8 s) each time the dummy takes damage
 (`GameView.DUMMY_HIT_FPS`), restarting if it is hit again; size is `DUMMY_SPRITE_SCALE`.
+
+## Idle loop (2026-11-30)
+
+G4 → Animate manually, **Loop**, Low motion: `The training dummy faces the viewer straight on the whole time and never
+rotates, never turns and never spins: the post and the body stay fixed in place. Only the floppy purple hat and the
+tattered scarf flutter slightly in a light breeze, the stitched blue runes and the rune on the base glow and pulse
+softly, a few tiny golden sparkles drift, very small subtle idle motion only, seamless loop, front view, static camera,
+locked-off shot, no camera movement, no zoom, the whole dummy stays in frame, same plain light background`. Video
+c1113f2c-4c6c-4716-8287-9126416ada12, variation 1 (a first try without "never rotates" spun the dummy round in all four). 32 frames in
+`idle/`; `cut-sprite.ps1 ... -LoopDir artdummyidle -OutLoop ...dummy_idle_anim.png` cuts them with the same crop
+into an 8×4 sheet, which the game loops while the dummy stands.

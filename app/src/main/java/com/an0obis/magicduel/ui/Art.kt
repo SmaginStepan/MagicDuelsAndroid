@@ -533,8 +533,11 @@ class Art(private val res: Resources, private val packageName: String) {
         sheets.keys.retainAll(keep)
     }
 
-    /** Starts decoding the 48-frame sheet [id] in the background (see [sheetIfReady]). */
-    fun prepareSheet(id: Int) {
+    /**
+     * Starts decoding sheet [id] in the background (see [sheetIfReady]): [Avatars.CAST_COLS] frames
+     * across and [rows] down (48 frames for casts, fewer for idle loops).
+     */
+    fun prepareSheet(id: Int, rows: Int = Avatars.CAST_ROWS) {
         if (sheets.containsKey(id) || !sheetsLoading.add(id)) return
         Thread {
             val opts = BitmapFactory.Options().apply {
@@ -542,13 +545,13 @@ class Art(private val res: Resources, private val packageName: String) {
                 if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
             }
             val sheet = BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            sheets[id] = Anim(sheet, Avatars.CAST_COLS, Avatars.CAST_ROWS)
+            sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows)
             sheetsLoading.remove(id)
         }.apply { isDaemon = true }.start()
     }
 
     /** The sheet [id] once decoded (it starts decoding if needed), else null. */
-    fun sheetIfReady(id: Int): Anim? = sheets[id] ?: run { prepareSheet(id); null }
+    fun sheetIfReady(id: Int, rows: Int = Avatars.CAST_ROWS): Anim? = sheets[id] ?: run { prepareSheet(id, rows); null }
 
     /** A still image (an idle or defeated pose), decoded once. */
     fun image(id: Int): Bitmap = images.getOrPut(id) { decode(id) }
@@ -716,6 +719,9 @@ class Art(private val res: Resources, private val packageName: String) {
 
     private val dummyIdle: Bitmap by lazy { decode(R.drawable.dummy_idle) }
     private val dummyHit: Bitmap by lazy { decode(R.drawable.dummy_hit) }
+
+    // dummy_idle_anim: its idle loop (Avatars.IDLE_FRAMES frames, 8 across), same size and framing.
+    private val dummyLoop: Bitmap by lazy { decode(R.drawable.dummy_idle_anim) }
     private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val spriteSrc = Rect()
     private val spriteDst = RectF()
@@ -726,14 +732,23 @@ class Art(private val res: Resources, private val packageName: String) {
      * Draws the training dummy standing at ([x], [footY]), [h] pixels tall (bottom centre of the image
      * on the foot point). [hitFrame] < 0 draws the idle pose, otherwise that frame of the hit reaction.
      * [flash] tints it red when it takes damage; [tilt] tips it over (degrees) when it is defeated.
+     * Standing, it plays its idle loop at time [idleClock] (seconds; negative: the still pose).
      */
-    fun drawDummySprite(c: Canvas, x: Float, footY: Float, h: Float, hitFrame: Int, flash: Float, tilt: Float, alpha: Float) {
+    fun drawDummySprite(c: Canvas, x: Float, footY: Float, h: Float, hitFrame: Int, flash: Float, tilt: Float, alpha: Float, idleClock: Float = -1f) {
+        var loopFrame = -1
+        var loopBlend = 0f
         val bmp: Bitmap
         if (hitFrame in 0 until DUMMY_HIT_FRAMES) {
             bmp = dummyHit
             val fw = bmp.width / DUMMY_HIT_COLS
             val fh = bmp.height / ((DUMMY_HIT_FRAMES + DUMMY_HIT_COLS - 1) / DUMMY_HIT_COLS)
             spriteSrc.set((hitFrame % DUMMY_HIT_COLS) * fw, (hitFrame / DUMMY_HIT_COLS) * fh, (hitFrame % DUMMY_HIT_COLS + 1) * fw, (hitFrame / DUMMY_HIT_COLS + 1) * fh)
+        } else if (idleClock >= 0f) {
+            bmp = dummyLoop
+            val pos = (idleClock / Avatars.IDLE_LOOP_TIME % 1f) * Avatars.IDLE_FRAMES
+            loopFrame = pos.toInt()
+            loopBlend = pos - loopFrame
+            loopRect(bmp, loopFrame, spriteSrc)
         } else {
             bmp = dummyIdle
             spriteSrc.set(0, 0, bmp.width, bmp.height)
@@ -747,6 +762,19 @@ class Art(private val res: Resources, private val packageName: String) {
         if (tilt != 0f) c.rotate(tilt)
         spriteDst.set(-w / 2f, -h, w / 2f, 0f)
         c.drawBitmap(bmp, spriteSrc, spriteDst, spritePaint)
+        if (loopFrame >= 0 && loopBlend > 0.05f) {
+            // Neighbouring frames blended, so the slow loop runs smoothly.
+            loopRect(bmp, (loopFrame + 1) % Avatars.IDLE_FRAMES, spriteSrc)
+            spritePaint.alpha = (spritePaint.alpha * loopBlend).toInt()
+            c.drawBitmap(bmp, spriteSrc, spriteDst, spritePaint)
+        }
         c.restore()
+    }
+
+    /** Frame [k] of the dummy's idle loop sheet [b]. */
+    private fun loopRect(b: Bitmap, k: Int, out: Rect) {
+        val fw = b.width / Avatars.CAST_COLS
+        val fh = b.height / Avatars.IDLE_ROWS
+        out.set((k % Avatars.CAST_COLS) * fw, (k / Avatars.CAST_COLS) * fh, (k % Avatars.CAST_COLS + 1) * fw, (k / Avatars.CAST_COLS + 1) * fh)
     }
 }

@@ -46,8 +46,8 @@ bot_02):
 
 | Bot | Level | Look | Image job (pick) | Cast video | Defeat video |
 |---|---|---|---|---|---|
-| bot_01 | 3 | **Novice Cogwin**: young apprentice, worn grey-brown robe, one clockwork brass forearm, teal temple implant, short staff with a teal crystal | b1e4c670-70b7-48b7-a57d-0d0aea01b962 (2) | 08df9a3c-ce8f-4fc0-b8e2-4030f8cca462 (3) | 0049724e-0ff6-49c2-9079-596cdf26d08c (2), last frame |
-| bot_02 | 4 | **Novice Rustjaw**: lean shaved-head apprentice warlock, rust-red hooded robe, brass jaw plate, amber eye lens, brass clockwork knee brace, crooked staff with an amber crystal | 02481782-93be-4002-b8ad-024d558f1ad0 (1) | **Google Flow**, Veo 3.1 Lite, project fcb5346a-9fc6-44dc-99bd-cb51edbe15bf, clip M2 (`ANqvLOZhsTpp…`): mirrored idle as Start and End, frames 0–4.3 s flipped back (was Midjourney fdcafb37-…, 2) | f4d2433e-ec4e-42e9-b631-1d398b0bfe0c (2), last frame |
+| bot_01 | 3 | **Novice Cogwin**: young apprentice, worn grey-brown robe, one clockwork brass forearm, teal temple implant, short staff with a teal crystal | b1e4c670-70b7-48b7-a57d-0d0aea01b962 (1) | 08df9a3c-ce8f-4fc0-b8e2-4030f8cca462 (3) | 0049724e-0ff6-49c2-9079-596cdf26d08c (2), last frame |
+| bot_02 | 4 | **Novice Rustjaw**: lean shaved-head apprentice warlock, rust-red hooded robe, brass jaw plate, amber eye lens, brass clockwork knee brace, crooked staff with an amber crystal | 02481782-93be-4002-b8ad-024d558f1ad0 (0) | **Google Flow**, Veo 3.1 Lite, project fcb5346a-9fc6-44dc-99bd-cb51edbe15bf, clip M2 (`ANqvLOZhsTpp…`): mirrored idle as Start and End, frames 0–4.3 s flipped back (was Midjourney fdcafb37-…, 2) | f4d2433e-ec4e-42e9-b631-1d398b0bfe0c (2), last frame |
 | bot_03 | 5 | **Ozrin**: gaunt grey-bearded hedge mage, patched violet robe, brass ear piece with glowing violet coils, small clockwork shoulder pauldron, gnarled copper-wired staff with a violet crystal. **First on black** | a6078ca9-1301-461a-9a90-9d3af7a98c15 (0) | f16ff197-138f-463d-8b12-115e87f09504 (0) | 2320a8af-37c7-452c-9645-5a394a8dd6c9 (1), last frame |
 | bot_04 | 6 | **Tamsa**: stocky red-haired, freckled alchemist apprentice, mossy dark green robe with a leather apron, big brass clockwork left arm with glowing acid green vials, brass goggles, short brass staff with a bubbling acid green flask | 9b322a66-be2f-4c19-adf1-5ab5fdf960d1 (0) | f456c188-190c-4026-a777-23fc15a1a87c (2) | 5eeed165-7dcd-4eac-9ce0-378bb0082e04 (1), last frame |
 | bot_05 | 7 | **Brannoc**: broad-shouldered bearded battle mage, charcoal robe with crimson sashes, riveted brass clockwork forearm with a crimson core in the palm, iron staff with a crimson crystal in a brass claw. All in **Relax** mode. Its "black" came out dark grey with a gradient: cut with `-BlackBg -Close 18` | ad1cc48d-5fcb-48c8-a7b4-edb4f73cfeaf (3) | 3d8a9451-10fb-4e4b-8512-db9d9a39720d (1) | dc38e37b-0dc1-4dae-a943-c9d7fa418ebc (1), last frame |
@@ -75,7 +75,7 @@ bot_02):
 | bot_27 | 29 | **Brontus**: massive armoured warlock, twin smoke stacks on the back engine, brass face grille, armoured arms with cyan-blue vents, cyan-blue crystal in a brass cage (asked cobalt, came out cyan). Cut `-BlackBg -Halo 30 -FrameBg -Close 6 -Haze (smoke)`. **Relax** | 053f3aa1-afaa-424d-942e-0b5826842f89 (1) | 58aa9e1c-2174-4b52-9959-db3fdd7cc623 (2) | 3ac8522e-df76-4021-8ec2-21e9696a950e (3), last frame |
 | bot_28 | 30 | **Cindra**: warlock woman, back engine with ember crystal pistons, brass arms and legs, brass half-face mask, staff with an ember crystal between brass gears. Cut `-BlackBg -Halo 30 -FrameBg -Close 6`. **Relax** | e652b20c-70ee-4fee-a8d9-f38049c6ac76 (2) | e77575e7-5227-4cd8-bd5e-367c32245480 (2) | dac43fbf-f0b9-40f6-989b-f1ebc21496fe (0), last frame |
 | bot_29 | 31 | **Verdane**: warlock woman, back-mounted engine with emerald coils, brass armored arms, high gorget, braided grey hair, emerald crystal in a brass ring. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | 44c462ee-d13d-4056-a92d-e011bd6a5fca (2) | 61f029cf-077d-4b9c-a172-f6eb6032a87c (1) | 83f24762-6bb0-4920-a772-8e755f40be78 (2), last frame |
-| bot_30 | 32 | **Ostrum**: old white-bearded warlock, heavy back engine with white-gold vents, brass armor from the waist down, ivory and bronze robe, white-gold crystal. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | d9ea0c84-9a77-4f38-a511-bc6749241908 (0) | 892a3b4a-62a4-499d-8e4b-dc3e33136899 (1) | 1fc0a33f-a0b8-4b78-bd77-ebcde33e42ee (1), last frame |
+| bot_30 | 32 | **Ostrum**: old white-bearded warlock, heavy back engine with white-gold vents, brass armor from the waist down, ivory and bronze robe, white-gold crystal. Cut `-BlackBg -Halo 30 -Close 18` (with `-Close 3` its dark back armour went see-through). **Relax** | d9ea0c84-9a77-4f38-a511-bc6749241908 (0) | 892a3b4a-62a4-499d-8e4b-dc3e33136899 (1) | 1fc0a33f-a0b8-4b78-bd77-ebcde33e42ee (1), last frame |
 | bot_31 | 33 | **Thalos**: archmage in a brass exosuit with a teal reactor core, an extra small arm on the shoulder, hovering, a crown of floating brass blades, teal crystal. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | 3070f73c-0145-4ac4-9875-c2ddac9455dd (0) | 83b16d50-1a6e-434d-9bc5-fdc20849731d (2) | 00b987a1-acb7-4587-9359-c2eea659ff0e (0), last frame |
 | bot_32 | 34 | **Ravenna**: archmage woman in a dark steel exosuit with a crimson reactor core, two extra thin arms on her back, hovering, a crown of crimson blades, long crimson cape. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | f2407506-418c-4b9b-9cbf-ed89ca05e6ee (3) | b4da531a-4dd4-467f-9a2e-2823986f4078 (1), 0-4.6 s | 54b24d72-bcb7-48ee-8515-d6883077da63 (0), last frame |
 | bot_33 | 35 | **Gundrik**: stout bearded archmage in a heavy bronze exosuit with an amber reactor core, two extra arms with small brass shields, hovering, a crown of brass blades. Cut `-BlackBg -Halo 30 -Close 3`. **Relax** | 7dbe0446-e4b2-4723-ba8b-fc91245d6fcc (3) | 0991e106-72df-4ac7-98bb-16749cd896ea (3) | 2eff24a5-64ec-4806-b7c4-64277d07ae2a (3), last frame |
@@ -157,3 +157,71 @@ The standard sequence for the next opponent (mage k, `bot_kk`), with the user ch
    the drawn mage and their old names.
 6. **Record and check.** Add its row to the table above (name, look, image job, cast and defeat
    videos), build, install and check it on the phone.
+7. **Idle loop.** Animate the same image (**Loop** on, Low motion) with the idle prompt below, pick the
+   variation that stays calm (no turning round, no arm raised), pull 32 frames evenly over the loop into
+   `anim/bot_kk/idle/` and cut with the bot's usual flags plus `-IdleOnly`: it writes only
+   `bot_kk_idle.webp` (8×4 sheet, same crop), leaving the other files as they are. Give the avatar
+   `idleAnimRes = R.drawable.bot_kk_idle`.
+
+## Idle loops (2026-11-30, Fast)
+
+Every bot (and the dummy and the player avatars, see their own notes) breathes in place between casts:
+a Midjourney **Loop** video (5 s, Low motion) of its image, 32 frames evenly over the loop in an 8×4
+sheet, played over `Avatars.IDLE_LOOP_TIME` with neighbouring frames blended (`GameView.drawIdle`).
+Prompt: `The character stands in place in a calm idle pose, breathing slowly, mouth closed and silent, no talking, the robe and hair sway very gently, the staff crystal glows and pulses softly, small subtle idle motion only, the pose stays the same, keeps facing the same direction the whole time and never turns around, no walking, no casting, seamless loop, static camera, locked-off shot, no camera movement, no zoom, the whole figure stays in frame, same plain background`. The idle clip takes no part in the crop, so nothing else moved. In the first
+batch (without "never turns around") three of four variations turned round; with it about half stay calm.
+bot_01's and bot_02's image picks were listed one-based here before (now fixed to the 0-based index).
+bot_02's frames were fitted to its padded Flow cast with `tools/art/fit-frames.ps1` (shifted 124 px down).
+
+| Bot | Idle video (variation) |
+|---|---|
+| bot_01 | 213ac7a8-4695-4173-b9d2-96529c133180 (3) |
+| bot_02 | 4b638544-9803-4329-986d-8824d467bb37 (3) |
+| bot_03 | cdce93e4-57df-4b1c-9e8a-33db20188ec0 (1) |
+| bot_04 | 395687fb-22cd-4d95-8059-3ce2fbc2a2d9 (1) |
+| bot_05 | e6a2a171-df13-4955-931f-0c44dc6d8bc0 (1) |
+| bot_06 | ea5c05e2-eeeb-4fb2-be32-29e4d048ed20 (1) |
+| bot_07 | 12653c30-8c61-4458-a18e-2402b2ac1162 (2) |
+| bot_08 | 66a8c178-44e7-4498-9a17-6f78388e9b04 (2) |
+| bot_09 | 056aa0f7-33c9-4087-a0e0-bdaceb374a25 (1) |
+| bot_10 | ca45383c-c8f6-4b69-9b39-a2a974f3b8f9 (2) |
+| bot_11 | 4abf240e-91f3-4e10-8b65-1cd6b0db58e1 (1) |
+| bot_12 | bc91a025-cf93-490b-a876-09a8ac3554f5 (1) |
+| bot_13 | 27299a00-b5da-4d57-8ac7-cb728490b9ec (1) |
+| bot_14 | b23d7e3a-62bc-4f49-a2dc-4dddd0bdca5d (2) |
+| bot_15 | cc02030f-be6b-4dcc-a1f7-9842696d7ce0 (2) |
+| bot_16 | 7a26ca88-370e-4ae4-bfdb-3a04f56d53e7 (2) |
+| bot_17 | 769f6630-7da0-41f9-909e-da10a14b3b76 (2) |
+| bot_18 | e15feb53-ea30-4855-a981-0ad6fe315ada (3) |
+| bot_19 | f113d604-4e68-4bf6-81d5-aabf586e201f (3) |
+| bot_20 | 8bd2ab42-27b4-42f2-8f73-87ec9b42278f (3) |
+| bot_21 | e20fab50-9b40-46cb-93dd-a67dbaa4c626 (3) |
+| bot_22 | 9a06e660-532b-4009-a582-853e0ec2b5b3 (2) |
+| bot_23 | 494180b8-90dd-4d5b-b7f5-bd253460d087 (1) |
+| bot_24 | 9d5a9c18-f057-44ce-b7fc-8732d9f9c960 (3) |
+| bot_25 | 16773cef-f430-439a-a889-b9359070bfa8 (2) |
+| bot_26 | 2695cd11-a8e3-4df7-a77b-8a6e67fa2168 (2) |
+| bot_27 | 3fe0e35e-8349-4b61-b1a3-d2e8464033e1 (3) |
+| bot_28 | ae8c41dc-87d0-4148-bc33-8091fd2c56ce (2) |
+| bot_29 | 89bd425e-b53b-4a18-9bdb-d6cb496b71a0 (1) |
+| bot_30 | b0859a1f-42c7-4b8b-94e1-8164d22d0ee2 (2) |
+| bot_31 | 1122c513-fef8-4770-8906-b468f1c30b9c (0) |
+| bot_32 | a07720be-6221-4758-b4a3-83db98315682 (0) |
+| bot_33 | 36c6ecd8-02f0-45f8-bbc8-b9a6615143e6 (1) |
+| bot_34 | 5e516ce8-d4af-456a-990c-3d13adcf9d5f (2) |
+| bot_35 | df3eea9a-6c26-49bb-90a2-a9d419981fe0 (3) |
+| bot_36 | 91b6b92b-0f55-4c35-95b5-507ec9596ede (2) |
+| bot_37 | ff82f1e0-b8d3-4eff-bda6-515d288439fc (1) |
+| bot_38 | 9a759073-e19e-46ae-8fa3-daa5829b3159 (3) |
+| bot_39 | 2fab55f6-5dbc-42d4-815a-71d684b2813b (2) |
+| bot_40 | 8f192e1d-ad5e-45a3-896c-98e8450b5d66 (2) |
+| bot_41 | cfb213cd-56d7-41ae-b4d8-ab701d20f9d8 (3) |
+| bot_42 | 409ad376-4b76-48a5-a4ad-68af6686d78b (2) |
+| bot_43 | ad6ef26b-305d-4b43-a1f6-dab7c938098c (2) |
+| bot_44 | 72213a35-b073-4ebc-bc99-7eb7b2639b69 (3) |
+| bot_45 | 7706813c-293b-4b6e-88e4-99c6b1d26851 (3) |
+| bot_46 | a7998bac-2a03-4cc4-af36-2b588e545474 (2) |
+| bot_47 | 62e48fdb-98fd-407a-956d-05d317951bdf (1) |
+| bot_48 | 56839f42-2417-4d70-954c-0df36db33d76 (2) |
+| bot_49 | 5c2763c6-a16a-4b3b-9a89-22e2f052753b (3) |
+| bot_50 | 039ce3f6-dfab-45ce-a7ac-ac0be07e4125 (0) |

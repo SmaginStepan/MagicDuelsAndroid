@@ -25,3 +25,4 @@
 art/avatars/anim/
 # Bot cast and defeat frames, the same way (see art/enemies/PLAN.md)
 art/enemies/anim/
+/art/dummy/idle/

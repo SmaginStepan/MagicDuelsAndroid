@@ -7,7 +7,10 @@
 # image border through pixels close to the background colour (soft edge, colour un-blended), so
 # light areas enclosed by the character (e.g. the white rings of a target) stay. All frames share
 # one crop; the last FadeFrames frames fade back into the idle pose. Frames go in a Cols-wide grid.
-param([string]$Dir, [string]$OutIdle, [string]$OutSheet, [int]$Height = 300, [int]$Cols = 4, [int]$FadeFrames = 4)
+# -LoopDir (frame_*.png of a looping idle video, starting on the same still) -> -OutLoop: those frames cut
+# the same way, with the same crop (they take no part in it), in a -LoopCols-wide grid (the idle loop).
+param([string]$Dir, [string]$OutIdle, [string]$OutSheet, [int]$Height = 300, [int]$Cols = 4, [int]$FadeFrames = 4,
+      [string]$LoopDir = '', [string]$OutLoop = '', [int]$LoopCols = 8)
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
 using System;
@@ -127,7 +130,7 @@ public static class SpriteCut {
         }
     }
 
-    public static string Run(string dir, string outIdle, string outSheet, int height, int cols, int fade) {
+    public static string Run(string dir, string outIdle, string outSheet, int height, int cols, int fade, string loopDir, string outLoop, int loopCols) {
         string[] frames = Directory.GetFiles(dir, "frame_*.png").OrderBy(f => f).ToArray();
         int W, H;
         byte[] idle;
@@ -155,8 +158,22 @@ public static class SpriteCut {
             }
             sheet.Save(outSheet, ImageFormat.Png);
         }
+        if (!string.IsNullOrEmpty(loopDir)) {
+            string[] lf = Directory.GetFiles(loopDir, "frame_*.png").OrderBy(f => f).ToArray();
+            int ln = lf.Length, lrows = (ln + loopCols - 1) / loopCols;
+            using (Bitmap sheet = new Bitmap(loopCols * fw, lrows * height, PixelFormat.Format32bppArgb)) {
+                using (Graphics g = Graphics.FromImage(sheet)) {
+                    g.CompositingMode = CompositingMode.SourceCopy;
+                    for (int k = 0; k < ln; k++)
+                        using (Bitmap b = new Bitmap(lf[k]))
+                        using (Bitmap f = Scale(Cut(Read(b), W, H), W, H, crop, fw, height)) g.DrawImage(f, (k % loopCols) * fw, (k / loopCols) * height, fw, height);
+                }
+                sheet.Save(outLoop, ImageFormat.Png);
+            }
+        }
         return String.Format("{0} hit frames (+idle), crop {1}, frame {2}x{3}, sheet {4}x{5}", n, crop, fw, height, cols * fw, rows * height);
     }
 }
 "@
-[SpriteCut]::Run((Resolve-Path $Dir).Path, $OutIdle, $OutSheet, $Height, $Cols, $FadeFrames)
+$loop = if ($LoopDir) { (Resolve-Path $LoopDir).Path } else { '' }
+[SpriteCut]::Run((Resolve-Path $Dir).Path, $OutIdle, $OutSheet, $Height, $Cols, $FadeFrames, $loop, $OutLoop, $LoopCols)

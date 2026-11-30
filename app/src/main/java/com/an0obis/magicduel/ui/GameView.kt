@@ -8,6 +8,7 @@ import android.content.res.Resources
 import android.text.InputFilter
 import android.view.WindowManager
 import android.widget.EditText
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -500,13 +501,37 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Frees the sprite sheets of earlier duels and starts decoding the bot's cast. Your collapse is
-     * decoded only once you're losing (see update), since most duels don't need it.
+     * Frees the sprite sheets of earlier duels and starts decoding the bot's cast and both idle loops.
+     * Your collapse is decoded only once you're losing (see update), since most duels don't need it.
      */
     private fun prepareSprites() {
         val botCast = enemyAvatar?.castRes
-        art.retainSheets(setOfNotNull(botCast))
+        val idles = setOfNotNull(enemyAvatar?.idleAnimRes, avatar.idleAnimRes)
+        art.retainSheets(setOfNotNull(botCast) + idles)
         botCast?.let { art.prepareSheet(it) }
+        idles.forEach { art.prepareSheet(it, Avatars.IDLE_ROWS) }
+    }
+
+    /**
+     * A figure standing idle in [dst]: its idle loop [anim] (frames blended so the slow loop runs
+     * smoothly) once that sheet is decoded, until then its still idle pose [still].
+     */
+    private fun drawIdle(c: Canvas, anim: Int?, still: Bitmap, dst: RectF, paint: Paint) {
+        val sheet = anim?.let { art.sheetIfReady(it, Avatars.IDLE_ROWS) }
+        if (sheet == null) {
+            c.drawBitmap(still, null, dst, paint)
+            return
+        }
+        val pos = (clock / Avatars.IDLE_LOOP_TIME % 1f) * sheet.count
+        val f = pos.toInt()
+        sheet.draw(c, f, dst, paint)
+        val blend = pos - f
+        if (blend > 0.05f) {
+            val base = paint.alpha
+            paint.alpha = (base * blend).toInt()
+            sheet.draw(c, f + 1, dst, paint) // wraps to the first frame: the loop flows back into it
+            paint.alpha = base
+        }
     }
 
     /** A fresh duel at the current level; level 1 runs the tutorial until it has been beaten once. */
@@ -1393,7 +1418,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (battle.opponent.kind == AvatarKind.DUMMY) {
             // The Midjourney sprite: its own hit animation when struck, no extra shaking.
             val frame = if (dummyHitT >= 0f) (dummyHitT * DUMMY_HIT_FPS).toInt() else -1
-            art.drawDummySprite(c, enemyX, enemyFoot, enemyH * DUMMY_SPRITE_SCALE, frame, flash[1], DEFEAT_TILT * k, 1f - 0.6f * k)
+            art.drawDummySprite(c, enemyX, enemyFoot, enemyH * DUMMY_SPRITE_SCALE, frame, flash[1], DEFEAT_TILT * k, 1f - 0.6f * k, if (k > 0f) -1f else clock)
             return
         }
         val x = enemyX + sin(clock * 55f) * shake[1] * 0.08f * u
@@ -1449,7 +1474,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         } else {
             if (beaten < 1f) {
                 avatarPaint.alpha = (255 * (1f - beaten)).toInt()
-                c.drawBitmap(art.image(a.idleRes), null, frame, avatarPaint)
+                drawIdle(c, a.idleAnimRes, art.image(a.idleRes), frame, avatarPaint)
             }
             if (beaten > 0f) {
                 avatarPaint.alpha = (255 * beaten).toInt()
@@ -3137,7 +3162,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             lastCastAnim = anim
             castEndedAt = -1f
         } else {
-            c.drawBitmap(art.avatarIdle(avatar), null, frame, avatarPaint)
+            drawIdle(c, avatar.idleAnimRes, art.avatarIdle(avatar), frame, avatarPaint)
             // The clip ends on the throw, not in the idle pose: after the cast (or a cancel) the last
             // pose fades into the idle one over AVATAR_SETTLE_TIME.
             val last = lastCastAnim

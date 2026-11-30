@@ -33,6 +33,8 @@ class Avatar(
      * idle one. Without one the popup plays the collapse backwards.
      */
     val reviveRes: Int? = null,
+    /** Its idle loop (a sheet of [Avatars.IDLE_FRAMES] frames, the first the idle pose), or null to stand still. */
+    val idleAnimRes: Int? = null,
 ) {
     val paid: Boolean get() = price > 0
 }
@@ -44,7 +46,7 @@ object Avatars {
         R.drawable.avatar_mage_defeat, R.drawable.avatar_mage_defeated,
         // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); room for magic over his head.
         tipX = 0.173f, tipY = 0.280f, glow = 0xFFBFE4FF.toInt(), scale = 1.10f,
-        reviveRes = R.drawable.avatar_mage_revive,
+        reviveRes = R.drawable.avatar_mage_revive, idleAnimRes = R.drawable.avatar_mage_idle,
     )
     val SORCERESS = Avatar(
         "sorceress", R.string.avatar_sorceress, R.drawable.avatar_sorceress,
@@ -53,7 +55,7 @@ object Avatars {
         // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); the frame has room for magic
         // over her head, so it's drawn taller.
         tipX = 0.238f, tipY = 0.223f, glow = 0xFFB98CFF.toInt(), scale = 1.16f,
-        reviveRes = R.drawable.avatar_sorceress_revive, price = Economy.PRICE_NORMAL,
+        reviveRes = R.drawable.avatar_sorceress_revive, idleAnimRes = R.drawable.avatar_sorceress_idle, price = Economy.PRICE_NORMAL,
     )
     val CONJURER = Avatar(
         "conjurer", R.string.avatar_conjurer, R.drawable.avatar_conjurer,
@@ -61,7 +63,7 @@ object Avatars {
         R.drawable.avatar_conjurer_defeat, R.drawable.avatar_conjurer_defeated,
         // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); room for magic over his head.
         tipX = 0.856f, tipY = 0.222f, glow = 0xFFFFB347.toInt(), scale = 1.09f,
-        reviveRes = R.drawable.avatar_conjurer_revive, price = Economy.PRICE_NORMAL,
+        reviveRes = R.drawable.avatar_conjurer_revive, idleAnimRes = R.drawable.avatar_conjurer_idle, price = Economy.PRICE_NORMAL,
     )
 
     /** Every avatar, the free one first (it is the default): the Archmage; then the paid ones. */
@@ -75,6 +77,14 @@ object Avatars {
     /** Cast sheets: 48 frames, 8 across and 6 down, looping back to the idle pose. */
     const val CAST_COLS = 8
     const val CAST_ROWS = 6
+
+    /**
+     * Idle loops: a Midjourney "Loop" video of the figure breathing in place, [IDLE_FRAMES] frames
+     * (8 across, [IDLE_ROWS] down) over [IDLE_LOOP_TIME] seconds, the last flowing back into the first.
+     */
+    const val IDLE_ROWS = 4
+    const val IDLE_FRAMES = CAST_COLS * IDLE_ROWS
+    const val IDLE_LOOP_TIME = 5f
 }
 
 /**
@@ -93,70 +103,73 @@ class EnemyAvatar(
     val tipY: Float,
     val glow: Int,
     val scale: Float = 1f,
+    /** Its idle loop (see [Avatars.IDLE_FRAMES]), or null to stand still. */
+    val idleAnimRes: Int? = null,
 )
 
 object EnemyAvatars {
     /** By mage: the first mage (game level 3) wears the first. Mages without one yet are drawn. */
     val all = listOf(
-        EnemyAvatar("bot_01", R.drawable.bot_01, R.drawable.bot_01_cast1, R.drawable.bot_01_defeated, 0.22f, 0.74f, 0xFF3FE0C8.toInt()),
+        EnemyAvatar("bot_01", R.drawable.bot_01, R.drawable.bot_01_cast1, R.drawable.bot_01_defeated, 0.22f, 0.74f, 0xFF3FE0C8.toInt(), idleAnimRes = R.drawable.bot_01_idle),
         // Cast made with Google Flow (Veo 3.1 Lite); its frame has room for the fire ring above the head.
-        EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f),
+        EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f, idleAnimRes = R.drawable.bot_02_idle),
         // Made on a black background (cut-avatar.ps1 -BlackBg).
-        EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt()),
-        EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt()),
-        EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt()),
+        EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt(), idleAnimRes = R.drawable.bot_03_idle),
+        EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt(), idleAnimRes = R.drawable.bot_04_idle),
+        EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = R.drawable.bot_05_idle),
         // Cut with -Haze: her cast fills the frame with frost dust.
-        EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt()),
+        EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = R.drawable.bot_06_idle),
         // Cut with -Halo 30: her magenta crystal and bolt glow softly instead of in dark discs.
-        EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt()),
-        EnemyAvatar("bot_08", R.drawable.bot_08, R.drawable.bot_08_cast1, R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt()),
+        EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt(), idleAnimRes = R.drawable.bot_07_idle),
+        EnemyAvatar("bot_08", R.drawable.bot_08, R.drawable.bot_08_cast1, R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt(), idleAnimRes = R.drawable.bot_08_idle),
         // Adepts and on (bots 9-18): made in Relax, cut with -BlackBg -Halo 30 (12 and 14-18 also -FrameBg; 16 -Close 6; 18 -Haze).
-        EnemyAvatar("bot_09", R.drawable.bot_09, R.drawable.bot_09_cast1, R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt()),
-        EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt()),
-        EnemyAvatar("bot_11", R.drawable.bot_11, R.drawable.bot_11_cast1, R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt()),
-        EnemyAvatar("bot_12", R.drawable.bot_12, R.drawable.bot_12_cast1, R.drawable.bot_12_defeated, 0.87f, 0.36f, 0xFFF4C546.toInt()),
-        EnemyAvatar("bot_13", R.drawable.bot_13, R.drawable.bot_13_cast1, R.drawable.bot_13_defeated, 0.18f, 0.18f, 0xFF17D19E.toInt()),
-        EnemyAvatar("bot_14", R.drawable.bot_14, R.drawable.bot_14_cast1, R.drawable.bot_14_defeated, 0.80f, 0.19f, 0xFFF0532D.toInt()),
-        EnemyAvatar("bot_15", R.drawable.bot_15, R.drawable.bot_15_cast1, R.drawable.bot_15_defeated, 0.32f, 0.14f, 0xFF2CDDDF.toInt()),
-        EnemyAvatar("bot_16", R.drawable.bot_16, R.drawable.bot_16_cast1, R.drawable.bot_16_defeated, 0.18f, 0.71f, 0xFFDD64F7.toInt()),
-        EnemyAvatar("bot_17", R.drawable.bot_17, R.drawable.bot_17_cast1, R.drawable.bot_17_defeated, 0.83f, 0.30f, 0xFFF5912B.toInt()),
-        EnemyAvatar("bot_18", R.drawable.bot_18, R.drawable.bot_18_cast1, R.drawable.bot_18_defeated, 0.77f, 0.11f, 0xFF6FE9F6.toInt()),
+        EnemyAvatar("bot_09", R.drawable.bot_09, R.drawable.bot_09_cast1, R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt(), idleAnimRes = R.drawable.bot_09_idle),
+        EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt(), idleAnimRes = R.drawable.bot_10_idle),
+        EnemyAvatar("bot_11", R.drawable.bot_11, R.drawable.bot_11_cast1, R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt(), idleAnimRes = R.drawable.bot_11_idle),
+        EnemyAvatar("bot_12", R.drawable.bot_12, R.drawable.bot_12_cast1, R.drawable.bot_12_defeated, 0.87f, 0.36f, 0xFFF4C546.toInt(), idleAnimRes = R.drawable.bot_12_idle),
+        EnemyAvatar("bot_13", R.drawable.bot_13, R.drawable.bot_13_cast1, R.drawable.bot_13_defeated, 0.18f, 0.18f, 0xFF17D19E.toInt(), idleAnimRes = R.drawable.bot_13_idle),
+        EnemyAvatar("bot_14", R.drawable.bot_14, R.drawable.bot_14_cast1, R.drawable.bot_14_defeated, 0.80f, 0.19f, 0xFFF0532D.toInt(), idleAnimRes = R.drawable.bot_14_idle),
+        EnemyAvatar("bot_15", R.drawable.bot_15, R.drawable.bot_15_cast1, R.drawable.bot_15_defeated, 0.32f, 0.14f, 0xFF2CDDDF.toInt(), idleAnimRes = R.drawable.bot_15_idle),
+        EnemyAvatar("bot_16", R.drawable.bot_16, R.drawable.bot_16_cast1, R.drawable.bot_16_defeated, 0.18f, 0.71f, 0xFFDD64F7.toInt(), idleAnimRes = R.drawable.bot_16_idle),
+        EnemyAvatar("bot_17", R.drawable.bot_17, R.drawable.bot_17_cast1, R.drawable.bot_17_defeated, 0.83f, 0.30f, 0xFFF5912B.toInt(), idleAnimRes = R.drawable.bot_17_idle),
+        EnemyAvatar("bot_18", R.drawable.bot_18, R.drawable.bot_18_cast1, R.drawable.bot_18_defeated, 0.77f, 0.11f, 0xFF6FE9F6.toInt(), idleAnimRes = R.drawable.bot_18_idle),
         // Sorcerers and warlocks (bots 19-28): made in Relax, cut with -BlackBg -Halo 30 and per bot
         // -FrameBg (19, 20, 22, 23, 27, 28), -Close 6 (23, 27, 28) or -Close 3 (21, 24-26), -Haze (27's smoke).
-        EnemyAvatar("bot_19", R.drawable.bot_19, R.drawable.bot_19_cast1, R.drawable.bot_19_defeated, 0.17f, 0.15f, 0xFFF4982E.toInt()),
-        EnemyAvatar("bot_20", R.drawable.bot_20, R.drawable.bot_20_cast1, R.drawable.bot_20_defeated, 0.32f, 0.26f, 0xFFF2D58A.toInt()),
-        EnemyAvatar("bot_21", R.drawable.bot_21, R.drawable.bot_21_cast1, R.drawable.bot_21_defeated, 0.12f, 0.83f, 0xFFFF4A3A.toInt()),
-        EnemyAvatar("bot_22", R.drawable.bot_22, R.drawable.bot_22_cast1, R.drawable.bot_22_defeated, 0.80f, 0.27f, 0xFF46D9C6.toInt()),
-        EnemyAvatar("bot_23", R.drawable.bot_23, R.drawable.bot_23_cast1, R.drawable.bot_23_defeated, 0.16f, 0.42f, 0xFF7CF08C.toInt()),
-        EnemyAvatar("bot_24", R.drawable.bot_24, R.drawable.bot_24_cast1, R.drawable.bot_24_defeated, 0.61f, 0.13f, 0xFF8FE6FF.toInt()),
-        EnemyAvatar("bot_25", R.drawable.bot_25, R.drawable.bot_25_cast1, R.drawable.bot_25_defeated, 0.27f, 0.26f, 0xFFE05FDE.toInt()),
-        EnemyAvatar("bot_26", R.drawable.bot_26, R.drawable.bot_26_cast1, R.drawable.bot_26_defeated, 0.86f, 0.16f, 0xFFFB44EF.toInt()),
-        EnemyAvatar("bot_27", R.drawable.bot_27, R.drawable.bot_27_cast1, R.drawable.bot_27_defeated, 0.16f, 0.23f, 0xFF06DAF5.toInt()),
-        EnemyAvatar("bot_28", R.drawable.bot_28, R.drawable.bot_28_cast1, R.drawable.bot_28_defeated, 0.40f, 0.14f, 0xFFF77C23.toInt()),
+        EnemyAvatar("bot_19", R.drawable.bot_19, R.drawable.bot_19_cast1, R.drawable.bot_19_defeated, 0.17f, 0.15f, 0xFFF4982E.toInt(), idleAnimRes = R.drawable.bot_19_idle),
+        EnemyAvatar("bot_20", R.drawable.bot_20, R.drawable.bot_20_cast1, R.drawable.bot_20_defeated, 0.32f, 0.26f, 0xFFF2D58A.toInt(), idleAnimRes = R.drawable.bot_20_idle),
+        EnemyAvatar("bot_21", R.drawable.bot_21, R.drawable.bot_21_cast1, R.drawable.bot_21_defeated, 0.12f, 0.83f, 0xFFFF4A3A.toInt(), idleAnimRes = R.drawable.bot_21_idle),
+        EnemyAvatar("bot_22", R.drawable.bot_22, R.drawable.bot_22_cast1, R.drawable.bot_22_defeated, 0.80f, 0.27f, 0xFF46D9C6.toInt(), idleAnimRes = R.drawable.bot_22_idle),
+        EnemyAvatar("bot_23", R.drawable.bot_23, R.drawable.bot_23_cast1, R.drawable.bot_23_defeated, 0.16f, 0.42f, 0xFF7CF08C.toInt(), idleAnimRes = R.drawable.bot_23_idle),
+        EnemyAvatar("bot_24", R.drawable.bot_24, R.drawable.bot_24_cast1, R.drawable.bot_24_defeated, 0.61f, 0.13f, 0xFF8FE6FF.toInt(), idleAnimRes = R.drawable.bot_24_idle),
+        EnemyAvatar("bot_25", R.drawable.bot_25, R.drawable.bot_25_cast1, R.drawable.bot_25_defeated, 0.27f, 0.26f, 0xFFE05FDE.toInt(), idleAnimRes = R.drawable.bot_25_idle),
+        EnemyAvatar("bot_26", R.drawable.bot_26, R.drawable.bot_26_cast1, R.drawable.bot_26_defeated, 0.86f, 0.16f, 0xFFFB44EF.toInt(), idleAnimRes = R.drawable.bot_26_idle),
+        EnemyAvatar("bot_27", R.drawable.bot_27, R.drawable.bot_27_cast1, R.drawable.bot_27_defeated, 0.16f, 0.23f, 0xFF06DAF5.toInt(), idleAnimRes = R.drawable.bot_27_idle),
+        EnemyAvatar("bot_28", R.drawable.bot_28, R.drawable.bot_28_cast1, R.drawable.bot_28_defeated, 0.40f, 0.14f, 0xFFF77C23.toInt(), idleAnimRes = R.drawable.bot_28_idle),
         // Warlocks to the final titan (bots 29-50): made in Relax, cut with -BlackBg -Halo 30 -Close 3, plus
-        // -FrameBg (34, 35, 39-41, 45), -Shadow (34), -FadeSides 40 (winged 41-45, 50), -Haze (cosmic 46-49).
-        EnemyAvatar("bot_29", R.drawable.bot_29, R.drawable.bot_29_cast1, R.drawable.bot_29_defeated, 0.28f, 0.18f, 0xFF1ECF91.toInt()),
-        EnemyAvatar("bot_30", R.drawable.bot_30, R.drawable.bot_30_cast1, R.drawable.bot_30_defeated, 0.26f, 0.20f, 0xFFE5D1B7.toInt()),
-        EnemyAvatar("bot_31", R.drawable.bot_31, R.drawable.bot_31_cast1, R.drawable.bot_31_defeated, 0.15f, 0.24f, 0xFF23D9D6.toInt()),
-        EnemyAvatar("bot_32", R.drawable.bot_32, R.drawable.bot_32_cast1, R.drawable.bot_32_defeated, 0.20f, 0.63f, 0xFFFF4040.toInt()),
-        EnemyAvatar("bot_33", R.drawable.bot_33, R.drawable.bot_33_cast1, R.drawable.bot_33_defeated, 0.18f, 0.38f, 0xFFF5A030.toInt()),
-        EnemyAvatar("bot_34", R.drawable.bot_34, R.drawable.bot_34_cast1, R.drawable.bot_34_defeated, 0.15f, 0.24f, 0xFF94E192.toInt()),
-        EnemyAvatar("bot_35", R.drawable.bot_35, R.drawable.bot_35_cast1, R.drawable.bot_35_defeated, 0.29f, 0.30f, 0xFF9BD8FF.toInt()),
-        EnemyAvatar("bot_36", R.drawable.bot_36, R.drawable.bot_36_cast1, R.drawable.bot_36_defeated, 0.25f, 0.20f, 0xFFC060FF.toInt()),
-        EnemyAvatar("bot_37", R.drawable.bot_37, R.drawable.bot_37_cast1, R.drawable.bot_37_defeated, 0.30f, 0.11f, 0xFFFF3FA8.toInt()),
-        EnemyAvatar("bot_38", R.drawable.bot_38, R.drawable.bot_38_cast1, R.drawable.bot_38_defeated, 0.11f, 0.13f, 0xFF3A7BFF.toInt()),
-        EnemyAvatar("bot_39", R.drawable.bot_39, R.drawable.bot_39_cast1, R.drawable.bot_39_defeated, 0.21f, 0.29f, 0xFFEC7012.toInt()),
-        EnemyAvatar("bot_40", R.drawable.bot_40, R.drawable.bot_40_cast1, R.drawable.bot_40_defeated, 0.88f, 0.16f, 0xFF6CEDCF.toInt()),
-        EnemyAvatar("bot_41", R.drawable.bot_41, R.drawable.bot_41_cast1, R.drawable.bot_41_defeated, 0.79f, 0.21f, 0xFFF2E2B0.toInt()),
-        EnemyAvatar("bot_42", R.drawable.bot_42, R.drawable.bot_42_cast1, R.drawable.bot_42_defeated, 0.73f, 0.08f, 0xFFFC5861.toInt()),
-        EnemyAvatar("bot_43", R.drawable.bot_43, R.drawable.bot_43_cast1, R.drawable.bot_43_defeated, 0.27f, 0.70f, 0xFF45EBFA.toInt()),
-        EnemyAvatar("bot_44", R.drawable.bot_44, R.drawable.bot_44_cast1, R.drawable.bot_44_defeated, 0.14f, 0.76f, 0xFFC27BFF.toInt()),
-        EnemyAvatar("bot_45", R.drawable.bot_45, R.drawable.bot_45_cast1, R.drawable.bot_45_defeated, 0.13f, 0.20f, 0xFFE48624.toInt()),
-        EnemyAvatar("bot_46", R.drawable.bot_46, R.drawable.bot_46_cast1, R.drawable.bot_46_defeated, 0.12f, 0.49f, 0xFF7FE6FF.toInt()),
-        EnemyAvatar("bot_47", R.drawable.bot_47, R.drawable.bot_47_cast1, R.drawable.bot_47_defeated, 0.24f, 0.15f, 0xFFFF4FD0.toInt()),
-        EnemyAvatar("bot_48", R.drawable.bot_48, R.drawable.bot_48_cast1, R.drawable.bot_48_defeated, 0.16f, 0.66f, 0xFF4DEB8C.toInt()),
-        EnemyAvatar("bot_49", R.drawable.bot_49, R.drawable.bot_49_cast1, R.drawable.bot_49_defeated, 0.21f, 0.17f, 0xFFFF4030.toInt()),
-        EnemyAvatar("bot_50", R.drawable.bot_50, R.drawable.bot_50_cast1, R.drawable.bot_50_defeated, 0.22f, 0.21f, 0xFFFFF0C8.toInt()),
+        // -FrameBg (34, 35, 39-41, 45), -Shadow (34), -FadeSides 40 (winged 41-45, 50), -Haze (cosmic 46-49);
+        // bot_30 uses -Close 18 instead, so its dark back armour stays solid.
+        EnemyAvatar("bot_29", R.drawable.bot_29, R.drawable.bot_29_cast1, R.drawable.bot_29_defeated, 0.28f, 0.18f, 0xFF1ECF91.toInt(), idleAnimRes = R.drawable.bot_29_idle),
+        EnemyAvatar("bot_30", R.drawable.bot_30, R.drawable.bot_30_cast1, R.drawable.bot_30_defeated, 0.26f, 0.20f, 0xFFE5D1B7.toInt(), idleAnimRes = R.drawable.bot_30_idle),
+        EnemyAvatar("bot_31", R.drawable.bot_31, R.drawable.bot_31_cast1, R.drawable.bot_31_defeated, 0.15f, 0.24f, 0xFF23D9D6.toInt(), idleAnimRes = R.drawable.bot_31_idle),
+        EnemyAvatar("bot_32", R.drawable.bot_32, R.drawable.bot_32_cast1, R.drawable.bot_32_defeated, 0.20f, 0.63f, 0xFFFF4040.toInt(), idleAnimRes = R.drawable.bot_32_idle),
+        EnemyAvatar("bot_33", R.drawable.bot_33, R.drawable.bot_33_cast1, R.drawable.bot_33_defeated, 0.18f, 0.38f, 0xFFF5A030.toInt(), idleAnimRes = R.drawable.bot_33_idle),
+        EnemyAvatar("bot_34", R.drawable.bot_34, R.drawable.bot_34_cast1, R.drawable.bot_34_defeated, 0.15f, 0.24f, 0xFF94E192.toInt(), idleAnimRes = R.drawable.bot_34_idle),
+        EnemyAvatar("bot_35", R.drawable.bot_35, R.drawable.bot_35_cast1, R.drawable.bot_35_defeated, 0.29f, 0.30f, 0xFF9BD8FF.toInt(), idleAnimRes = R.drawable.bot_35_idle),
+        EnemyAvatar("bot_36", R.drawable.bot_36, R.drawable.bot_36_cast1, R.drawable.bot_36_defeated, 0.25f, 0.20f, 0xFFC060FF.toInt(), idleAnimRes = R.drawable.bot_36_idle),
+        EnemyAvatar("bot_37", R.drawable.bot_37, R.drawable.bot_37_cast1, R.drawable.bot_37_defeated, 0.30f, 0.11f, 0xFFFF3FA8.toInt(), idleAnimRes = R.drawable.bot_37_idle),
+        EnemyAvatar("bot_38", R.drawable.bot_38, R.drawable.bot_38_cast1, R.drawable.bot_38_defeated, 0.11f, 0.13f, 0xFF3A7BFF.toInt(), idleAnimRes = R.drawable.bot_38_idle),
+        EnemyAvatar("bot_39", R.drawable.bot_39, R.drawable.bot_39_cast1, R.drawable.bot_39_defeated, 0.21f, 0.29f, 0xFFEC7012.toInt(), idleAnimRes = R.drawable.bot_39_idle),
+        EnemyAvatar("bot_40", R.drawable.bot_40, R.drawable.bot_40_cast1, R.drawable.bot_40_defeated, 0.88f, 0.16f, 0xFF6CEDCF.toInt(), idleAnimRes = R.drawable.bot_40_idle),
+        EnemyAvatar("bot_41", R.drawable.bot_41, R.drawable.bot_41_cast1, R.drawable.bot_41_defeated, 0.79f, 0.21f, 0xFFF2E2B0.toInt(), idleAnimRes = R.drawable.bot_41_idle),
+        EnemyAvatar("bot_42", R.drawable.bot_42, R.drawable.bot_42_cast1, R.drawable.bot_42_defeated, 0.73f, 0.08f, 0xFFFC5861.toInt(), idleAnimRes = R.drawable.bot_42_idle),
+        EnemyAvatar("bot_43", R.drawable.bot_43, R.drawable.bot_43_cast1, R.drawable.bot_43_defeated, 0.27f, 0.70f, 0xFF45EBFA.toInt(), idleAnimRes = R.drawable.bot_43_idle),
+        EnemyAvatar("bot_44", R.drawable.bot_44, R.drawable.bot_44_cast1, R.drawable.bot_44_defeated, 0.14f, 0.76f, 0xFFC27BFF.toInt(), idleAnimRes = R.drawable.bot_44_idle),
+        EnemyAvatar("bot_45", R.drawable.bot_45, R.drawable.bot_45_cast1, R.drawable.bot_45_defeated, 0.13f, 0.20f, 0xFFE48624.toInt(), idleAnimRes = R.drawable.bot_45_idle),
+        EnemyAvatar("bot_46", R.drawable.bot_46, R.drawable.bot_46_cast1, R.drawable.bot_46_defeated, 0.12f, 0.49f, 0xFF7FE6FF.toInt(), idleAnimRes = R.drawable.bot_46_idle),
+        EnemyAvatar("bot_47", R.drawable.bot_47, R.drawable.bot_47_cast1, R.drawable.bot_47_defeated, 0.24f, 0.15f, 0xFFFF4FD0.toInt(), idleAnimRes = R.drawable.bot_47_idle),
+        EnemyAvatar("bot_48", R.drawable.bot_48, R.drawable.bot_48_cast1, R.drawable.bot_48_defeated, 0.16f, 0.66f, 0xFF4DEB8C.toInt(), idleAnimRes = R.drawable.bot_48_idle),
+        EnemyAvatar("bot_49", R.drawable.bot_49, R.drawable.bot_49_cast1, R.drawable.bot_49_defeated, 0.21f, 0.17f, 0xFFFF4030.toInt(), idleAnimRes = R.drawable.bot_49_idle),
+        EnemyAvatar("bot_50", R.drawable.bot_50, R.drawable.bot_50_cast1, R.drawable.bot_50_defeated, 0.22f, 0.21f, 0xFFFFF0C8.toInt(), idleAnimRes = R.drawable.bot_50_idle),
     )
 
     /** The avatar of the k-th mage (0 = the first), or null if it has none yet. */
