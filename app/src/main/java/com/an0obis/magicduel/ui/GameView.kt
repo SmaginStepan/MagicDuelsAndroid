@@ -1507,6 +1507,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // bots cast slowly) and ends as the shot leaves; until it starts the bot keeps its idle loop.
         val castSheet = if (e.isCasting && battle.winner == null) art.sheetIfReady(a.castRes) else null
         val clipT = if (castSheet != null) castClipT(e, min(e.shortestCastTime, BOT_CAST_ANIM_MAX)) else 0f
+        drawAvatarShade(c, frame, 1f - 0.5f * beaten)
         avatarPaint.alpha = 255
         avatarPaint.colorFilter = if (flash[1] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[1]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         val anim = if (clipT > 0f) castSheet else null
@@ -1539,6 +1540,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
         }
         avatarPaint.colorFilter = null
+    }
+
+    /**
+     * A soft dark shade behind an avatar in [frame] (black in the middle, fading out), so the figure and
+     * its magic stand out from the field behind it. [strength] dims it (as the figure falls or fades).
+     */
+    private fun drawAvatarShade(c: Canvas, frame: RectF, strength: Float) {
+        val h = frame.height()
+        fill.shader = RadialGradient(
+            frame.centerX(), frame.top + h * 0.5f, h * 0.55f,
+            withAlpha(BLACK, (AVATAR_SHADE_ALPHA * strength).toInt()), withAlpha(BLACK, 0), Shader.TileMode.CLAMP,
+        )
+        c.drawCircle(frame.centerX(), frame.top + h * 0.5f, h * 0.55f, fill)
+        fill.shader = null
     }
 
     /**
@@ -3120,8 +3135,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * Your avatar (Midjourney sprite). While you cast, one of its three cast animations (48 frames)
      * plays, always as long as your quickest cast (into lane 5) and ending with the throw as the shot
      * leaves; in a longer cast the figure stands still until the clip starts. Neighbouring frames are
-     * blended so the motion stays smooth. No light is drawn behind or on
-     * it, so the animation reads clearly. Hits flash it white and shake it; on defeat it
+     * blended so the motion stays smooth. A soft dark shade behind it (no
+     * light) makes it and its magic stand out. Hits flash it white and shake it; on defeat it
      * plays its collapse animation and stays in the defeated pose.
      */
     private fun drawPlayerAvatar(c: Canvas) {
@@ -3143,6 +3158,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // Until the clip starts (a cast longer than your quickest one) the idle loop keeps playing.
         val castSheet = if (p.isCasting && !lost) art.avatarCast(avatar, castAnim) else null
         val clipT = if (castSheet != null) castClipT(p, p.shortestCastTime) else 0f
+        drawAvatarShade(c, frame, 1f - 0.6f * fade)
         avatarPaint.alpha = (255 * (1f - 0.6f * k)).toInt()
         avatarPaint.colorFilter = if (flash[0] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[0]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
         val anim = if (clipT > 0f) castSheet else null
@@ -3692,6 +3708,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** After a cast, your avatar settles from its last pose (the throw) back into its idle pose over this long. */
         const val AVATAR_SETTLE_TIME = 0.4f
+        /** How dark the shade behind a duel avatar is at its middle (0 to 255). */
+        const val AVATAR_SHADE_ALPHA = 170
 
         /** The share of a cast clip over which the idle loop fades out as the clip begins (about 0.2 s). */
         const val CLIP_IDLE_FADE = 0.06f
