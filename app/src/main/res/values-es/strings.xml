@@ -101,6 +101,14 @@
     <string name="revived">¡De vuelta en pie!</string>
     <string name="shop_essence">Packs de esencia</string>
     <string name="shop_avatars">Avatares</string>
+    <string name="shop_fatalities">Fatalities</string>
+    <string name="fatality_fire">Inmolación</string>
+    <string name="choose_fatality">Elige una fatality</string>
+    <string name="choose_fatality_btn">Elegir fatality</string>
+    <string name="unlock_fatality_fmt">¿Desbloquear %1$s?</string>
+    <string name="finish_him">¡Acaba con él!</string>
+    <string name="finish_her">¡Acaba con ella!</string>
+    <string name="finish_it">¡Acaba con él!</string>
     <string name="shop_free_test">Gratis · prueba</string>
     <string name="shop_soon_msg">Las compras llegarán pronto.</string>
 

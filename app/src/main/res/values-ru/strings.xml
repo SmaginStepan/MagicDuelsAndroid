@@ -101,6 +101,14 @@
     <string name="revived">Снова в бою!</string>
     <string name="shop_essence">Наборы эссенции</string>
     <string name="shop_avatars">Аватары</string>
+    <string name="shop_fatalities">Фаталити</string>
+    <string name="fatality_fire">Сожжение</string>
+    <string name="choose_fatality">Выберите фаталити</string>
+    <string name="choose_fatality_btn">Выбрать фаталити</string>
+    <string name="unlock_fatality_fmt">Открыть фаталити «%1$s»?</string>
+    <string name="finish_him">Добей его!</string>
+    <string name="finish_her">Добей её!</string>
+    <string name="finish_it">Добей его!</string>
     <string name="shop_free_test">Бесплатно · тест</string>
     <string name="shop_soon_msg">Покупки скоро появятся.</string>
 
