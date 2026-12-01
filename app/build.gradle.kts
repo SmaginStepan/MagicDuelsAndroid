@@ -17,6 +17,14 @@ val localProps = Properties().apply {
 }
 fun scoreProp(key: String): String = "\"" + (localProps.getProperty(key) ?: "").replace("\"", "\\\"") + "\""
 
+// AdMob (the interstitial after "Skip (watch ad)" on the victory card): the app and ad unit IDs come from
+// local.properties too, e.g.
+//   ads.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+//   ads.interstitial=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
+// Without them Google's official test IDs are used, which only ever show test ads.
+val adsAppId = localProps.getProperty("ads.appId") ?: "ca-app-pub-3940256099942544~3347511713"
+val adsInterstitial = localProps.getProperty("ads.interstitial") ?: "ca-app-pub-3940256099942544/1033173712"
+
 android {
     namespace = "com.an0obis.magicduel"
     compileSdk {
@@ -34,6 +42,8 @@ android {
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
         buildConfigField("String", "SCORE_API_KEY", scoreProp("score.apiKey"))
         buildConfigField("String", "SCORE_SECRET", scoreProp("score.secret"))
+        buildConfigField("String", "ADS_INTERSTITIAL", "\"$adsInterstitial\"")
+        manifestPlaceholders["admobAppId"] = adsAppId
     }
 
     buildFeatures {
@@ -52,5 +62,6 @@ android {
 }
 
 dependencies {
+    implementation(libs.play.services.ads)
     testImplementation(libs.junit)
 }

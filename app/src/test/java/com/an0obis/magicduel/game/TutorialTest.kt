@@ -122,9 +122,19 @@ class TutorialTest {
         val t = WallTutorial(walls = false)
         assertEquals(WallTutorial.TAP_REFRESH, t.hint)
         assertFalse(t.pointsAtWalls)
-        // The duel ending first leaves Refresh all untaught (it comes back next duel).
+        // The duel ending first leaves Refresh all untaught, but this was its last chance: it isn't shown again.
         t.onEvent(BattleEvent.GameOver(Side.PLAYER))
         assertTrue(t.done)
         assertFalse(t.refreshTaught)
+        assertTrue(t.refreshSeen)
+    }
+
+    @Test
+    fun aWallsDuelEndingBeforeARefreshLeavesRefreshAllForTheNextDuel() {
+        val t = WallTutorial()
+        assertFalse(t.refreshOnly)
+        t.onEvent(BattleEvent.GameOver(Side.PLAYER))
+        assertTrue(t.done)
+        assertFalse(t.refreshSeen) // the next duel teaches just Refresh all, once
     }
 }

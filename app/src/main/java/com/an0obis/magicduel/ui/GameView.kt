@@ -197,8 +197,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** How far the fatality's sounds have got: 0 none yet, 1 the shot launched, 2 it hit (each plays once). */
     private var fatalityCue = 0
 
-    /** The victory card's buttons, once they show: Continue, "Finish him!" and "Choose fatality" (empty until then). */
-    private val endContinue = RectF()
+    /** The victory card's buttons, once they show: "Finish him!", Skip and "Choose fatality" (empty until then). */
+    private val endSkip = RectF()
+
+    /**
+     * Shows a full-screen interstitial ad and then runs its argument (set by the activity; null: no ads).
+     * "Skip (watch ad)" goes on to the next duel through it.
+     */
+    var showInterstitial: ((() -> Unit) -> Unit)? = null
+
+    /** True once "Skip (watch ad)" was tapped, until the next duel starts: a second tap doesn't skip twice. */
+    private var skipping = false
+
+    /** How many times you've skipped a fatality (saved): the first FREE_SKIPS show no ad. */
+    private var skipsUsed = prefs.getInt(KEY_SKIPS_USED, 0)
     private val endFinish = RectF()
     private val endChoose = RectF()
 
@@ -292,7 +304,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     // ---- screens: the start menu (with small dialogs) and the duel ----
     private enum class Screen { MENU, BATTLE }
-    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, FATALITY }
+    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK }
     private var screen = Screen.MENU
     private var dialog: Dialog? = null
 
@@ -307,6 +319,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private var unlockingPack: ElementPack? = null
     private var unlockingFatality: Fatality? = null
     private var unlockFrom: Dialog? = null
+
+    /** The shop's tabs, and the one open (it stays open the next time, except where a button opens a given tab). */
+    private enum class ShopTab(val labelRes: Int) {
+        ESSENCE(R.string.shop_essence), AVATARS(R.string.shop_avatars), PACKS(R.string.shop_packs), FATALITIES(R.string.shop_fatalities)
+    }
+    private var shopTab = ShopTab.ESSENCE
+
+    /** Opens the shop on [tab]. */
+    private fun openShop(tab: ShopTab) {
+        shopTab = tab
+        openDialog(Dialog.SHOP)
+    }
 
     /** When the shop last said purchases are coming soon (a tap on a pack in a release build). */
     private var shopNoteAt = -10f
@@ -547,9 +571,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         downTimer = 0f
         reviveT = -1f
         fatality = null
-        endContinue.setEmpty()
+        endSkip.setEmpty()
         endFinish.setEmpty()
         endChoose.setEmpty()
+        skipping = false
         tappedRow = -1
         tappedCol = -1
         for (side in Side.entries) {
@@ -615,6 +640,22 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
     }
 
+    /**
+     * A duel skipped with the debug win (a tap on the bot's HP bar in a debug build) skips its lesson too,
+     * so the walls and Refresh all hints don't follow you up the ladder.
+     */
+    private fun skipLesson() {
+        when (tutorial) {
+            is Tutorial -> tutorialDone = true
+            is WallTutorial -> {
+                wallTutorialDone = true
+                refreshTutorialDone = true
+            }
+            else -> return
+        }
+        save()
+    }
+
     /** A fresh duel at the current level; level 1 runs the tutorial until it has been beaten once. */
     private fun startBattle() {
         battle = Battle(Opponents.forLevel(level))
@@ -658,6 +699,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .putStringSet(KEY_OWNED_PACKS, HashSet(ownedPacks))
             .putStringSet(KEY_OWNED_FATALITIES, HashSet(ownedFatalities))
             .putString(KEY_FATALITY, chosenFatality?.id)
+            .putInt(KEY_SKIPS_USED, skipsUsed)
             .putString(KEY_PACK, pack.id)
             .apply()
     }
@@ -863,13 +905,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (battle.player.hp * 2 <= battle.player.maxHp) art.prepareSheet(avatar.defeatRes)
         tutorial?.update(dt)
         (tutorial as? WallTutorial)?.let { t ->
-            // The walls lesson is seen once it ends; the Refresh all part only once a refresh was done in it
-            // (if the duel ends first, the next duel teaches just Refresh all).
+            // The walls lesson is seen once it ends; the Refresh all part once a refresh was done in it
+            // (if the duel ends first, the next duel teaches just Refresh all, once).
             if (t.done && !wallTutorialDone) {
                 wallTutorialDone = true
                 save()
             }
-            if (t.refreshTaught && !refreshTutorialDone) {
+            if (t.refreshSeen && !refreshTutorialDone) {
                 refreshTutorialDone = true
                 save()
             }
@@ -1216,8 +1258,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 !endFinish.isEmpty -> {
                     val hit = when {
                         endFinish.contains(x, y) -> { finishTapped(); true }
-                        endChoose.contains(x, y) -> { openDialog(Dialog.FATALITY); true }
-                        endContinue.contains(x, y) -> { nextBattle(); true }
+                        endChoose.contains(x, y) -> { openShop(ShopTab.FATALITIES); true }
+                        endSkip.contains(x, y) -> { skipTapped(); true }
                         else -> false
                     }
                     if (hit) {
@@ -1230,7 +1272,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             return true
         }
         if (BuildConfig.DEBUG && enemyHpRect.contains(x, y)) {
-            if (battle.debugWin()) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (battle.debugWin()) {
+                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                skipLesson()
+            }
             return true
         }
         if (hintCloseButton.contains(x, y)) {
@@ -1328,28 +1373,22 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                         offerUnlock(p, Dialog.PACKS)
                     }
                 }
-                // "Choose a fatality" after a win: play one you own (it stays the one "Finish him!" plays), or unlock one.
-                hit != null && hit.startsWith("fatal_") -> {
-                    val f = Fatalities.byId(hit.removePrefix("fatal_"))
+                // A fatality in the shop: one you own becomes the one "Finish him!" plays; a locked one opens its unlock popup.
+                hit != null && hit.startsWith("fatalshop_") -> {
+                    val f = Fatalities.byId(hit.removePrefix("fatalshop_"))
                     if (f != null) {
                         if (ownsFatality(f)) {
                             chosenFatality = f
                             save()
-                            dialog = null
-                            startFatality(f)
                         } else {
-                            offerUnlock(f, Dialog.FATALITY)
+                            offerUnlock(f, Dialog.SHOP)
                         }
                     }
                 }
-                // A fatality in the shop: unlock it (you pick one each time you finish someone).
-                hit != null && hit.startsWith("fatalshop_") -> {
-                    val f = Fatalities.byId(hit.removePrefix("fatalshop_"))
-                    if (f != null && !ownsFatality(f)) offerUnlock(f, Dialog.SHOP)
-                }
                 hit == "unlock" -> unlockOffered()
                 hit == "unlock_cancel" -> closeDialog()
-                hit == "unlock_shop" -> openDialog(Dialog.SHOP)
+                hit == "unlock_shop" -> openShop(ShopTab.ESSENCE) // short of essence: where it's sold
+                hit != null && hit.startsWith("shoptab_") -> shopTab = ShopTab.valueOf(hit.removePrefix("shoptab_"))
                 hit == "sound" -> {
                     soundOn = !soundOn
                     sounds.enabled = soundOn
@@ -1367,13 +1406,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 open == Dialog.SHOP || open == Dialog.UNLOCK -> if (!dialogCard.contains(x, y)) closeDialog()
                 open == Dialog.RESTART -> if (!dialogCard.contains(x, y)) openDialog(Dialog.OPTIONS)
                 open == Dialog.OPTIONS -> if (!dialogCard.contains(x, y)) dialog = null
-                open == Dialog.AVATAR || open == Dialog.PACKS || open == Dialog.FATALITY -> if (!dialogCard.contains(x, y)) closeDialog()
+                open == Dialog.AVATAR || open == Dialog.PACKS -> if (!dialogCard.contains(x, y)) closeDialog()
                 open == Dialog.LEADERBOARD -> if (!dialogCard.contains(x, y)) closeDialog()
                 else -> dialog = null
             }
             if (hit != null) {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                sounds.play(if (hit == "sound" || hit.startsWith("lang_")) Sounds.Fx.UI_TOGGLE else Sounds.Fx.UI_CLICK, 0.8f)
+                sounds.play(if (hit == "sound" || hit.startsWith("lang_") || hit.startsWith("shoptab_")) Sounds.Fx.UI_TOGGLE else Sounds.Fx.UI_CLICK, 0.8f)
             }
             return
         }
@@ -1391,7 +1430,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
             "pvp" -> dialog = Dialog.PVP
             "options" -> dialog = Dialog.OPTIONS
-            "shop", "essence" -> dialog = Dialog.SHOP
+            "shop" -> dialog = Dialog.SHOP
+            // The essence counter opens the shop on its essence packs.
+            "essence" -> {
+                shopTab = ShopTab.ESSENCE
+                dialog = Dialog.SHOP
+            }
             // The four globes under the title: "Choose element pack" (closing it goes back to the menu).
             "packs" -> {
                 packsFrom = null
@@ -2247,7 +2291,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         hintCloseButton.setEmpty()
     }
 
-    private fun drawButton(c: Canvas, r: RectF, title: String, sub: String?, primary: Boolean, small: Boolean, danger: Boolean = false) {
+    private fun drawButton(c: Canvas, r: RectF, title: String, sub: String?, primary: Boolean, small: Boolean, danger: Boolean = false, titleSize: Float? = null) {
         val rr = 0.25f * u
         fill.color = if (primary) mix(Pal.CARD, GOLD, 0.12f) else Pal.CARD
         c.drawRoundRect(r, rr, rr, fill)
@@ -2258,11 +2302,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         stroke.strokeWidth = (if (primary) 0.05f else 0.035f) * u
         c.drawRoundRect(r, rr, rr, stroke)
-        val size = when {
+        val wanted = when {
+            titleSize != null -> titleSize
             small -> 0.3f * u
             primary -> 0.46f * u
             else -> 0.38f * u
         }
+        // A title too long for the button (a long translation) shrinks to fit.
+        text.textSize = wanted
+        val size = wanted * min(1f, (r.width() - 0.25f * u) / text.measureText(title))
         val color = when {
             danger -> Pal.ENEMY_HP
             primary -> GOLD
@@ -2552,131 +2600,158 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * The shop: essence packs (free to test in debug builds; bought through Google Play later) and the
-     * paid avatars, element packs and fatalities, unlocked with essence, standard ones before premium. Your essence
-     * shows in the corner.
+     * The shop, in four tabs: essence packs (free to test in debug builds; bought through Google Play
+     * later), then the paid avatars, element packs and fatalities, unlocked with essence, standard ones
+     * before premium, three cards to a row. The card is as tall as the fullest tab, so it doesn't jump
+     * when you switch. Your essence shows in the corner.
      */
     private fun drawShop(c: Canvas) {
         val w = min(width - 1.2f * u, 7.6f * u)
         val pad = 0.35f * u
         val gap = 0.25f * u
-        val packW = (w - 2 * pad - (SHOP_PACKS.size - 1) * gap) / SHOP_PACKS.size
-        val packH = packW * 1.3f
-        // The avatars for sale in one row (narrower cards once there are more), standard ones first, then premium.
-        val forSale = Avatars.paid.sortedBy { it.price }
-        val avCols = max(SHOP_PACKS.size, forSale.size)
-        val avW = (w - 2 * pad - (avCols - 1) * gap) / avCols
-        val skinsH = avW * 1.75f
-        // Element packs for sale: three in a row, or four smaller ones a row once there are more than three
-        // (in as many rows as they need).
+        val cols = 3
+        val cardW = (w - 2 * pad - (cols - 1) * gap) / cols
+        val avatars = Avatars.paid.sortedBy { it.price }
         val packs = ElementPacks.paid.sortedBy { it.price }
-        val packCols = if (packs.size > 3) 4 else 3
-        val epW = (w - 2 * pad - (packCols - 1) * gap) / packCols
-        val elH = epW * 1.45f
-        val packRows = max(1, (packs.size + packCols - 1) / packCols)
-        val packsH = packRows * elH + (packRows - 1) * gap
-        // Fatalities: one row of cards as wide as the avatars', standard ones first.
         val fatals = Fatalities.all
-        val h = 1.3f * u + 0.5f * u + packH + 0.55f * u + 0.5f * u + skinsH + 0.3f * u + 0.5f * u + packsH + 0.3f * u +
-            0.5f * u + skinsH + 0.35f * u + 0.8f * u + pad
+        val essenceH = cardW * 1.3f
+        val avatarH = cardW * 1.6f
+        val packH = cardW * 1.3f
+        val fatalH = cardW * 1.6f
+        fun gridH(n: Int, cardH: Float): Float {
+            val rows = max(1, (n + cols - 1) / cols)
+            return rows * cardH + (rows - 1) * gap
+        }
+        val contentH = maxOf(essenceH + 0.55f * u, gridH(avatars.size, avatarH), gridH(packs.size, packH), gridH(fatals.size, fatalH))
+        val tabH = 0.72f * u
+        val h = 1.3f * u + tabH + 0.35f * u + contentH + 0.35f * u + 0.8f * u + pad
         val card = drawCard(c, w, h, s(R.string.shop))
         val cx = card.centerX()
         drawAmount(c, "${(shownEssence + 0.5f).toInt()}", card.right - pad, card.top + 0.8f * u, 0.34f * u, Pal.TEXT, Paint.Align.RIGHT, glow = essencePulse)
-        var y = card.top + 1.3f * u
-        label(c, s(R.string.shop_essence), card.left + pad, y + 0.3f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
-        y += 0.5f * u
-        SHOP_PACKS.forEachIndexed { i, amount ->
-            val x = card.left + pad + i * (packW + gap)
-            val r = RectF(x, y, x + packW, y + packH)
-            fill.color = withAlpha(BLACK, 90)
-            c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-            fill.shader = RadialGradient(r.centerX(), r.top + packH * 0.38f, packW * 0.6f, withAlpha(ESSENCE, 50 + 25 * i), withAlpha(ESSENCE, 0), Shader.TileMode.CLAMP)
-            c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-            fill.shader = null
-            // One, two or three crystals: the bigger the pack, the bigger the pile.
-            val gy = r.top + packH * 0.36f
-            val gs = packW * 0.34f
-            when (i) {
-                0 -> drawGem(c, r.centerX(), gy, gs * 1.15f)
-                1 -> {
-                    drawGem(c, r.centerX() - gs * 0.3f, gy + gs * 0.08f, gs)
-                    drawGem(c, r.centerX() + gs * 0.3f, gy - gs * 0.05f, gs * 1.1f)
+
+        // The tabs.
+        val tabs = ShopTab.entries
+        val tabGap = 0.12f * u
+        val tabW = (w - 2 * pad - (tabs.size - 1) * tabGap) / tabs.size
+        val tabTop = card.top + 1.3f * u
+        tabs.forEachIndexed { i, tab ->
+            val x = card.left + pad + i * (tabW + tabGap)
+            val r = RectF(x, tabTop, x + tabW, tabTop + tabH)
+            val on = tab == shopTab
+            fill.color = if (on) mix(Pal.CARD, GOLD, 0.18f) else withAlpha(BLACK, 80)
+            c.drawRoundRect(r, 0.2f * u, 0.2f * u, fill)
+            stroke.color = if (on) GOLD else Pal.PANEL_EDGE
+            stroke.strokeWidth = (if (on) 0.05f else 0.03f) * u
+            c.drawRoundRect(r, 0.2f * u, 0.2f * u, stroke)
+            // Long names shrink to fit their tab.
+            val name = s(tab.labelRes)
+            text.textSize = 0.27f * u
+            val room = tabW - 0.16f * u
+            val size = 0.27f * u * min(1f, room / text.measureText(name))
+            label(c, name, r.centerX(), r.centerY() + size * 0.35f, size, if (on) GOLD else Pal.TEXT_DIM, Paint.Align.CENTER)
+            dialogButtons["shoptab_${tab.name}"] = r
+        }
+
+        // The open tab's cards, three to a row.
+        val top = tabTop + tabH + 0.35f * u
+        fun cell(i: Int, cardH: Float): RectF {
+            val x = card.left + pad + (i % cols) * (cardW + gap)
+            val y = top + (i / cols) * (cardH + gap)
+            return RectF(x, y, x + cardW, y + cardH)
+        }
+        when (shopTab) {
+            ShopTab.ESSENCE -> {
+                SHOP_PACKS.forEachIndexed { i, amount ->
+                    val r = cell(i, essenceH)
+                    drawEssencePackCard(c, i, amount, r)
+                    dialogButtons["pack_$amount"] = r
                 }
-                else -> {
-                    drawGem(c, r.centerX() - gs * 0.45f, gy + gs * 0.12f, gs * 0.9f)
-                    drawGem(c, r.centerX() + gs * 0.45f, gy + gs * 0.12f, gs * 0.9f)
-                    drawGem(c, r.centerX(), gy - gs * 0.08f, gs * 1.15f)
-                }
+                val note = 1f - smooth01((clock - shopNoteAt - 1.6f) / 0.4f)
+                if (note > 0f) label(c, s(R.string.shop_soon_msg), cx, top + essenceH + 0.4f * u, 0.26f * u, GOLD, Paint.Align.CENTER, note)
             }
-            label(c, "$amount", r.centerX(), r.top + packH * 0.72f, 0.46f * u, Pal.TEXT, Paint.Align.CENTER)
-            label(c, s(if (BuildConfig.DEBUG) R.string.shop_free_test else R.string.soon), r.centerX(), r.bottom - 0.2f * u, 0.24f * u, if (BuildConfig.DEBUG) Pal.PLAYER_HP else Pal.TEXT_DIM, Paint.Align.CENTER)
-            stroke.color = withAlpha(ESSENCE, 110)
-            stroke.strokeWidth = 0.035f * u
-            c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
-            dialogButtons["pack_$amount"] = r
-        }
-        y += packH
-        val note = 1f - smooth01((clock - shopNoteAt - 1.6f) / 0.4f)
-        if (note > 0f) label(c, s(R.string.shop_soon_msg), cx, y + 0.38f * u, 0.26f * u, GOLD, Paint.Align.CENTER, note)
-        y += 0.55f * u
-        label(c, s(R.string.shop_avatars), card.left + pad, y + 0.3f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
-        y += 0.5f * u
-        // The paid avatars: the figure on its crystal's light, its name, and its price (or Chosen /
-        // Owned once unlocked; a tap on one you own puts it on).
-        for (i in forSale.indices) {
-            val x = card.left + pad + i * (avW + gap)
-            val r = RectF(x, y, x + avW, y + skinsH)
-            fill.color = withAlpha(BLACK, 90)
-            c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-            val a = forSale[i]
-            val owned = owns(a)
-            fill.shader = RadialGradient(r.centerX(), r.top + skinsH * 0.4f, avW * 0.62f, withAlpha(a.glow, 70), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
-            c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
-            fill.shader = null
-            val src = art.opaqueBounds(a.idleRes)
-            val ih = skinsH - 1.05f * u
-            val iw = ih * src.width() / src.height()
-            bitmapPaint.alpha = if (owned) 255 else 150
-            c.drawBitmap(art.avatarIdle(a), src, RectF(r.centerX() - iw / 2f, r.top + 0.12f * u, r.centerX() + iw / 2f, r.top + 0.12f * u + ih), bitmapPaint)
-            bitmapPaint.alpha = 255
-            label(c, s(a.nameRes), r.centerX(), r.bottom - 0.58f * u, 0.26f * u, Pal.TEXT, Paint.Align.CENTER)
-            val chosen = a.id == avatar.id
-            when {
-                chosen -> label(c, s(R.string.avatar_chosen), r.centerX(), r.bottom - 0.18f * u, 0.24f * u, GOLD, Paint.Align.CENTER)
-                owned -> label(c, s(R.string.avatar_owned), r.centerX(), r.bottom - 0.18f * u, 0.24f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
-                else -> drawAmount(c, "${a.price}", r.centerX(), r.bottom - 0.17f * u, 0.3f * u, GOLD, Paint.Align.CENTER)
+            ShopTab.AVATARS -> avatars.forEachIndexed { i, a ->
+                val r = cell(i, avatarH)
+                drawShopAvatarCard(c, a, r)
+                dialogButtons["skin_${a.id}"] = r
             }
-            stroke.color = if (chosen) GOLD else withAlpha(a.glow, 120)
-            stroke.strokeWidth = (if (chosen) 0.06f else 0.035f) * u
-            c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
-            dialogButtons["skin_${a.id}"] = r
-        }
-        y += skinsH + 0.3f * u
-        // Element packs for sale, standard ones first, then premium, each with its four globes (the classic look
-        // is chosen in Options). A tap uses a pack you own, or opens the unlock popup.
-        label(c, s(R.string.shop_packs), card.left + pad, y + 0.3f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
-        y += 0.5f * u
-        for (i in packs.indices) {
-            val x = card.left + pad + (i % packCols) * (epW + gap)
-            val py = y + (i / packCols) * (elH + gap)
-            val r = RectF(x, py, x + epW, py + elH)
-            val p = packs[i]
-            drawPackCard(c, p, r, if (packCols > 3) 0.2f * u else 0.24f * u)
-            dialogButtons["epack_${p.id}"] = r
-        }
-        y += packsH + 0.3f * u
-        label(c, s(R.string.shop_fatalities), card.left + pad, y + 0.3f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
-        y += 0.5f * u
-        for (i in fatals.indices) {
-            val x = card.left + pad + i * (avW + gap)
-            val r = RectF(x, y, x + avW, y + skinsH)
-            drawFatalityCard(c, fatals[i], r)
-            dialogButtons["fatalshop_${fatals[i].id}"] = r
+            // A tap uses a pack you own, or opens the unlock popup (the classic look is chosen in Options).
+            ShopTab.PACKS -> packs.forEachIndexed { i, p ->
+                val r = cell(i, packH)
+                drawPackCard(c, p, r, 0.24f * u)
+                dialogButtons["epack_${p.id}"] = r
+            }
+            ShopTab.FATALITIES -> fatals.forEachIndexed { i, f ->
+                val r = cell(i, fatalH)
+                drawFatalityCard(c, f, r)
+                dialogButtons["fatalshop_${f.id}"] = r
+            }
         }
         val by = card.bottom - pad - 0.8f * u
         val close = RectF(cx - 1.4f * u, by, cx + 1.4f * u, by + 0.8f * u)
         drawButton(c, close, s(R.string.close), null, primary = false, small = true)
         dialogButtons["close"] = close
+    }
+
+    /** Essence pack [i] ([amount] essence) on card [r]: one, two or three crystals (the bigger the pack, the bigger the pile). */
+    private fun drawEssencePackCard(c: Canvas, i: Int, amount: Int, r: RectF) {
+        val cw = r.width()
+        val ch = r.height()
+        fill.color = withAlpha(BLACK, 90)
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
+        fill.shader = RadialGradient(r.centerX(), r.top + ch * 0.38f, cw * 0.6f, withAlpha(ESSENCE, 50 + 25 * i), withAlpha(ESSENCE, 0), Shader.TileMode.CLAMP)
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
+        fill.shader = null
+        val gy = r.top + ch * 0.36f
+        val gs = cw * 0.34f
+        when (i) {
+            0 -> drawGem(c, r.centerX(), gy, gs * 1.15f)
+            1 -> {
+                drawGem(c, r.centerX() - gs * 0.3f, gy + gs * 0.08f, gs)
+                drawGem(c, r.centerX() + gs * 0.3f, gy - gs * 0.05f, gs * 1.1f)
+            }
+            else -> {
+                drawGem(c, r.centerX() - gs * 0.45f, gy + gs * 0.12f, gs * 0.9f)
+                drawGem(c, r.centerX() + gs * 0.45f, gy + gs * 0.12f, gs * 0.9f)
+                drawGem(c, r.centerX(), gy - gs * 0.08f, gs * 1.15f)
+            }
+        }
+        label(c, "$amount", r.centerX(), r.top + ch * 0.72f, 0.46f * u, Pal.TEXT, Paint.Align.CENTER)
+        label(c, s(if (BuildConfig.DEBUG) R.string.shop_free_test else R.string.soon), r.centerX(), r.bottom - 0.2f * u, 0.24f * u, if (BuildConfig.DEBUG) Pal.PLAYER_HP else Pal.TEXT_DIM, Paint.Align.CENTER)
+        stroke.color = withAlpha(ESSENCE, 110)
+        stroke.strokeWidth = 0.035f * u
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
+    }
+
+    /**
+     * Paid avatar [a] on card [r] in the shop: the figure on its crystal's light, its name, and its price
+     * (or Chosen / Owned once unlocked; a tap on one you own puts it on).
+     */
+    private fun drawShopAvatarCard(c: Canvas, a: Avatar, r: RectF) {
+        fill.color = withAlpha(BLACK, 90)
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
+        val owned = owns(a)
+        fill.shader = RadialGradient(r.centerX(), r.top + r.height() * 0.4f, r.width() * 0.62f, withAlpha(a.glow, 70), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
+        fill.shader = null
+        val src = art.opaqueBounds(a.idleRes)
+        var ih = r.height() - 1.05f * u
+        var iw = ih * src.width() / src.height()
+        val maxW = r.width() - 0.16f * u
+        if (iw > maxW) { ih *= maxW / iw; iw = maxW }
+        val iy = r.top + 0.12f * u + (r.height() - 1.05f * u - ih)
+        bitmapPaint.alpha = if (owned) 255 else 150
+        c.drawBitmap(art.avatarIdle(a), src, RectF(r.centerX() - iw / 2f, iy, r.centerX() + iw / 2f, iy + ih), bitmapPaint)
+        bitmapPaint.alpha = 255
+        label(c, s(a.nameRes), r.centerX(), r.bottom - 0.58f * u, 0.26f * u, Pal.TEXT, Paint.Align.CENTER)
+        val chosen = a.id == avatar.id
+        when {
+            chosen -> label(c, s(R.string.avatar_chosen), r.centerX(), r.bottom - 0.18f * u, 0.24f * u, GOLD, Paint.Align.CENTER)
+            owned -> label(c, s(R.string.avatar_owned), r.centerX(), r.bottom - 0.18f * u, 0.24f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
+            else -> drawAmount(c, "${a.price}", r.centerX(), r.bottom - 0.17f * u, 0.3f * u, GOLD, Paint.Align.CENTER)
+        }
+        stroke.color = if (chosen) GOLD else withAlpha(a.glow, 120)
+        stroke.strokeWidth = (if (chosen) 0.06f else 0.035f) * u
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
     }
 
     /**
@@ -3086,43 +3161,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * "Choose a fatality", from "Choose fatality" under "Finish him!" after a win: every fatality, three to a
-     * row (a short last row centred), standard ones first, with Owned or its price. A tap on one you own
-     * plays it and makes it the one "Finish him!" plays; on a locked one it opens the unlock popup, which comes back here.
-     */
-    private fun drawFatalityPicker(c: Canvas) {
-        val w = min(width - 1.2f * u, 7.6f * u)
-        val pad = 0.35f * u
-        val gap = 0.3f * u
-        val cols = 3
-        val cardW = (w - 2 * pad - (cols - 1) * gap) / cols
-        val cardH = cardW * 1.75f
-        val fatals = Fatalities.all
-        val rows = max(1, (fatals.size + cols - 1) / cols)
-        val h = 1.3f * u + rows * cardH + (rows - 1) * gap + 0.35f * u + 0.8f * u + pad
-        val card = drawCard(c, w, h, s(R.string.choose_fatality))
-        val cx = card.centerX()
-        val top = card.top + 1.3f * u
-        for (i in fatals.indices) {
-            val row = i / cols
-            val inRow = min(cols, fatals.size - row * cols)
-            val rowLeft = cx - (inRow * cardW + (inRow - 1) * gap) / 2f
-            val x = rowLeft + (i % cols) * (cardW + gap)
-            val y = top + row * (cardH + gap)
-            val r = RectF(x, y, x + cardW, y + cardH)
-            drawFatalityCard(c, fatals[i], r, 0.28f * u)
-            dialogButtons["fatal_${fatals[i].id}"] = r
-        }
-        val by = top + rows * cardH + (rows - 1) * gap + 0.35f * u
-        val close = RectF(cx - 1.4f * u, by, cx + 1.4f * u, by + 0.8f * u)
-        drawButton(c, close, s(R.string.close), null, primary = false, small = true)
-        dialogButtons["close"] = close
-    }
-
-    /**
-     * Fatality [f] on card [r] (in the shop and in "Choose a fatality"): its picture on its colour's
-     * light, its name, and Owned or its price under it. One you don't own is dimmed. [ts] is the name's
-     * text size; the rest scales with it.
+     * Fatality [f] on card [r] in the shop: its picture on its colour's light, its name, and Chosen (the
+     * one "Finish him!" plays, outlined in gold), Owned or its price under it. One you don't own is
+     * dimmed. [ts] is the name's text size; the rest scales with it.
      */
     private fun drawFatalityCard(c: Canvas, f: Fatality, r: RectF, ts: Float = 0.26f * u) {
         val k = ts / (0.26f * u)
@@ -3135,14 +3176,19 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         bitmapPaint.alpha = if (owned) 255 else 170
         drawFatalityPreview(c, f, RectF(r.left + 0.08f * u, r.top + 0.12f * u, r.right - 0.08f * u, r.bottom - 0.9f * u * k))
         bitmapPaint.alpha = 255
-        label(c, s(f.nameRes), r.centerX(), r.bottom - 0.55f * u * k, ts, Pal.TEXT, Paint.Align.CENTER)
-        if (owned) {
-            label(c, s(R.string.avatar_owned), r.centerX(), r.bottom - 0.17f * u * k, 0.24f * u * k, Pal.TEXT_DIM, Paint.Align.CENTER)
-        } else {
-            drawAmount(c, "${f.price}", r.centerX(), r.bottom - 0.16f * u * k, 0.3f * u * k, GOLD, Paint.Align.CENTER)
+        // A long name shrinks to fit the card.
+        val name = s(f.nameRes)
+        text.textSize = ts
+        val nameSize = ts * min(1f, (r.width() - 0.16f * u) / text.measureText(name))
+        label(c, name, r.centerX(), r.bottom - 0.55f * u * k, nameSize, Pal.TEXT, Paint.Align.CENTER)
+        val chosen = owned && f == defaultFatality()
+        when {
+            chosen -> label(c, s(R.string.avatar_chosen), r.centerX(), r.bottom - 0.17f * u * k, 0.24f * u * k, GOLD, Paint.Align.CENTER)
+            owned -> label(c, s(R.string.avatar_owned), r.centerX(), r.bottom - 0.17f * u * k, 0.24f * u * k, Pal.TEXT_DIM, Paint.Align.CENTER)
+            else -> drawAmount(c, "${f.price}", r.centerX(), r.bottom - 0.16f * u * k, 0.3f * u * k, GOLD, Paint.Align.CENTER)
         }
-        stroke.color = withAlpha(f.glow, 120)
-        stroke.strokeWidth = 0.035f * u
+        stroke.color = if (chosen) GOLD else withAlpha(f.glow, 120)
+        stroke.strokeWidth = (if (chosen) 0.06f else 0.035f) * u
         c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
     }
 
@@ -3268,7 +3314,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             Dialog.REVIVE -> return drawRevive(c)
             Dialog.SHOP -> return drawShop(c)
             Dialog.UNLOCK -> return drawUnlock(c)
-            Dialog.FATALITY -> return drawFatalityPicker(c)
             else -> Unit
         }
         val (title, message) = when (d) {
@@ -3595,7 +3640,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val top = if (image != null) imageBottom - (END_IMAGE_H + 0.25f) * u else cy - 1.6f * u
         // A win you can finish has two rows of buttons (big "Finish him!", then Continue and "Choose fatality"), so its card is taller.
         val finishable = won && canFinish()
-        val card = RectF(left + 0.6f * u, top, right - 0.6f * u, cy + (if (finishable) 2.68f else 1.6f) * u)
+        val card = RectF(left + 0.6f * u, top, right - 0.6f * u, cy + (if (finishable) 1.73f + FINISH_BUTTON_H else 1.6f) * u)
         val accent = enemyAvatar?.glow ?: GOLD
         if (won) drawSunburst(c, cx, card.centerY(), k, accent)
 
@@ -3645,13 +3690,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 val x0 = card.left + 0.35f * u
                 val x1 = card.right - 0.35f * u
                 val by = cy + 0.65f * u
-                endFinish.set(x0, by, x1, by + 0.95f * u)
+                endFinish.set(x0, by, x1, by + FINISH_BUTTON_H * u)
                 val sy = endFinish.bottom + 0.18f * u
                 val half = (x1 - x0 - 0.25f * u) / 2f
-                endContinue.set(x0, sy, x0 + half, sy + 0.6f * u)
+                endSkip.set(x0, sy, x0 + half, sy + 0.6f * u)
                 endChoose.set(x1 - half, sy, x1, sy + 0.6f * u)
-                drawButton(c, endFinish, finishLabel(), defaultFatality()?.let { s(it.nameRes) }, primary = true, small = false, danger = true)
-                drawButton(c, endContinue, s(R.string.continue_game), null, primary = false, small = true)
+                drawButton(c, endFinish, finishLabel(), defaultFatality()?.let { s(it.nameRes) }, primary = true, small = false, danger = true, titleSize = 0.62f * u)
+                drawButton(c, endSkip, s(if (freeSkips() > 0) R.string.skip_free else R.string.skip), null, primary = false, small = true)
                 drawButton(c, endChoose, s(R.string.choose_fatality_btn), null, primary = false, small = true)
             } else {
                 label(c, s(R.string.tap_continue), cx, cy + 1.05f * u, 0.3f * u, Pal.TEXT_DIM, Paint.Align.CENTER, k * (0.6f + 0.4f * sin(clock * 4f)))
@@ -3666,17 +3711,31 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     // ================================================================ fatality
 
-    /** Whether this win offers "Finish him!": not on the first duel (the tutorial), and only with a defeated pose to finish. */
-    private fun canFinish(): Boolean = battle.winner == Side.PLAYER && level > 0 && endCardImage(true) != null
+    /** Whether this win offers "Finish him!": only over a beaten mage with its avatar (not the training dummies). */
+    private fun canFinish(): Boolean = battle.winner == Side.PLAYER && battle.opponent.kind == AvatarKind.MAGE && enemyAvatar != null
 
-    /** "Finish him!", "Finish her!" or, for a training dummy, "Finish it!". */
-    private fun finishLabel(): String = s(
-        when {
-            battle.opponent.kind == AvatarKind.DUMMY -> R.string.finish_it
-            enemyAvatar?.female == true -> R.string.finish_her
-            else -> R.string.finish_him
-        },
-    )
+    /** "Finish him!" or "Finish her!". */
+    private fun finishLabel(): String = s(if (enemyAvatar?.female == true) R.string.finish_her else R.string.finish_him)
+
+    /** "Skip (watch ad)": an interstitial ad, then the next duel (at once if no ad is ready). */
+    private fun skipTapped() {
+        if (skipping) return
+        skipping = true
+        val show = showInterstitial
+        if (freeSkips() > 0) {
+            // One of your first FREE_SKIPS: no ad.
+            skipsUsed++
+            save()
+            nextBattle()
+        } else if (show == null) {
+            nextBattle()
+        } else {
+            show { post { if (skipping && battle.winner != null) nextBattle() } }
+        }
+    }
+
+    /** How many of your first FREE_SKIPS skips (no ad) are left. */
+    private fun freeSkips(): Int = (FREE_SKIPS - skipsUsed).coerceAtLeast(0)
 
     /**
      * "Finish him!": plays your fatality (the last one you picked or bought) straight away; with none of
@@ -3684,48 +3743,59 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     private fun finishTapped() {
         val f = defaultFatality()
-        if (f == null) openDialog(Dialog.SHOP) else startFatality(f)
+        if (f == null) openShop(ShopTab.FATALITIES) else startFatality(f)
     }
 
     /** Starts fatality [f] on the opponent you just beat (the next duel waits until it has played). */
     private fun startFatality(f: Fatality) {
+        val a = enemyAvatar ?: return
         fatality = f
         fatalityAt = clock
         fatalityCue = 0
-        beatenFrame(fatalityFrom)
+        enemyFrame(fatalityFrom, enemyX, a)
         avatarFrame(fatalityPlayerFrom, playerX)
         fatalityStage(fatalityEnemy, fatalityPlayer)
-        endContinue.setEmpty()
+        endSkip.setEmpty()
         endFinish.setEmpty()
         endChoose.setEmpty()
-        enemyAvatar?.burnRes?.let { art.prepareSheet(it, Avatars.BURN_ROWS) }
+        // Decode its clips and effect now: they're needed in a second or two.
+        a.fatalityClips[SCARED_CLIP]?.let { art.prepareSheet(it, Avatars.FATALITY_ROWS) }
+        f.ending.clip?.let { a.fatalityClips[it] }?.let { art.prepareSheet(it, Avatars.FATALITY_ROWS) }
+        f.effect?.sheetRes?.let { art.prepareSheet(it, Avatars.FATALITY_ROWS) }
+        if (f.ending == Ending.SHEEP) art.image(R.drawable.sheep)
         art.prepareAvatarCast(avatar, castAnim)
     }
 
     /** The fatality's sounds and buzz, each once: the shot leaving your hand, then the hit. */
     private fun stepFatality() {
-        if (fatality == null) return
+        val f = fatality ?: return
         val t = clock - fatalityAt
-        if (fatalityCue < 1 && t >= FATALITY_ZOOM + FATALITY_CAST) {
+        if (fatalityCue < 1 && t >= FATALITY_IMPACT - FATALITY_FLY) {
             fatalityCue = 1
-            sounds.play(Sounds.Fx.LAUNCH_FIRE)
+            sounds.play(
+                when (f.effect) {
+                    Effect.FLAMES -> Sounds.Fx.LAUNCH_FIRE
+                    Effect.LIGHTNING -> Sounds.Fx.LAUNCH_LIGHTNING
+                    Effect.ROCKS -> Sounds.Fx.LAUNCH_EARTH
+                    Effect.WATER -> Sounds.Fx.LAUNCH_WATER
+                    Effect.FLOWERS, null -> Sounds.Fx.LAUNCH
+                },
+            )
         }
         if (fatalityCue < 2 && t >= FATALITY_IMPACT) {
             fatalityCue = 2
-            sounds.play(Sounds.Fx.HIT_FIRE)
+            sounds.play(
+                when (f.effect) {
+                    Effect.FLAMES -> Sounds.Fx.HIT_FIRE
+                    Effect.LIGHTNING -> Sounds.Fx.HIT_AIR
+                    Effect.ROCKS -> Sounds.Fx.WALL_BREAK
+                    Effect.WATER -> Sounds.Fx.HIT_WATER
+                    Effect.FLOWERS -> Sounds.Fx.REFRESH
+                    null -> Sounds.Fx.POP
+                },
+            )
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
-    }
-
-    /** Where the beaten opponent stands in the duel: a bot's sprite frame, or the dummy's trimmed defeated pose on its spot. */
-    private fun beatenFrame(out: RectF): RectF {
-        val a = enemyAvatar
-        if (battle.opponent.kind != AvatarKind.DUMMY && a != null) return enemyFrame(out, enemyX, a)
-        val src = art.opaqueBounds(R.drawable.dummy_defeated)
-        val h = enemyH * DUMMY_SPRITE_SCALE * 0.8f
-        val w = h * src.width() / src.height()
-        out.set(enemyX - w / 2f, enemyFoot - h, enemyX + w / 2f, enemyFoot)
-        return out
     }
 
     /**
@@ -3735,7 +3805,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private fun fatalityStage(enemyOut: RectF, playerOut: RectF) {
         val eAspect = fatalityFrom.width() / fatalityFrom.height()
         val pAspect = fatalityPlayerFrom.width() / fatalityPlayerFrom.height()
-        val eScale = enemyAvatar?.takeIf { battle.opponent.kind != AvatarKind.DUMMY }?.scale ?: 1f
+        val eScale = enemyAvatar?.scale ?: 1f
         val pScale = avatar.scale
         val s = min(height * 0.4f, width * 1.04f / (pAspect * pScale + eAspect * eScale))
         val foot = height * 0.64f
@@ -3750,95 +3820,164 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * The fatality, over the won duel: the screen darkens, the beaten opponent zooms in a little right
-     * of the middle and your avatar steps in on the left; it casts, a fireball flies, and the opponent
-     * burns away (its own Midjourney clip, or a burn drawn in code), its remains fading to nothing. Then
-     * a tap goes on.
+     * of the middle and your avatar steps in on the left. The opponent looks up terrified while you cast;
+     * your shot flies (the fatality's element, or a spell orb), and as it lands the fatality's effect plays
+     * in front of the opponent and the opponent meets its ending (its own Midjourney clips, or drawn in
+     * code). The remains fade away (the sheep and the spared opponent stay). Then a tap goes on.
      */
     private fun drawFatality(c: Canvas) {
-        if (fatality == null) return
+        val f = fatality ?: return
+        val a = enemyAvatar ?: return
         val t = clock - fatalityAt
         val z = smooth01(t / FATALITY_ZOOM)
         fill.color = withAlpha(BLACK, (235 * z).toInt())
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         val enemy = lerpRect(fatalityFrom, fatalityEnemy, z, RectF())
         val player = lerpRect(fatalityPlayerFrom, fatalityPlayer, z, RectF())
-        val bt = ((t - FATALITY_IMPACT) / FATALITY_BURN).coerceIn(0f, 1f)
-        val burning = t >= FATALITY_IMPACT
+        val fig = figureIn(a.defeatedRes, enemy)
+        val bt = ((t - FATALITY_IMPACT) / FATALITY_ENDING).coerceIn(0f, 1f)
+        val landed = t >= FATALITY_IMPACT
 
-        // The fire's warm light on the ground under the opponent, strongest while it blazes.
-        if (burning) {
+        // The fatality's light on the ground under the opponent, strongest at the hit.
+        if (landed) {
             val heat = sin(PI.toFloat() * min(1f, bt * 1.25f)).coerceAtLeast(0f)
             val r = enemy.width() * 0.9f
-            fill.shader = RadialGradient(enemy.centerX(), enemy.bottom - enemy.height() * 0.25f, r, withAlpha(0xFFFF7A2E.toInt(), (120 * heat).toInt()), withAlpha(0xFFFF7A2E.toInt(), 0), Shader.TileMode.CLAMP)
-            c.drawCircle(enemy.centerX(), enemy.bottom - enemy.height() * 0.25f, r, fill)
+            fill.shader = RadialGradient(fig.centerX(), fig.bottom - fig.height() * 0.3f, r, withAlpha(f.glow, (110 * heat).toInt()), withAlpha(f.glow, 0), Shader.TileMode.CLAMP)
+            c.drawCircle(fig.centerX(), fig.bottom - fig.height() * 0.3f, r, fill)
             fill.shader = null
         }
 
-        drawFatalityOpponent(c, enemy, t, bt, burning)
+        drawFatalityOpponent(c, f, a, enemy, t, bt)
+        drawFatalityEffect(c, f, enemy, fig, t)
         drawFatalityCaster(c, player, t)
 
-        // The fireball: from your staff to the opponent's chest.
-        val fly = (t - FATALITY_ZOOM - FATALITY_CAST) / FATALITY_FLY
+        // The shot: from your staff to the opponent's chest.
+        val fly = (t - FATALITY_IMPACT + FATALITY_FLY) / FATALITY_FLY
         if (fly in 0f..1f) {
             val sx = player.left + avatar.tipX * player.width()
             val sy = player.top + avatar.tipY * player.height()
-            val tx = enemy.centerX() - enemy.width() * 0.05f
-            val ty = enemy.top + enemy.height() * 0.62f
+            val tx = fig.centerX()
+            val ty = fig.top + fig.height() * 0.45f
             val k = fly * fly * (3f - 2f * fly)
             val x = sx + (tx - sx) * k
             val y = sy + (ty - sy) * k
-            c.save()
-            c.scale(FATALITY_SHOT_SCALE, FATALITY_SHOT_SCALE, x, y)
-            drawShot(c, Element.FIRE, x, y, tx - sx, ty - sy, 0)
-            c.restore()
+            val shot = f.shot
+            if (shot != null) {
+                c.save()
+                c.scale(FATALITY_SHOT_SCALE, FATALITY_SHOT_SCALE, x, y)
+                drawShot(c, shot, x, y, tx - sx, ty - sy, 0)
+                c.restore()
+            } else {
+                drawSpellOrb(c, x, y, tx - sx, ty - sy, f.glow)
+            }
         }
-        // The hit: a hot flash where it lands.
+        // The hit: a flash in the fatality's colour where it lands.
         val flash = 1f - (t - FATALITY_IMPACT) / 0.4f
-        if (burning && flash > 0f) {
-            val cx = enemy.centerX() - enemy.width() * 0.05f
-            val cy = enemy.top + enemy.height() * 0.62f
+        if (landed && flash > 0f) {
+            val cx = fig.centerX()
+            val cy = fig.top + fig.height() * 0.45f
             val r = enemy.width() * (0.35f + 0.4f * (1f - flash))
-            fill.shader = RadialGradient(cx, cy, r, intArrayOf(withAlpha(0xFFFFF2C0.toInt(), (230 * flash).toInt()), withAlpha(0xFFFF8A3D.toInt(), (160 * flash).toInt()), withAlpha(0xFFFF8A3D.toInt(), 0)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            fill.shader = RadialGradient(cx, cy, r, intArrayOf(withAlpha(mix(f.glow, WHITE, 0.75f), (230 * flash).toInt()), withAlpha(f.glow, (160 * flash).toInt()), withAlpha(f.glow, 0)), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
             c.drawCircle(cx, cy, r, fill)
             fill.shader = null
         }
-        if (burning) drawEmbers(c, enemy, bt)
 
         if (t > FATALITY_DONE) {
-            val a = smooth01((t - FATALITY_DONE) / 0.4f)
-            label(c, s(R.string.tap_continue), width / 2f, height * 0.8f, 0.34f * u, Pal.TEXT_DIM, Paint.Align.CENTER, a * (0.6f + 0.4f * sin(clock * 4f)))
+            val k = smooth01((t - FATALITY_DONE) / 0.4f)
+            label(c, s(R.string.tap_continue), width / 2f, height * 0.8f, 0.34f * u, Pal.TEXT_DIM, Paint.Align.CENTER, k * (0.6f + 0.4f * sin(clock * 4f)))
         }
     }
 
     /**
-     * The beaten opponent in the fatality: its defeated pose until the fireball lands, then its burn
-     * clip (or the burn drawn in code), whose last frame, the remains, fades out over FATALITY_FADE.
+     * The beaten opponent in the fatality [f]: its defeated pose while it zooms in, then its scared clip
+     * until the shot lands, then its ending clip; either drawn in code where it has no clip. The ending's
+     * last frame, the remains, fades out over FATALITY_FADE unless the fatality keeps them.
      */
-    private fun drawFatalityOpponent(c: Canvas, dst: RectF, t: Float, bt: Float, burning: Boolean) {
-        val image = endCardImage(true) ?: return
-        val dummy = battle.opponent.kind == AvatarKind.DUMMY
-        val src = if (dummy) art.opaqueBounds(image) else null
-        val gone = smooth01((t - FATALITY_IMPACT - FATALITY_BURN) / FATALITY_FADE)
+    private fun drawFatalityOpponent(c: Canvas, f: Fatality, a: EnemyAvatar, dst: RectF, t: Float, bt: Float) {
+        val gone = if (f.keepsRemains) 0f else smooth01((t - FATALITY_IMPACT - FATALITY_ENDING) / FATALITY_FADE)
         if (gone >= 1f) return
         avatarPaint.colorFilter = null
         avatarPaint.alpha = (255 * (1f - gone)).toInt()
-        val clip = enemyAvatar?.takeIf { !dummy }?.burnRes?.let { art.sheetIfReady(it, Avatars.BURN_ROWS) }
         when {
-            !burning -> c.drawBitmap(art.image(image), src, dst, avatarPaint)
-            clip != null -> drawClip(c, clip, bt, dst, avatarPaint)
-            else -> drawCodeBurn(c, image, src, dst, bt)
+            t < FATALITY_ZOOM -> c.drawBitmap(art.image(a.defeatedRes), null, dst, avatarPaint)
+            t < FATALITY_IMPACT -> {
+                val st = (t - FATALITY_ZOOM) / FATALITY_SCARED
+                val clip = a.fatalityClips[SCARED_CLIP]?.let { art.sheetIfReady(it, Avatars.FATALITY_ROWS) }
+                if (clip != null) drawClip(c, clip, st, dst, avatarPaint) else drawCodeScared(c, a.defeatedRes, dst, st)
+            }
+            else -> {
+                val clip = f.ending.clip?.let { a.fatalityClips[it] }?.let { art.sheetIfReady(it, Avatars.FATALITY_ROWS) }
+                if (clip != null) {
+                    drawClip(c, clip, bt, dst, avatarPaint)
+                } else {
+                    when (f.ending) {
+                        Ending.DUST -> drawCodeDust(c, a.defeatedRes, dst, bt)
+                        Ending.EXPLODE -> drawCodeExplode(c, a.defeatedRes, dst, bt)
+                        Ending.BURROW -> drawCodeBurrow(c, a.defeatedRes, dst, bt)
+                        Ending.HAPPY -> drawCodeHappy(c, a.defeatedRes, dst, bt)
+                        Ending.SHEEP -> drawCodeSheep(c, a.defeatedRes, dst, bt)
+                    }
+                }
+            }
         }
         avatarPaint.alpha = 255
     }
 
     /**
-     * Your avatar in the fatality: idle as it steps in, then its cast clip (the one prepared for your next
-     * cast) ending on the throw, then settling back into the idle pose.
+     * Fatality [f]'s effect in front of the opponent, from the moment the shot lands: a Midjourney loop
+     * drawn at the opponent's scale, standing on the ground under the figure [fig] (flames and flowers grow
+     * up from the ground, water and rocks fade in), fading out after FATALITY_EFFECT seconds (the flowers
+     * stay); or lightning drawn in code.
+     */
+    private fun drawFatalityEffect(c: Canvas, f: Fatality, enemy: RectF, fig: RectF, t: Float) {
+        val e = f.effect ?: return
+        val et = t - FATALITY_IMPACT + 0.05f
+        if (et < 0f) return
+        val stays = f.keepsRemains
+        val out = if (stays) 1f else 1f - smooth01((et - FATALITY_EFFECT) / 0.5f)
+        if (out <= 0f) return
+        if (e == Effect.LIGHTNING) {
+            drawLightningEffect(c, fig, et / FATALITY_EFFECT)
+            return
+        }
+        val sheet = art.sheetIfReady(e.sheetRes ?: return, Avatars.FATALITY_ROWS) ?: return
+        val h = enemy.height() * (e.cropBottom - e.cropTop) / 720f * e.scale
+        val w = h * sheet.aspect
+        val bottom = fig.bottom + enemy.height() * 0.03f
+        val dst = RectF(fig.centerX() - w / 2f, bottom - h, fig.centerX() + w / 2f, bottom)
+        val grows = e == Effect.FLAMES || e == Effect.FLOWERS
+        val grow = smooth01(et / (if (e == Effect.FLOWERS) 1.2f else 0.35f))
+        bitmapPaint.alpha = (255 * out * (if (grows) 1f else grow)).toInt()
+        c.save()
+        if (grows) c.clipRect(dst.left - w, bottom - h * grow, dst.right + w, bottom + h)
+        drawLoop(c, sheet, et / e.loopTime, dst, bitmapPaint)
+        c.restore()
+        bitmapPaint.alpha = 255
+    }
+
+    /** A looping clip at [phase] (whole loops; the fraction is how far in), neighbouring frames blended. */
+    private fun drawLoop(c: Canvas, anim: Art.Anim, phase: Float, dst: RectF, paint: Paint) {
+        val pos = (phase - kotlin.math.floor(phase)) * anim.count
+        val f = pos.toInt()
+        anim.draw(c, f, dst, paint)
+        val blend = pos - f
+        if (blend > 0.05f) {
+            val base = paint.alpha
+            paint.alpha = (base * blend).toInt()
+            anim.draw(c, f + 1, dst, paint) // wraps around to the first frame
+            paint.alpha = base
+        }
+    }
+
+    /**
+     * Your avatar in the fatality: idle as it steps in and while the opponent cowers, then its cast clip
+     * (the one prepared for your next cast) ending on the throw as the shot leaves, then back to idle.
      */
     private fun drawFatalityCaster(c: Canvas, dst: RectF, t: Float) {
         avatarPaint.colorFilter = null
         avatarPaint.alpha = 255
-        val clipT = (t - FATALITY_ZOOM) / FATALITY_CAST
+        val castStart = FATALITY_IMPACT - FATALITY_FLY - FATALITY_CAST
+        val clipT = (t - castStart) / FATALITY_CAST
         val cast = art.avatarCast(avatar, castAnim)
         when {
             cast == null || clipT <= 0f -> drawIdle(c, avatar.idleAnimRes, art.avatarIdle(avatar), dst, avatarPaint)
@@ -3849,7 +3988,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             else -> {
                 // After the throw the last pose fades into the idle one.
                 drawIdle(c, avatar.idleAnimRes, art.avatarIdle(avatar), dst, avatarPaint)
-                val r = (t - FATALITY_ZOOM - FATALITY_CAST) / AVATAR_SETTLE_TIME
+                val r = (t - castStart - FATALITY_CAST) / AVATAR_SETTLE_TIME
                 if (r < 1f) {
                     avatarPaint.alpha = (255 * (1f - smooth01(r))).toInt()
                     cast.draw(c, cast.count - 1, dst, avatarPaint)
@@ -3860,69 +3999,285 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * The burn drawn in code, for an opponent without its own clip: a line of fire climbs the figure from
-     * its feet; above it the figure scorches darker, below it there is nothing left. Flat orange flames
-     * (in the clips' style) dance on the line, and grey smoke rises behind it. [bt] runs 0 to 1.
+     * Thunderstrike's effect, drawn in code: a jagged bolt cracks down from the top of the screen onto the
+     * figure [fig] and flickers, then electric arcs crawl over it. [k] runs 0 to 1 over FATALITY_EFFECT.
      */
-    private fun drawCodeBurn(c: Canvas, image: Int, src: android.graphics.Rect?, dst: RectF, bt: Float) {
-        val bmp = art.image(image)
-        // The figure's own extent inside dst (the pose's opaque part).
-        val ob = src ?: art.opaqueBounds(image)
-        val fig = if (src != null) RectF(dst) else RectF(
-            dst.left + dst.width() * ob.left / bmp.width, dst.top + dst.height() * ob.top / bmp.height,
-            dst.left + dst.width() * ob.right / bmp.width, dst.top + dst.height() * ob.bottom / bmp.height,
-        )
-        val climb = smooth01(bt / 0.8f)
-        val line = fig.bottom - (fig.height() + fig.width() * 0.15f) * climb
-        // What hasn't burnt yet, scorching darker as the fire climbs.
-        if (line > fig.top) {
-            c.save()
-            c.clipRect(dst.left - dst.width(), dst.top - dst.height(), dst.right + dst.width(), line)
-            val char = 1f - 0.65f * climb
-            val m = (255 * char).toInt()
-            avatarPaint.colorFilter = android.graphics.LightingColorFilter(android.graphics.Color.rgb(m, (m * 0.85f).toInt(), (m * 0.75f).toInt()), android.graphics.Color.rgb((60 * climb).toInt(), (18 * climb).toInt(), 0))
-            c.drawBitmap(bmp, src, dst, avatarPaint)
-            avatarPaint.colorFilter = null
-            c.restore()
+    private fun drawLightningEffect(c: Canvas, fig: RectF, k: Float) {
+        val blue = 0xFF7FC8FF.toInt()
+        val strike = 1f - k / 0.35f
+        if (strike > 0f && (clock * 30f).toInt() % 3 != 0) {
+            val path = boltPath(fig.centerX() + fig.width() * 0.2f, 0f, fig.centerX(), fig.top + fig.height() * 0.3f, 9, fig.width() * 0.25f, 1)
+            stroke.strokeWidth = 0.32f * u
+            stroke.color = withAlpha(blue, (120 * strike).toInt())
+            c.drawPath(path, stroke)
+            stroke.strokeWidth = 0.1f * u
+            stroke.color = withAlpha(0xFFE8F6FF.toInt(), (255 * strike).toInt())
+            c.drawPath(path, stroke)
         }
-        val base = avatarPaint.alpha / 255f
-        // Smoke: grey puffs rising from where the fire has been.
-        for (i in 0 until 10) {
-            val life = (bt * 1.6f - hash01(i, 7) * 0.9f)
-            if (life !in 0f..1f) continue
-            val x = fig.left + fig.width() * (0.15f + 0.7f * hash01(i, 8)) + sin((life * 4f + i).toDouble()).toFloat() * fig.width() * 0.05f
-            val y = fig.bottom - fig.height() * (0.2f + 1.1f * life)
-            val r = fig.width() * (0.08f + 0.1f * life) * (0.7f + 0.6f * hash01(i, 9))
-            fill.color = withAlpha(0xFF59646B.toInt(), (200 * base * (1f - life)).toInt())
-            c.drawCircle(x, y, r, fill)
-        }
-        // Flames on the fire line while it climbs the figure.
-        val heat = (1f - smooth01((bt - 0.75f) / 0.2f)) * smooth01(bt / 0.08f)
-        if (heat <= 0f) return
-        for (i in 0 until 16) {
-            val ph = (clock * (2.2f + hash01(i, 1)) + hash01(i, 2)) % 1f
-            val x = fig.left + fig.width() * (0.05f + 0.9f * hash01(i, 3))
-            val y = line + fig.height() * 0.06f - fig.height() * 0.28f * ph
-            val r = fig.width() * (0.06f + 0.07f * hash01(i, 4)) * (1f - ph) * heat
-            if (r <= 0f) continue
-            fill.color = withAlpha(0xFFFF8A3D.toInt(), (235 * base).toInt())
-            c.drawCircle(x, y, r, fill)
-            fill.color = withAlpha(0xFFFFC46A.toInt(), (220 * base).toInt())
-            c.drawCircle(x, y + r * 0.2f, r * 0.55f, fill)
+        val arcs = (1f - smooth01((k - 0.5f) / 0.3f)) * smooth01(k / 0.06f)
+        if (arcs > 0f) {
+            stroke.strokeWidth = 0.05f * u
+            stroke.color = withAlpha(0xFFBFE6FF.toInt(), (230 * arcs).toInt())
+            for (i in 0 until 5) {
+                val flick = (clock * 12f).toInt()
+                val x0 = fig.left + fig.width() * hash01(i, flick)
+                val y0 = fig.top + fig.height() * hash01(i + 9, flick)
+                val x1 = fig.left + fig.width() * hash01(i + 17, flick)
+                val y1 = fig.top + fig.height() * hash01(i + 23, flick)
+                c.drawPath(boltPath(x0, y0, x1, y1, 5, fig.width() * 0.06f, i + 3), stroke)
+            }
         }
     }
 
-    /** Embers drifting up from the burning opponent, thinning out as the fire dies down. */
-    private fun drawEmbers(c: Canvas, area: RectF, bt: Float) {
-        val fade = 1f - smooth01((bt - 0.7f) / 0.3f)
-        if (fade <= 0f) return
-        for (i in 0 until 18) {
-            val ph = (clock * (0.5f + 0.4f * hash01(i, 11)) + hash01(i, 12)) % 1f
-            val x = area.left + area.width() * (0.15f + 0.7f * hash01(i, 13)) + sin((ph * 6f + i).toDouble()).toFloat() * area.width() * 0.04f
-            val y = area.bottom - area.height() * (0.15f + 0.95f * ph)
-            val a = (1f - ph) * fade
-            fill.color = withAlpha(if (i % 3 == 0) 0xFFFFD27A.toInt() else 0xFFFF8A3D.toInt(), (230 * a).toInt())
-            c.drawCircle(x, y, (0.035f + 0.03f * hash01(i, 14)) * u, fill)
+    /** The scared look drawn in code: the defeated pose trembling and cowering a little. [st] runs 0 to 1. */
+    private fun drawCodeScared(c: Canvas, image: Int, dst: RectF, st: Float) {
+        val fear = smooth01(st / 0.15f)
+        val shake = sin(clock * 70f) * 0.03f * u * fear
+        c.save()
+        c.translate(shake, 0f)
+        c.scale(1f, 1f - 0.04f * fear, dst.centerX(), dst.bottom)
+        c.drawBitmap(art.image(image), null, dst, avatarPaint)
+        c.restore()
+    }
+
+    /**
+     * Turning to dust, drawn in code: the figure greys like stone, then shatters from the head down into
+     * grey shards that fly out and fall. [bt] runs 0 to 1.
+     */
+    private fun drawCodeDust(c: Canvas, image: Int, dst: RectF, bt: Float) {
+        val fig = figureIn(image, dst)
+        val base = avatarPaint.alpha / 255f
+        val stone = smooth01(bt / 0.35f)
+        val crumble = smooth01((bt - 0.35f) / 0.5f)
+        val cut = fig.top + fig.height() * 1.05f * crumble
+        if (cut < fig.bottom) {
+            c.save()
+            c.clipRect(dst.left - dst.width(), cut, dst.right + dst.width(), dst.bottom + dst.height())
+            avatarPaint.colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1f - stone) })
+            c.drawBitmap(art.image(image), null, dst, avatarPaint)
+            avatarPaint.colorFilter = null
+            c.restore()
+        }
+        for (i in 0 until 30) {
+            val start = 0.35f + 0.5f * hash01(i, 120)
+            val life = (bt - start) / 0.4f
+            if (life !in 0f..1f) continue
+            val x0 = fig.left + fig.width() * hash01(i, 121)
+            val y0 = fig.top + fig.height() * (start - 0.35f) / 0.5f
+            val vx = (hash01(i, 122) - 0.5f) * fig.width() * 0.8f
+            val x = x0 + vx * life
+            val y = y0 - fig.height() * 0.15f * life + fig.height() * 0.6f * life * life
+            val r = (0.05f + 0.06f * hash01(i, 123)) * u
+            fill.color = withAlpha(if (i % 3 == 0) 0xFF9A9A9A.toInt() else 0xFF6E6E70.toInt(), (240 * (1f - life * life) * base).toInt())
+            c.save()
+            c.rotate(life * 360f * (hash01(i, 124) - 0.5f), x, y)
+            c.drawRect(x - r, y - r * 0.7f, x + r, y + r * 0.7f, fill)
+            c.restore()
+        }
+    }
+
+    /**
+     * Bursting apart, drawn in code: the figure swells and reddens, then bursts into a splatter of red
+     * drops flying out and falling, with a red mist that fades. [bt] runs 0 to 1.
+     */
+    private fun drawCodeExplode(c: Canvas, image: Int, dst: RectF, bt: Float) {
+        val fig = figureIn(image, dst)
+        val base = avatarPaint.alpha / 255f
+        val red = 0xFFD8434A.toInt()
+        val pop = 0.32f
+        if (bt < pop) {
+            val k = bt / pop
+            val m = (255 * (1f - 0.35f * k)).toInt()
+            avatarPaint.colorFilter = android.graphics.LightingColorFilter(android.graphics.Color.rgb(255, m, m), android.graphics.Color.rgb((80 * k).toInt(), 0, 0))
+            c.save()
+            c.translate(sin(clock * 80f) * 0.05f * u * k, 0f)
+            c.scale(1f + 0.08f * k, 1f + 0.08f * k, fig.centerX(), fig.bottom)
+            c.drawBitmap(art.image(image), null, dst, avatarPaint)
+            c.restore()
+            avatarPaint.colorFilter = null
+            return
+        }
+        val life = (bt - pop) / (1f - pop)
+        // The mist: soft red puffs that spread and fade.
+        for (i in 0 until 8) {
+            val a = i * (2f * PI.toFloat() / 8f) + hash01(i, 130)
+            val d = fig.width() * 0.45f * smooth01(life / 0.4f)
+            val x = fig.centerX() + cos(a) * d
+            val y = fig.centerY() + sin(a) * d * 0.7f + fig.height() * 0.2f * life
+            fill.color = withAlpha(0xFFE07A80.toInt(), (150 * (1f - life) * base).toInt())
+            c.drawCircle(x, y, fig.width() * (0.18f + 0.12f * life), fill)
+        }
+        // The drops: thrown out, then falling.
+        for (i in 0 until 34) {
+            val a = (hash01(i, 131) * 2f - 1f) * PI.toFloat()
+            val v = fig.width() * (0.5f + 0.9f * hash01(i, 132))
+            val x = fig.centerX() + cos(a) * v * life
+            val y = fig.centerY() + sin(a) * v * life * 0.8f + fig.height() * 1.2f * life * life
+            if (y > fig.bottom + 0.1f * u) continue
+            fill.color = withAlpha(if (i % 4 == 0) 0xFF8E1E28.toInt() else red, (255 * (1f - life * 0.6f) * base).toInt())
+            c.drawCircle(x, y, (0.05f + 0.07f * hash01(i, 133)) * u * (1f - 0.4f * life), fill)
+        }
+    }
+
+    /**
+     * Sinking into the ground, drawn in code: a dark pool opens under the figure, the figure sinks into
+     * it (cut off at the ground line) with a splash of dark drops, and the pool closes. [bt] runs 0 to 1.
+     */
+    private fun drawCodeBurrow(c: Canvas, image: Int, dst: RectF, bt: Float) {
+        val fig = figureIn(image, dst)
+        val base = avatarPaint.alpha / 255f
+        val dark = 0xFF1E2A2E.toInt()
+        val open = smooth01(bt / 0.25f) * (1f - smooth01((bt - 0.8f) / 0.2f))
+        val pw = fig.width() * 1.3f * open
+        if (pw > 0f) {
+            fill.color = withAlpha(dark, (230 * base).toInt())
+            c.drawOval(RectF(fig.centerX() - pw / 2f, fig.bottom - 0.14f * u, fig.centerX() + pw / 2f, fig.bottom + 0.14f * u), fill)
+            stroke.strokeWidth = 0.04f * u
+            stroke.color = withAlpha(0xFF4C6066.toInt(), (200 * base).toInt())
+            c.drawOval(RectF(fig.centerX() - pw / 2f, fig.bottom - 0.14f * u, fig.centerX() + pw / 2f, fig.bottom + 0.14f * u), stroke)
+        }
+        val sink = smooth01((bt - 0.2f) / 0.55f)
+        if (sink < 1f) {
+            c.save()
+            c.clipRect(dst.left - dst.width(), dst.top - dst.height(), dst.right + dst.width(), fig.bottom)
+            c.translate(sin(clock * 40f) * 0.03f * u * (1f - sink), fig.height() * 1.05f * sink * sink)
+            c.drawBitmap(art.image(image), null, dst, avatarPaint)
+            c.restore()
+        }
+        val splash = (bt - 0.62f) / 0.3f
+        if (splash in 0f..1f) {
+            for (i in 0 until 14) {
+                val a = PI.toFloat() * (0.15f + 0.7f * hash01(i, 140))
+                val v = fig.width() * (0.3f + 0.4f * hash01(i, 141))
+                val x = fig.centerX() - cos(a) * v * splash
+                val y = fig.bottom - sin(a) * v * splash * 1.6f + fig.height() * 0.9f * splash * splash
+                fill.color = withAlpha(0xFF3A4C52.toInt(), (230 * (1f - splash) * base).toInt())
+                c.drawCircle(x, y, (0.05f + 0.04f * hash01(i, 142)) * u, fill)
+            }
+        }
+    }
+
+    /**
+     * Spared, drawn in code: a warm golden light, the figure glowing and bobbing up with joy, little
+     * sparkles of happiness rising around it; it stays. [bt] runs 0 to 1.
+     */
+    private fun drawCodeHappy(c: Canvas, image: Int, dst: RectF, bt: Float) {
+        val fig = figureIn(image, dst)
+        val base = avatarPaint.alpha / 255f
+        val gold = 0xFFFFD36A.toInt()
+        val calm = smooth01(bt / 0.4f)
+        val r = fig.height() * 0.75f
+        fill.shader = RadialGradient(fig.centerX(), fig.centerY(), r, withAlpha(gold, (110 * calm * base).toInt()), withAlpha(gold, 0), Shader.TileMode.CLAMP)
+        c.drawCircle(fig.centerX(), fig.centerY(), r, fill)
+        fill.shader = null
+        val warm = calm * (0.8f + 0.2f * sin(clock * 2.5f))
+        val hop = kotlin.math.abs(sin(clock * 6f)) * 0.08f * u * calm * (1f - smooth01((bt - 0.7f) / 0.3f))
+        avatarPaint.colorFilter = android.graphics.LightingColorFilter(WHITE, android.graphics.Color.rgb((60 * warm).toInt(), (45 * warm).toInt(), (10 * warm).toInt()))
+        c.save()
+        c.translate(0f, -hop)
+        c.drawBitmap(art.image(image), null, dst, avatarPaint)
+        c.restore()
+        avatarPaint.colorFilter = null
+        for (i in 0 until 14) {
+            val ph = (clock * (0.35f + 0.2f * hash01(i, 150)) + hash01(i, 151)) % 1f
+            val x = fig.left + fig.width() * (0.05f + 0.9f * hash01(i, 152)) + sin(ph * 7f + i) * 0.12f * u
+            val y = fig.bottom - fig.height() * 1.1f * ph
+            fill.color = withAlpha(if (i % 2 == 0) gold else 0xFFFF8AD8.toInt(), (220 * (1f - ph) * calm * base).toInt())
+            c.drawCircle(x, y, (0.04f + 0.03f * hash01(i, 153)) * u, fill)
+        }
+    }
+
+    /** The figure's own extent inside [dst] when image [image] is drawn there (its opaque part). */
+    private fun figureIn(image: Int, dst: RectF): RectF {
+        val bmp = art.image(image)
+        val ob = art.opaqueBounds(image)
+        return RectF(
+            dst.left + dst.width() * ob.left / bmp.width, dst.top + dst.height() * ob.top / bmp.height,
+            dst.left + dst.width() * ob.right / bmp.width, dst.top + dst.height() * ob.bottom / bmp.height,
+        )
+    }
+
+    /** The polymorph's shot: a glowing orb of colour [color] with a trail of sparkles, heading ([dx], [dy]). */
+    private fun drawSpellOrb(c: Canvas, x: Float, y: Float, dx: Float, dy: Float, color: Int) {
+        val len = hypot(dx, dy).coerceAtLeast(1f)
+        val ux = dx / len
+        val uy = dy / len
+        val r = 0.42f * u
+        for (i in 1..6) {
+            val back = i * 0.22f * u
+            val jitter = (hash01(i, (clock * 20f).toInt()) - 0.5f) * 0.2f * u
+            fill.color = withAlpha(mix(color, WHITE, 0.4f), 200 - i * 28)
+            c.drawCircle(x - ux * back - uy * jitter, y - uy * back + ux * jitter, r * (0.35f - i * 0.04f), fill)
+        }
+        fill.shader = RadialGradient(x, y, r * 1.6f, intArrayOf(withAlpha(WHITE, 240), withAlpha(color, 220), withAlpha(color, 0)), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(x, y, r * 1.6f, fill)
+        fill.shader = null
+    }
+
+    /** A jagged line from ([x0], [y0]) to ([x1], [y1]) in [steps] kinks, re-drawn about every 50 ms. */
+    private fun boltPath(x0: Float, y0: Float, x1: Float, y1: Float, steps: Int, spread: Float, seed: Int): Path {
+        val path = Path()
+        path.moveTo(x0, y0)
+        val flick = (clock * 20f).toInt()
+        for (i in 1 until steps) {
+            val k = i / steps.toFloat()
+            val off = (hash01(seed * 31 + i, flick) - 0.5f) * 2f * spread
+            path.lineTo(x0 + (x1 - x0) * k + off, y0 + (y1 - y0) * k + off * 0.3f)
+        }
+        path.lineTo(x1, y1)
+        return path
+    }
+
+    /**
+     * The polymorph drawn in code: pink sparkles swirl around the figure, a puff of pink smoke swallows
+     * it, and out of the smoke pops a sheep standing where it knelt (it stays). [bt] runs 0 to 1.
+     */
+    private fun drawCodeSheep(c: Canvas, image: Int, dst: RectF, bt: Float) {
+        val bmp = art.image(image)
+        val fig = figureIn(image, dst)
+        val base = avatarPaint.alpha / 255f
+        val pink = 0xFFFF8AD8.toInt()
+        val swap = 0.42f
+        if (bt < swap) {
+            val glow = smooth01(bt / 0.3f)
+            avatarPaint.colorFilter = android.graphics.LightingColorFilter(android.graphics.Color.rgb(255, (255 * (1f - 0.3f * glow)).toInt(), 255), android.graphics.Color.rgb((90 * glow).toInt(), (20 * glow).toInt(), (80 * glow).toInt()))
+            c.drawBitmap(bmp, null, dst, avatarPaint)
+            avatarPaint.colorFilter = null
+        } else {
+            // The sheep: pops out of the smoke on the figure's spot, then breathes gently.
+            val sheep = art.image(R.drawable.sheep)
+            val k = (bt - swap) / 0.22f
+            val pop = if (k < 1f) 0.3f + 0.7f * backOut(k) else 1f
+            val sh = fig.height() * 0.62f * pop * (1f + 0.02f * sin(clock * 3f))
+            val sw = sh * sheep.width / sheep.height
+            c.drawBitmap(sheep, null, RectF(fig.centerX() - sw / 2f, fig.bottom - sh, fig.centerX() + sw / 2f, fig.bottom), avatarPaint)
+        }
+        // Sparkles circling the figure as the spell takes hold.
+        val spin = (1f - smooth01((bt - 0.35f) / 0.15f)) * smooth01(bt / 0.06f)
+        if (spin > 0f) {
+            for (i in 0 until 14) {
+                val a = clock * 3f + i * (2f * PI.toFloat() / 14f)
+                val h = (hash01(i, 90) - 0.5f) * fig.height() * 0.8f
+                val x = fig.centerX() + cos(a) * fig.width() * 0.6f
+                val y = fig.centerY() + h + sin(a) * fig.width() * 0.12f
+                fill.color = withAlpha(if (i % 2 == 0) pink else 0xFFFFE6F7.toInt(), (230 * spin * base).toInt())
+                c.drawCircle(x, y, (0.05f + 0.04f * hash01(i, 91)) * u, fill)
+            }
+        }
+        // The puff of pink smoke over the swap.
+        val puff = (bt - 0.28f) / 0.4f
+        if (puff in 0f..1f) {
+            val grow = smooth01(puff / 0.35f)
+            val fade = 1f - smooth01((puff - 0.4f) / 0.6f)
+            for (i in 0 until 9) {
+                val a = i * (2f * PI.toFloat() / 9f) + hash01(i, 92)
+                val d = fig.width() * 0.32f * grow
+                val x = fig.centerX() + cos(a) * d
+                val y = fig.bottom - fig.height() * 0.4f + sin(a) * d * 0.8f - puff * fig.height() * 0.15f
+                val r = fig.width() * (0.22f + 0.1f * hash01(i, 93)) * (0.4f + 0.6f * grow)
+                fill.color = withAlpha(if (i % 3 == 0) 0xFFC77DFF.toInt() else pink, (220 * fade * base).toInt())
+                c.drawCircle(x, y, r, fill)
+            }
         }
     }
 
@@ -4033,6 +4388,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_OWNED_PACKS = "ownedPacks"
         const val KEY_OWNED_FATALITIES = "ownedFatalities"
         const val KEY_FATALITY = "fatality"
+        const val KEY_SKIPS_USED = "skipsUsed"
+
+        /** How many times a player can skip a fatality for free (no ad) before "Skip (watch ad)". */
+        const val FREE_SKIPS = 10
         const val KEY_PACK = "elementPack"
 
         /** Essence: the crystal's glow, its lit and its shaded side. */
@@ -4183,16 +4542,26 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val AVATAR_SETTLE_TIME = 0.4f
 
         /**
-         * The fatality's timeline, in seconds from "Finish him!": the zoom in, your cast clip, the fireball's
-         * flight, the burn, the remains fading; after FATALITY_DONE a tap goes on.
+         * The fatality's timeline, in seconds from "Finish him!": the zoom in; the opponent's scared clip
+         * (FATALITY_SCARED), during which your cast clip (FATALITY_CAST) ends with the throw and the shot
+         * flies (FATALITY_FLY) to land at FATALITY_IMPACT; the effect (about FATALITY_EFFECT) and the ending
+         * clip (FATALITY_ENDING); the remains fading. After FATALITY_DONE a tap goes on.
          */
         const val FATALITY_ZOOM = 0.8f
+        const val FATALITY_SCARED = 3.0f
         const val FATALITY_CAST = 1.6f
         const val FATALITY_FLY = 0.35f
-        const val FATALITY_IMPACT = FATALITY_ZOOM + FATALITY_CAST + FATALITY_FLY
-        const val FATALITY_BURN = 3.4f
+        const val FATALITY_IMPACT = FATALITY_ZOOM + FATALITY_SCARED
+        const val FATALITY_EFFECT = 2.8f
+        const val FATALITY_ENDING = 3.9f
         const val FATALITY_FADE = 0.8f
-        const val FATALITY_DONE = FATALITY_IMPACT + FATALITY_BURN + FATALITY_FADE
+        const val FATALITY_DONE = FATALITY_IMPACT + FATALITY_ENDING + FATALITY_FADE
+
+        /** The key of an opponent's scared clip in [EnemyAvatar.fatalityClips]. */
+        const val SCARED_CLIP = "scared"
+
+        /** Height of the victory card's big "Finish him!" button, in layout units. */
+        const val FINISH_BUTTON_H = 1.35f
 
         /** The fatality's fireball, this many times a shot's size in the duel. */
         const val FATALITY_SHOT_SCALE = 2.2f

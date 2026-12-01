@@ -116,8 +116,8 @@ object Avatars {
     const val IDLE_FRAMES = CAST_COLS * IDLE_ROWS
     const val IDLE_LOOP_TIME = 5f
 
-    /** Fatality clips (an opponent burning away, [EnemyAvatar.burnRes]): 40 frames, 8 across and 5 down. */
-    const val BURN_ROWS = 5
+    /** Fatality clips ([EnemyAvatar.fatalityClips]): 40 frames, 8 across and 5 down. */
+    const val FATALITY_ROWS = 5
 }
 
 /**
@@ -141,10 +141,12 @@ class EnemyAvatar(
     /** A woman ("Finish her!" after you beat her), else a man ("Finish him!"). */
     val female: Boolean = false,
     /**
-     * The fire fatality made for it: its defeat video extended in Midjourney until it burns away
-     * ([Avatars.BURN_ROWS] rows, cut with its own crop, art/enemies/FATALITIES.md). Null: drawn in code.
+     * Its part in the fatalities: "scared" (its defeat video extended in Midjourney with a terrified look)
+     * and the endings that continue it, by [Ending.clip] ("dust", "explode", "burrow", "happy"), each
+     * [Avatars.FATALITY_ROWS] rows cut with its own crop (art/enemies/FATALITIES.md). One missing here
+     * is drawn in code.
      */
-    val burnRes: Int? = null,
+    val fatalityClips: Map<String, Int> = emptyMap(),
 )
 
 object EnemyAvatars {
@@ -155,7 +157,10 @@ object EnemyAvatars {
         EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f, idleAnimRes = R.drawable.bot_02_idle),
         // Made on a black background (cut-avatar.ps1 -BlackBg).
         EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt(), idleAnimRes = R.drawable.bot_03_idle),
-        EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt(), idleAnimRes = R.drawable.bot_04_idle, burnRes = R.drawable.bot_04_burn),
+        EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt(), idleAnimRes = R.drawable.bot_04_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_04_fatal_scared, "dust" to R.drawable.bot_04_fatal_dust, "explode" to R.drawable.bot_04_fatal_explode,
+            "burrow" to R.drawable.bot_04_fatal_burrow, "happy" to R.drawable.bot_04_fatal_happy,
+        )),
         EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = R.drawable.bot_05_idle),
         // Cut with -Haze: her cast fills the frame with frost dust.
         EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = R.drawable.bot_06_idle, female = true),

@@ -73,7 +73,7 @@
     <string name="avatar_free">Gratis</string>
     <string name="avatar_owned">Tuyo</string>
     <string name="avatar_chosen">Elegido</string>
-    <string name="shop_packs">Packs de elementos</string>
+    <string name="shop_packs">Elementos</string>
     <string name="pack_classic">Clásico</string>
     <string name="pack_spiked">Púas oscuras</string>
     <string name="pack_grove">Arboleda viva</string>
@@ -99,16 +99,21 @@
     <string name="revive">Revivir</string>
     <string name="reviving">Reviviendo…</string>
     <string name="revived">¡De vuelta en pie!</string>
-    <string name="shop_essence">Packs de esencia</string>
+    <string name="shop_essence">Esencia</string>
     <string name="shop_avatars">Avatares</string>
     <string name="shop_fatalities">Fatalities</string>
     <string name="fatality_fire">Inmolación</string>
-    <string name="choose_fatality">Elige una fatality</string>
-    <string name="choose_fatality_btn">Elegir fatality</string>
+    <string name="fatality_thunder">Golpe de trueno</string>
+    <string name="fatality_rocks">Lluvia de rocas</string>
+    <string name="fatality_water">Ahogamiento</string>
+    <string name="fatality_sheep">Polimorfia</string>
+    <string name="fatality_friendship">Amistad</string>
+    <string name="choose_fatality_btn">Elegir</string>
     <string name="unlock_fatality_fmt">¿Desbloquear %1$s?</string>
     <string name="finish_him">¡Acaba con él!</string>
     <string name="finish_her">¡Acaba con ella!</string>
-    <string name="finish_it">¡Acaba con él!</string>
+    <string name="skip">Saltar (ver anuncio)</string>
+    <string name="skip_free">Saltar</string>
     <string name="shop_free_test">Gratis · prueba</string>
     <string name="shop_soon_msg">Las compras llegarán pronto.</string>
 

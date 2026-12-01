@@ -22,6 +22,10 @@ class MainActivity : Activity() {
         }
         game = GameView(this)
         setContentView(game)
+        // The interstitial after "Skip (watch ad)" on the victory card.
+        val ads = Ads(this)
+        ads.start()
+        game.showInterstitial = { done -> ads.showInterstitial(done) }
         hideSystemBars()
         // Back: close a dialog, or leave the duel for the menu; on the menu, exit.
         if (Build.VERSION.SDK_INT >= 33) {

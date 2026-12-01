@@ -73,7 +73,7 @@
     <string name="avatar_free">Бесплатно</string>
     <string name="avatar_owned">Открыт</string>
     <string name="avatar_chosen">Выбран</string>
-    <string name="shop_packs">Наборы стихий</string>
+    <string name="shop_packs">Стихии</string>
     <string name="pack_classic">Классика</string>
     <string name="pack_spiked">Тёмные шипы</string>
     <string name="pack_grove">Живая роща</string>
@@ -99,16 +99,21 @@
     <string name="revive">Воскреснуть</string>
     <string name="reviving">Воскрешение…</string>
     <string name="revived">Снова в бою!</string>
-    <string name="shop_essence">Наборы эссенции</string>
+    <string name="shop_essence">Эссенция</string>
     <string name="shop_avatars">Аватары</string>
     <string name="shop_fatalities">Фаталити</string>
     <string name="fatality_fire">Сожжение</string>
-    <string name="choose_fatality">Выберите фаталити</string>
-    <string name="choose_fatality_btn">Выбрать фаталити</string>
+    <string name="fatality_thunder">Удар грома</string>
+    <string name="fatality_rocks">Камнепад</string>
+    <string name="fatality_water">Утопление</string>
+    <string name="fatality_sheep">Полиморф</string>
+    <string name="fatality_friendship">Дружба</string>
+    <string name="choose_fatality_btn">Выбрать</string>
     <string name="unlock_fatality_fmt">Открыть фаталити «%1$s»?</string>
     <string name="finish_him">Добей его!</string>
     <string name="finish_her">Добей её!</string>
-    <string name="finish_it">Добей его!</string>
+    <string name="skip">Пропустить (смотреть рекламу)</string>
+    <string name="skip_free">Пропустить</string>
     <string name="shop_free_test">Бесплатно · тест</string>
     <string name="shop_soon_msg">Покупки скоро появятся.</string>
 

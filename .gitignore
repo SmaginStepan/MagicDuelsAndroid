@@ -25,4 +25,6 @@
 art/avatars/anim/
 # Bot cast and defeat frames, the same way (see art/enemies/PLAN.md)
 art/enemies/anim/
+# Fatality effect frames, the same way (see art/enemies/FATALITIES.md)
+art/fatalities/anim/
 /art/dummy/idle/

@@ -27,9 +27,13 @@ interface Lesson {
 /**
  * The walls lesson, on level 2 (the first duel where walls can be cast): what the wall buttons do,
  * then, once the player has cast walls, how walls break; then Refresh all, which unlocks with them.
- * With [walls] false it teaches only Refresh all (for a player who learned walls before it existed).
+ * With [walls] false it teaches only Refresh all (for a player who learned walls before it existed, or
+ * whose walls duel ended before a refresh: its second and last chance).
  */
 class WallTutorial(walls: Boolean = true) : Lesson {
+    /** True for the lesson that teaches only Refresh all. */
+    val refreshOnly = !walls
+
     enum class Step { TAP_WALL, WATCH_WALL, HOW_THEY_BREAK, TAP_REFRESH, WATCH_REFRESH, DONE }
 
     var step = if (walls) Step.TAP_WALL else Step.TAP_REFRESH
@@ -39,6 +43,12 @@ class WallTutorial(walls: Boolean = true) : Lesson {
     /** True once the player has done a whole Refresh all during the lesson. */
     var refreshTaught = false
         private set
+
+    /**
+     * True once Refresh all needn't be taught again: a refresh was done in the lesson, or the lesson that
+     * teaches only Refresh all has ended anyway (it is shown in one duel, not every duel until you refresh).
+     */
+    val refreshSeen: Boolean get() = refreshTaught || (refreshOnly && done)
 
     override val hint: String?
         get() = when (step) {

@@ -79,7 +79,7 @@
     <string name="avatar_free">Free</string>
     <string name="avatar_owned">Owned</string>
     <string name="avatar_chosen">Chosen</string>
-    <string name="shop_packs">Element packs</string>
+    <string name="shop_packs">Elements</string>
     <string name="pack_classic">Classic</string>
     <string name="pack_spiked">Dark Spikes</string>
     <string name="pack_grove">Living Grove</string>
@@ -105,16 +105,21 @@
     <string name="revive">Revive</string>
     <string name="reviving">Reviving…</string>
     <string name="revived">Back on your feet!</string>
-    <string name="shop_essence">Essence packs</string>
+    <string name="shop_essence">Essence</string>
     <string name="shop_avatars">Avatars</string>
     <string name="shop_fatalities">Fatalities</string>
     <string name="fatality_fire">Immolation</string>
-    <string name="choose_fatality">Choose a fatality</string>
-    <string name="choose_fatality_btn">Choose fatality</string>
+    <string name="fatality_thunder">Thunderstrike</string>
+    <string name="fatality_rocks">Falling Rocks</string>
+    <string name="fatality_water">Drowning</string>
+    <string name="fatality_sheep">Polymorph</string>
+    <string name="fatality_friendship">Friendship</string>
+    <string name="choose_fatality_btn">Choose</string>
     <string name="unlock_fatality_fmt">Unlock %1$s?</string>
     <string name="finish_him">Finish him!</string>
     <string name="finish_her">Finish her!</string>
-    <string name="finish_it">Finish it!</string>
+    <string name="skip">Skip (watch ad)</string>
+    <string name="skip_free">Skip</string>
     <string name="shop_free_test">Free · test</string>
     <string name="shop_soon_msg">Purchases are coming soon.</string>
 

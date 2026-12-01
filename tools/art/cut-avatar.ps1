@@ -33,9 +33,9 @@
 #   idle/ (a looping idle video's frames) -> <name>_idle.webp, a sheet like the casts. Like the revive it takes
 #       no part in the crop, so adding it changes nothing else. -IdleOnly writes only that sheet (the others
 #       stay as they are), with the same flags the figure was cut with
-#   burn/ (a fatality: the defeated pose burning away, art/enemies/FATALITIES.md) -> <name>_burn.webp, a sheet like
+#   fatal_<id>/ (a fatality: the defeated pose finished off, art/enemies/FATALITIES.md) -> <name>_fatal_<id>.webp, a sheet like
 #       the casts that takes no part in the crop either
-#   -Only idle (the same as -IdleOnly) or -Only burn writes only that clip's sheet, with the flags the figure was cut with
+#   -Only idle (the same as -IdleOnly) or -Only fatal_<id> writes only that clip's sheet, with the flags the figure was cut with
 #
 # Each clip folder holds frame_00..NN.png. The white background is removed by flood-filling from the
 # image border through pixels close to the background colour, with a soft edge and the colour
@@ -794,7 +794,7 @@ public static class AvatarCut {
     // reviveIndex: the clip that rises from the defeated pose to the idle one (or -1). It takes no part
     // in the crop (its ends are the defeated and idle poses, already framed), and with ColorToAlpha its
     // figure mask covers both ends, the kneeling and the standing figure.
-    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int idleIndex, int burnIndex, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, int halo, bool frameBg, int bareMin, bool round, bool hazeCool) {
+    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int idleIndex, int[] noCrop, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, int halo, bool frameBg, int bareMin, bool round, bool hazeCool) {
         Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; BareMin = bareMin; Haze = haze; HaloR = halo; FrameBg = frameBg; Round = round; HazeCool = hazeCool;
         PocketSeed = pocketSeed; PocketMin = pocketMin; Shadow = shadow; NoWhite = noWhite; FillCores = fillCores; ColorToAlpha = colorToAlpha; HotCores = hotCores;
         var casts = new List<List<byte[]>>();
@@ -837,12 +837,12 @@ public static class AvatarCut {
             // Frame the figure, not its magic: bounds of each clip's first frame (the pose) and the
             // defeat's last frame, widened by figureMargin of the frame height; effects that reach
             // further (a bolt flying out, a blast filling the frame) are cut at the edges.
-            for (int s = 0; s < casts.Count; s++) if (s != reviveIndex && s != idleIndex && s != burnIndex) Bounds(casts[s][0], W, H, ref x0, ref y0, ref x1, ref y1);
+            for (int s = 0; s < casts.Count; s++) if (s != reviveIndex && s != idleIndex && Array.IndexOf(noCrop, s) < 0) Bounds(casts[s][0], W, H, ref x0, ref y0, ref x1, ref y1);
             if (defeatIndex >= 0) { var d = casts[defeatIndex]; Bounds(d[d.Count - 1], W, H, ref x0, ref y0, ref x1, ref y1); }
             int fm = (int)(H * figureMargin);
             crop = Rectangle.FromLTRB(Math.Max(0, x0 - fm), Math.Max(0, y0 - fm), Math.Min(W, x1 + fm + 1), Math.Min(H, y1 + 2));
         } else {
-            for (int s = 0; s < casts.Count; s++) if (s != reviveIndex && s != idleIndex && s != burnIndex) foreach (byte[] f in casts[s]) Bounds(f, W, H, ref x0, ref y0, ref x1, ref y1);
+            for (int s = 0; s < casts.Count; s++) if (s != reviveIndex && s != idleIndex && Array.IndexOf(noCrop, s) < 0) foreach (byte[] f in casts[s]) Bounds(f, W, H, ref x0, ref y0, ref x1, ref y1);
             int m = (int)(H * 0.02);
             crop = Rectangle.FromLTRB(Math.Max(0, x0 - m), Math.Max(0, y0 - m), Math.Min(W, x1 + m + 1), Math.Min(H, y1 + 2));
         }
@@ -875,11 +875,11 @@ $root = Join-Path $PSScriptRoot '..\..'
 $anim = (Resolve-Path (Join-Path $root "$Art\anim\$Avatar")).Path
 $res = (Resolve-Path (Join-Path $root 'app\src\main\res\drawable-nodpi')).Path
 $base = "$Prefix$Avatar"
-$dirs = @(Get-ChildItem $anim -Directory | Where-Object { $_.Name -like 'cast*' -or $_.Name -eq 'defeat' -or $_.Name -eq 'revive' -or $_.Name -eq 'idle' -or $_.Name -eq 'burn' } | Sort-Object Name | ForEach-Object { $_.FullName })
+$dirs = @(Get-ChildItem $anim -Directory | Where-Object { $_.Name -like 'cast*' -or $_.Name -eq 'defeat' -or $_.Name -eq 'revive' -or $_.Name -eq 'idle' -or ($_.Name -like 'fatal_*' -and $_.Name -notlike '*_raw') } | Sort-Object Name | ForEach-Object { $_.FullName })
 $defeatIndex = [array]::IndexOf(@($dirs | ForEach-Object { Split-Path $_ -Leaf }), 'defeat')
 $reviveIndex = [array]::IndexOf(@($dirs | ForEach-Object { Split-Path $_ -Leaf }), 'revive')
 $idleIndex = [array]::IndexOf(@($dirs | ForEach-Object { Split-Path $_ -Leaf }), 'idle')
-$burnIndex = [array]::IndexOf(@($dirs | ForEach-Object { Split-Path $_ -Leaf }), 'burn')
+$noCrop = [int[]]@(for ($i = 0; $i -lt $dirs.Count; $i++) { if ((Split-Path $dirs[$i] -Leaf) -like 'fatal_*') { $i } })
 if ($IdleOnly) { $Only = 'idle' }
 $sheets = @($dirs | ForEach-Object {
     $leaf = Split-Path $_ -Leaf
@@ -890,5 +890,5 @@ $defeated = if ($defeatIndex -ge 0 -and -not $Only) { Join-Path $res "${base}_de
 # -BlackBg: figures on a plain black background (enemies from bot_03): tighter edges.
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
-[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $burnIndex, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $Halo, $FrameBg.IsPresent, $BareMin, $Round.IsPresent, $HazeCool.IsPresent)
+[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $noCrop, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $Halo, $FrameBg.IsPresent, $BareMin, $Round.IsPresent, $HazeCool.IsPresent)
 & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })
