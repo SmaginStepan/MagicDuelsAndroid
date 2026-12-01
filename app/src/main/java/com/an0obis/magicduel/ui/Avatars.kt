@@ -86,8 +86,18 @@ object Avatars {
         reviveRes = R.drawable.avatar_dwarf_revive, idleAnimRes = R.drawable.avatar_dwarf_idle, price = Economy.PRICE_PREMIUM,
     )
 
+    val WITCH = Avatar(
+        "witch", R.string.avatar_witch, R.drawable.avatar_witch,
+        intArrayOf(R.drawable.avatar_witch_cast1, R.drawable.avatar_witch_cast2, R.drawable.avatar_witch_cast3),
+        R.drawable.avatar_witch_defeat, R.drawable.avatar_witch_defeated,
+        // The premium witch doctor: a Midjourney image, every clip made with Google Flow on black with
+        // ghostly teal magic (art/avatars/PROMPTS.md, 2026-12-01). Drawn as tall as the Lich and the Dwarf.
+        tipX = 0.724f, tipY = 0.268f, glow = 0xFF3FE8D8.toInt(), scale = 1.05f,
+        reviveRes = R.drawable.avatar_witch_revive, idleAnimRes = R.drawable.avatar_witch_idle, price = Economy.PRICE_PREMIUM,
+    )
+
     /** Every avatar, the free one first (it is the default): the Archmage; then the paid ones. */
-    val all = listOf(MAGE, SORCERESS, CONJURER, SKELETON, DWARF)
+    val all = listOf(MAGE, SORCERESS, CONJURER, SKELETON, DWARF, WITCH)
 
     /** The avatars on sale (shown in the shop). */
     val paid: List<Avatar> get() = all.filter { it.paid }

@@ -349,3 +349,38 @@ so `-Haze` took the whole figure for glow and made it see-through. His boots and
 background, so a narrower close (14, 26) bit holes into his legs. The price: the dim amber aura round the revive
 stays a solid dark glow instead of fading out. Drawn with `scale = 1.20` (the figure fills 69% of its frame, like
 the Lich), crystal at 0.186, 0.232.
+
+## Witch Doctor, premium avatar, 35 essence (2026-12-01)
+
+**Image** (Midjourney, Fast, the Lich's style tail with `mysterious and fierce, full body from the head to the feet`
+and `nudity` added to `--no`): five directions: A a skull-masked witch doctor with a turquoise spirit flame
+(`4cdd6159-…`), B skull face paint and crimson smoke (`f3d85fed-…`), C a wooden spirit mask and a magenta orb
+(`8c5fb3c8-…`), D an old crone with a golden eye staff (`c348f1ee-f2ec-4f12-a688-f909af4513e0`), E a horned skull
+and a lime cauldron lantern (`0d6e27c6-…`). You picked **D2** (index 1):
+
+```
+flat 2D fantasy game art of an old hunched female witch doctor with long grey braids, a dark brown patched robe with shell and bone necklaces, a small voodoo doll at her belt, holding a gnarled staff topped with a glowing golden yellow eye, mysterious and fierce, full body from the head to the feet, three-quarter view facing right, standing, centered, the whole figure fits in the frame with space around it, minimalist flat 2D fantasy game art, bold simple shapes, very little detail, limited dark muted palette with one glowing accent color, flat colors with hard-edged two-tone shading, no outlines, no texture, on a plain pure black background --ar 3:4 --s 150 --no 3d, render, realistic, photo, painterly, sketch, texture, intricate detail, gradient background, backdrop, floor, ground shadow, text, border, frame, multiple characters, cute, chibi, white background, gore, blood, nudity
+```
+
+`originals/witch.png` (928×1232), fitted like the Lich's: `.playwright-mcp/flow/witch_black_720x1280.png`.
+
+**Clips** (Google Flow, Veo 3.1 Lite, 9:16, x2 each, silent, project `fcb5346a-…`, 120 credits; one revive take
+failed and was refunded). Her magic is **ghostly teal**, not the gold of her eye: gold on her brown robe would leave
+the Dwarf's dark patches. Prompts as the Lich's, with `The old witch doctor woman with long grey braids, a dark brown
+patched robe and shell and bone necklaces, holding a gnarled wooden staff topped with a glowing golden eye, faces the
+right edge of the frame. Silent, mouth closed …` and `Deep saturated ghostly teal spirit magic`.
+
+| Clip | Pick | Frames used |
+|---|---|---|
+| idle | B (`ANqvLOZPfw5Q…`) | 32 over the whole loop |
+| cast1 (teal wisps round the eye, bolt from the staff) | A (`ANqvLOZLcenO…`) | 0–5.0 s |
+| cast2 (a spirit skull thrown from the hand) | B (`ANqvLObPvSs_…`) | 0–4.2 s |
+| cast3 (ring of runes round the eye, beam) | A (`ANqvLOYYnlrv…`) | 0–5.3 s |
+| defeat (teal blast, drops the staff, sinks to her knees) | A (`ANqvLOY6RwLe…`) | 2.8–5.2 s (after the blast) |
+| revive (Start = defeat's last frame, End = the still; teal spirit flames) | `ANqvLOZ7dgii…` | 0–7.87 s |
+
+Cut with `cut-avatar.ps1 -Avatar witch -DefeatSheet -BlackBg -Haze -HazeCool -Close 18 -Round -BareMin 60000
+-FigureMargin 0.12 -FadeSides 60`. `-Haze` fades the teal glow cleanly; `-HazeCool` (new) keeps it from taking her
+orange-brown skirt for glow too (without it the skirt was see-through). `-Close 18`: a wider close (26, 40) filled the
+gap between her hood and the staff with black in some idle frames, so it flickered; 18 leaves a small steady notch in
+the hem instead. Drawn with `scale = 1.05` (the figure fills 79% of its frame), eye at 0.724, 0.268.
