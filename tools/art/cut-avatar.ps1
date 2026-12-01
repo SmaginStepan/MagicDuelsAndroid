@@ -13,6 +13,7 @@
 #       letting magic that fills the frame run past the edges (Google Flow clips: the sorceress)
 #   -FadeSides 60 fades every clip out over 60 video pixels at its left and right sides, so magic or a cloak
 #       running off the video ends softly instead of in a straight line (the mage, whose crop spans the whole video)
+#   -FadeTop (with -FadeSides) fades the top edge too: a fatality cloud that bursts past the top of the video
 #   -NoWhite erases pale whitish parts of the magic, which read as flat white patches in the game
 #   -FillCores (with -NoWhite) fills a white core enclosed by the spell with its colour instead of a hole (the mage)
 #   -ColorToAlpha un-blends pale magic outside the figure from white (white clear, pale blue a faint glow): the mage
@@ -36,6 +37,8 @@
 #   fatal_<id>/ (a fatality: the defeated pose finished off, art/enemies/FATALITIES.md) -> <name>_fatal_<id>.webp, a sheet like
 #       the casts that takes no part in the crop either
 #   -Only idle (the same as -IdleOnly) or -Only fatal_<id> writes only that clip's sheet, with the flags the figure was cut with
+#   -Crop 0,20,544,776 uses this crop (x,y,w,h in the video) instead of working it out: a clip cut on its own for a sheet
+#       whose crop came from other flags (bot_02: its fatality clips match its Flow-era sheets)
 #
 # Each clip folder holds frame_00..NN.png. The white background is removed by flood-filling from the
 # image border through pixels close to the background colour, with a soft edge and the colour
@@ -44,7 +47,7 @@
 # the animations and the defeated image line up exactly.
 param([string]$Avatar, [string]$Art = 'art\avatars', [string]$Prefix = 'avatar_', [int]$Height = 300, [int]$Cols = 8,
       [switch]$DefeatSheet, [switch]$NoIdle, [double]$PocketSeed = 18, [int]$PocketMin = 12, [switch]$Shadow,
-      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze, [int]$FadeSides = 0, [int]$Halo = 0, [switch]$FrameBg, [switch]$IdleOnly, [int]$BareMin = 150, [switch]$Round, [switch]$HazeCool, [string]$Only = '')
+      [double]$FigureMargin = 0, [switch]$NoWhite, [switch]$FillCores, [switch]$ColorToAlpha, [switch]$HotCores, [switch]$ReviveGlow, [switch]$BlackBg, [int]$Close = 10, [switch]$Haze, [int]$FadeSides = 0, [switch]$FadeTop, [int]$Halo = 0, [switch]$FrameBg, [switch]$IdleOnly, [int]$BareMin = 150, [switch]$Round, [switch]$HazeCool, [string]$Only = '', [string]$Crop = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -111,6 +114,7 @@ public static class AvatarCut {
     static int HaloR = 0; const double HaloDim = 90;   // -Halo, see FigureInside
     static bool Haze = false; const int SpeckMax = 1000, PartMin = 1500; const double GlowFull = 110;
     static bool HazeCool = false;   // -HazeCool: -Haze takes only cool colours (with real blue in them) for glow
+    public static Rectangle CropOverride = Rectangle.Empty;   // -Crop x,y,w,h
 
     static bool[] Grow(bool[] m, int W, int H, int r, bool grow) {
         // Square dilation (grow) or erosion of mask m by r pixels, as two 1-D passes.
@@ -794,7 +798,7 @@ public static class AvatarCut {
     // reviveIndex: the clip that rises from the defeated pose to the idle one (or -1). It takes no part
     // in the crop (its ends are the defeated and idle poses, already framed), and with ColorToAlpha its
     // figure mask covers both ends, the kneeling and the standing figure.
-    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int idleIndex, int[] noCrop, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, int halo, bool frameBg, int bareMin, bool round, bool hazeCool) {
+    public static string Run(string[] dirs, string outIdle, string[] outSheets, string outDefeated, int defeatIndex, int reviveIndex, int idleIndex, int[] noCrop, int height, int cols, double pocketSeed, int pocketMin, bool shadow, double figureMargin, bool noWhite, bool fillCores, bool colorToAlpha, bool hotCores, bool reviveGlow, double hard, double soft, int close, bool haze, int fadeSides, bool fadeTop, int halo, bool frameBg, int bareMin, bool round, bool hazeCool) {
         Hard = hard; Soft = soft; BlackBg = hard < 32; CloseR = close; BareMin = bareMin; Haze = haze; HaloR = halo; FrameBg = frameBg; Round = round; HazeCool = hazeCool;
         PocketSeed = pocketSeed; PocketMin = pocketMin; Shadow = shadow; NoWhite = noWhite; FillCores = fillCores; ColorToAlpha = colorToAlpha; HotCores = hotCores;
         var casts = new List<List<byte[]>>();
@@ -825,7 +829,7 @@ public static class AvatarCut {
                     // -ColorToAlpha: the clip's first frame (the pose) marks where the figure is.
                     if (ColorToAlpha && frames.Count == 0 && Mask == null) { Mask = FigureMask(cut, W, H); cut = Cut(Read(b), W, H); }
                     if (ReviveClip || HotCores) FadeEdges(cut, W, H);   // the conjurer: fire runs off the frame
-                    if (fadeSides > 0) FadeEdges(cut, W, H, fadeSides, false);   // -FadeSides: every clip, its sides only
+                    if (fadeSides > 0) FadeEdges(cut, W, H, fadeSides, fadeTop);   // -FadeSides: every clip, its sides (-FadeTop: and top)
                     frames.Add(cut);
                 }
             casts.Add(frames);
@@ -846,6 +850,7 @@ public static class AvatarCut {
             int m = (int)(H * 0.02);
             crop = Rectangle.FromLTRB(Math.Max(0, x0 - m), Math.Max(0, y0 - m), Math.Min(W, x1 + m + 1), Math.Min(H, y1 + 2));
         }
+        if (CropOverride != Rectangle.Empty) crop = CropOverride;   // -Crop: an older sheet's crop, for a clip cut on its own
         int fw = (int)Math.Round(height * crop.Width / (double)crop.Height);
         if (!string.IsNullOrEmpty(outIdle))
             using (Bitmap o = Scale(casts[0][0], W, H, crop, fw, height)) o.Save(outIdle, ImageFormat.Png);
@@ -890,5 +895,6 @@ $defeated = if ($defeatIndex -ge 0 -and -not $Only) { Join-Path $res "${base}_de
 # -BlackBg: figures on a plain black background (enemies from bot_03): tighter edges.
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
-[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $noCrop, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $Halo, $FrameBg.IsPresent, $BareMin, $Round.IsPresent, $HazeCool.IsPresent)
+if ($Crop) { $c = @($Crop -split "[, ]+" | Where-Object { $_ }); [AvatarCut]::CropOverride = New-Object System.Drawing.Rectangle ([int]$c[0]), ([int]$c[1]), ([int]$c[2]), ([int]$c[3]) }
+[AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $noCrop, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $FadeTop.IsPresent, $Halo, $FrameBg.IsPresent, $BareMin, $Round.IsPresent, $HazeCool.IsPresent)
 & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })

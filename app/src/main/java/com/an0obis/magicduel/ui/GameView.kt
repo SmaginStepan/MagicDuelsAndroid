@@ -3762,7 +3762,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         a.fatalityClips[SCARED_CLIP]?.let { art.prepareSheet(it, Avatars.FATALITY_ROWS) }
         f.ending.clip?.let { a.fatalityClips[it] }?.let { art.prepareSheet(it, Avatars.FATALITY_ROWS) }
         f.effect?.sheetRes?.let { art.prepareSheet(it, Avatars.FATALITY_ROWS) }
-        if (f.ending == Ending.SHEEP) art.image(R.drawable.sheep)
+
         art.prepareAvatarCast(avatar, castAnim)
     }
 
@@ -3778,7 +3778,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     Effect.LIGHTNING -> Sounds.Fx.LAUNCH_LIGHTNING
                     Effect.ROCKS -> Sounds.Fx.LAUNCH_EARTH
                     Effect.WATER -> Sounds.Fx.LAUNCH_WATER
-                    Effect.FLOWERS, null -> Sounds.Fx.LAUNCH
+                    Effect.FLOWERS, Effect.SHEEP, null -> Sounds.Fx.LAUNCH
                 },
             )
         }
@@ -3791,7 +3791,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     Effect.ROCKS -> Sounds.Fx.WALL_BREAK
                     Effect.WATER -> Sounds.Fx.HIT_WATER
                     Effect.FLOWERS -> Sounds.Fx.REFRESH
-                    null -> Sounds.Fx.POP
+                    Effect.SHEEP, null -> Sounds.Fx.POP
                 },
             )
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -3908,14 +3908,25 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             else -> {
                 val clip = f.ending.clip?.let { a.fatalityClips[it] }?.let { art.sheetIfReady(it, Avatars.FATALITY_ROWS) }
                 if (clip != null) {
+                    // The ending starts a little later than the scared clip ends (its getting-up is cut):
+                    // the scared clip's last frame fades into it.
+                    val scared = a.fatalityClips[SCARED_CLIP]?.let { art.sheetIfReady(it, Avatars.FATALITY_ROWS) }
+                    val blend = smooth01((t - FATALITY_IMPACT) / FATALITY_BLEND)
+                    val base = avatarPaint.alpha
+                    if (scared != null && blend < 1f) {
+                        avatarPaint.alpha = (base * (1f - blend)).toInt()
+                        scared.draw(c, scared.count - 1, dst, avatarPaint)
+                        avatarPaint.alpha = (base * blend).toInt()
+                    }
                     drawClip(c, clip, bt, dst, avatarPaint)
+                    avatarPaint.alpha = base
                 } else {
                     when (f.ending) {
                         Ending.DUST -> drawCodeDust(c, a.defeatedRes, dst, bt)
                         Ending.EXPLODE -> drawCodeExplode(c, a.defeatedRes, dst, bt)
                         Ending.BURROW -> drawCodeBurrow(c, a.defeatedRes, dst, bt)
                         Ending.HAPPY -> drawCodeHappy(c, a.defeatedRes, dst, bt)
-                        Ending.SHEEP -> drawCodeSheep(c, a.defeatedRes, dst, bt)
+                        Ending.SHEEP -> drawVanish(c, a.defeatedRes, dst, bt)
                     }
                 }
             }
@@ -3924,33 +3935,28 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Fatality [f]'s effect in front of the opponent, from the moment the shot lands: a Midjourney loop
-     * drawn at the opponent's scale, standing on the ground under the figure [fig] (flames and flowers grow
-     * up from the ground, water and rocks fade in), fading out after FATALITY_EFFECT seconds (the flowers
-     * stay); or lightning drawn in code.
+     * Fatality [f]'s effect in front of the opponent, from the moment the shot lands: its clip drawn over
+     * the opponent's frame [enemy] ([Effect.scale] times it, from the ground up, centred on the figure
+     * [fig]). A loop fades in, plays and fades out after FATALITY_EFFECT seconds (the flames rise from the
+     * ground as they start); a one-shot clip (the flowers, the sheep's puff) plays once and holds its last frame.
      */
     private fun drawFatalityEffect(c: Canvas, f: Fatality, enemy: RectF, fig: RectF, t: Float) {
         val e = f.effect ?: return
         val et = t - FATALITY_IMPACT + 0.05f
         if (et < 0f) return
-        val stays = f.keepsRemains
-        val out = if (stays) 1f else 1f - smooth01((et - FATALITY_EFFECT) / 0.5f)
+        val out = if (e.oneShot) 1f else 1f - smooth01((et - FATALITY_EFFECT) / 0.5f)
         if (out <= 0f) return
-        if (e == Effect.LIGHTNING) {
-            drawLightningEffect(c, fig, et / FATALITY_EFFECT)
-            return
-        }
-        val sheet = art.sheetIfReady(e.sheetRes ?: return, Avatars.FATALITY_ROWS) ?: return
-        val h = enemy.height() * (e.cropBottom - e.cropTop) / 720f * e.scale
+        val sheet = art.sheetIfReady(e.sheetRes, Avatars.FATALITY_ROWS) ?: return
+        val h = enemy.height() * e.scale
         val w = h * sheet.aspect
-        val bottom = fig.bottom + enemy.height() * 0.03f
+        val bottom = enemy.bottom
         val dst = RectF(fig.centerX() - w / 2f, bottom - h, fig.centerX() + w / 2f, bottom)
-        val grows = e == Effect.FLAMES || e == Effect.FLOWERS
-        val grow = smooth01(et / (if (e == Effect.FLOWERS) 1.2f else 0.35f))
-        bitmapPaint.alpha = (255 * out * (if (grows) 1f else grow)).toInt()
+        val rises = e == Effect.FLAMES
+        val fadeIn = if (e.oneShot) 1f else smooth01(et / 0.25f)
+        bitmapPaint.alpha = (255 * out * (if (rises) 1f else fadeIn)).toInt()
         c.save()
-        if (grows) c.clipRect(dst.left - w, bottom - h * grow, dst.right + w, bottom + h)
-        drawLoop(c, sheet, et / e.loopTime, dst, bitmapPaint)
+        if (rises) c.clipRect(dst.left - w, bottom - h * smooth01(et / 0.35f), dst.right + w, bottom + h)
+        if (e.oneShot) drawClip(c, sheet, et / e.playTime, dst, bitmapPaint) else drawLoop(c, sheet, et / e.playTime, dst, bitmapPaint)
         c.restore()
         bitmapPaint.alpha = 255
     }
@@ -3994,37 +4000,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     cast.draw(c, cast.count - 1, dst, avatarPaint)
                     avatarPaint.alpha = 255
                 }
-            }
-        }
-    }
-
-    /**
-     * Thunderstrike's effect, drawn in code: a jagged bolt cracks down from the top of the screen onto the
-     * figure [fig] and flickers, then electric arcs crawl over it. [k] runs 0 to 1 over FATALITY_EFFECT.
-     */
-    private fun drawLightningEffect(c: Canvas, fig: RectF, k: Float) {
-        val blue = 0xFF7FC8FF.toInt()
-        val strike = 1f - k / 0.35f
-        if (strike > 0f && (clock * 30f).toInt() % 3 != 0) {
-            val path = boltPath(fig.centerX() + fig.width() * 0.2f, 0f, fig.centerX(), fig.top + fig.height() * 0.3f, 9, fig.width() * 0.25f, 1)
-            stroke.strokeWidth = 0.32f * u
-            stroke.color = withAlpha(blue, (120 * strike).toInt())
-            c.drawPath(path, stroke)
-            stroke.strokeWidth = 0.1f * u
-            stroke.color = withAlpha(0xFFE8F6FF.toInt(), (255 * strike).toInt())
-            c.drawPath(path, stroke)
-        }
-        val arcs = (1f - smooth01((k - 0.5f) / 0.3f)) * smooth01(k / 0.06f)
-        if (arcs > 0f) {
-            stroke.strokeWidth = 0.05f * u
-            stroke.color = withAlpha(0xFFBFE6FF.toInt(), (230 * arcs).toInt())
-            for (i in 0 until 5) {
-                val flick = (clock * 12f).toInt()
-                val x0 = fig.left + fig.width() * hash01(i, flick)
-                val y0 = fig.top + fig.height() * hash01(i + 9, flick)
-                val x1 = fig.left + fig.width() * hash01(i + 17, flick)
-                val y1 = fig.top + fig.height() * hash01(i + 23, flick)
-                c.drawPath(boltPath(x0, y0, x1, y1, 5, fig.width() * 0.06f, i + 3), stroke)
             }
         }
     }
@@ -4214,71 +4189,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         fill.shader = null
     }
 
-    /** A jagged line from ([x0], [y0]) to ([x1], [y1]) in [steps] kinks, re-drawn about every 50 ms. */
-    private fun boltPath(x0: Float, y0: Float, x1: Float, y1: Float, steps: Int, spread: Float, seed: Int): Path {
-        val path = Path()
-        path.moveTo(x0, y0)
-        val flick = (clock * 20f).toInt()
-        for (i in 1 until steps) {
-            val k = i / steps.toFloat()
-            val off = (hash01(seed * 31 + i, flick) - 0.5f) * 2f * spread
-            path.lineTo(x0 + (x1 - x0) * k + off, y0 + (y1 - y0) * k + off * 0.3f)
-        }
-        path.lineTo(x1, y1)
-        return path
-    }
-
     /**
-     * The polymorph drawn in code: pink sparkles swirl around the figure, a puff of pink smoke swallows
-     * it, and out of the smoke pops a sheep standing where it knelt (it stays). [bt] runs 0 to 1.
+     * The polymorph's ending: the opponent fades out as the effect's puff of pink smoke swallows it (the
+     * sheep that is left is the effect's). [bt] runs 0 to 1.
      */
-    private fun drawCodeSheep(c: Canvas, image: Int, dst: RectF, bt: Float) {
-        val bmp = art.image(image)
-        val fig = figureIn(image, dst)
-        val base = avatarPaint.alpha / 255f
-        val pink = 0xFFFF8AD8.toInt()
-        val swap = 0.42f
-        if (bt < swap) {
-            val glow = smooth01(bt / 0.3f)
-            avatarPaint.colorFilter = android.graphics.LightingColorFilter(android.graphics.Color.rgb(255, (255 * (1f - 0.3f * glow)).toInt(), 255), android.graphics.Color.rgb((90 * glow).toInt(), (20 * glow).toInt(), (80 * glow).toInt()))
-            c.drawBitmap(bmp, null, dst, avatarPaint)
-            avatarPaint.colorFilter = null
-        } else {
-            // The sheep: pops out of the smoke on the figure's spot, then breathes gently.
-            val sheep = art.image(R.drawable.sheep)
-            val k = (bt - swap) / 0.22f
-            val pop = if (k < 1f) 0.3f + 0.7f * backOut(k) else 1f
-            val sh = fig.height() * 0.62f * pop * (1f + 0.02f * sin(clock * 3f))
-            val sw = sh * sheep.width / sheep.height
-            c.drawBitmap(sheep, null, RectF(fig.centerX() - sw / 2f, fig.bottom - sh, fig.centerX() + sw / 2f, fig.bottom), avatarPaint)
-        }
-        // Sparkles circling the figure as the spell takes hold.
-        val spin = (1f - smooth01((bt - 0.35f) / 0.15f)) * smooth01(bt / 0.06f)
-        if (spin > 0f) {
-            for (i in 0 until 14) {
-                val a = clock * 3f + i * (2f * PI.toFloat() / 14f)
-                val h = (hash01(i, 90) - 0.5f) * fig.height() * 0.8f
-                val x = fig.centerX() + cos(a) * fig.width() * 0.6f
-                val y = fig.centerY() + h + sin(a) * fig.width() * 0.12f
-                fill.color = withAlpha(if (i % 2 == 0) pink else 0xFFFFE6F7.toInt(), (230 * spin * base).toInt())
-                c.drawCircle(x, y, (0.05f + 0.04f * hash01(i, 91)) * u, fill)
-            }
-        }
-        // The puff of pink smoke over the swap.
-        val puff = (bt - 0.28f) / 0.4f
-        if (puff in 0f..1f) {
-            val grow = smooth01(puff / 0.35f)
-            val fade = 1f - smooth01((puff - 0.4f) / 0.6f)
-            for (i in 0 until 9) {
-                val a = i * (2f * PI.toFloat() / 9f) + hash01(i, 92)
-                val d = fig.width() * 0.32f * grow
-                val x = fig.centerX() + cos(a) * d
-                val y = fig.bottom - fig.height() * 0.4f + sin(a) * d * 0.8f - puff * fig.height() * 0.15f
-                val r = fig.width() * (0.22f + 0.1f * hash01(i, 93)) * (0.4f + 0.6f * grow)
-                fill.color = withAlpha(if (i % 3 == 0) 0xFFC77DFF.toInt() else pink, (220 * fade * base).toInt())
-                c.drawCircle(x, y, r, fill)
-            }
-        }
+    private fun drawVanish(c: Canvas, image: Int, dst: RectF, bt: Float) {
+        val left = 1f - smooth01((bt - 0.04f) / 0.12f)
+        if (left <= 0f) return
+        val base = avatarPaint.alpha
+        avatarPaint.alpha = (base * left).toInt()
+        c.drawBitmap(art.image(image), null, dst, avatarPaint)
+        avatarPaint.alpha = base
     }
 
     /** [out] set to the rectangle [k] of the way from [a] to [b]. */
@@ -4548,13 +4469,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
          * clip (FATALITY_ENDING); the remains fading. After FATALITY_DONE a tap goes on.
          */
         const val FATALITY_ZOOM = 0.8f
-        const val FATALITY_SCARED = 3.0f
+        const val FATALITY_SCARED = 2.0f
         const val FATALITY_CAST = 1.6f
         const val FATALITY_FLY = 0.35f
         const val FATALITY_IMPACT = FATALITY_ZOOM + FATALITY_SCARED
-        const val FATALITY_EFFECT = 2.8f
-        const val FATALITY_ENDING = 3.9f
+        const val FATALITY_EFFECT = 2.4f
+        const val FATALITY_ENDING = 2.8f
         const val FATALITY_FADE = 0.8f
+
+        /** How long the scared clip's last frame takes to fade into the ending clip. */
+        const val FATALITY_BLEND = 0.3f
         const val FATALITY_DONE = FATALITY_IMPACT + FATALITY_ENDING + FATALITY_FADE
 
         /** The key of an opponent's scared clip in [EnemyAvatar.fatalityClips]. */

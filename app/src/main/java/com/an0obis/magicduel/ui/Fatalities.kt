@@ -31,7 +31,8 @@ class Fatality(
 
 /**
  * How the opponent ends, after its scared look: each is a clip per opponent ([clip] is its key in
- * [EnemyAvatar.fatalityClips]), or drawn in code. The sheep is always drawn in code.
+ * [EnemyAvatar.fatalityClips]), or drawn in code. The polymorph's needs no clip: the opponent fades out
+ * under the puff, and the sheep is in the effect.
  */
 enum class Ending(val clip: String?) {
     /** Turns to stone and shatters into grey shards. */
@@ -46,23 +47,25 @@ enum class Ending(val clip: String?) {
     /** Beams with joy, drops the weapon and throws its arms up: spared. */
     HAPPY("happy"),
 
-    /** A puff of pink smoke and a sheep stands where it knelt. */
+    /** Vanishes in the polymorph's puff of pink smoke (the sheep is the effect's). */
     SHEEP(null),
 }
 
 /**
- * The effect played in front of the opponent as the shot lands. The four with a sheet are Midjourney
- * loops on black (art/fatalities, 40 frames over [loopTime] seconds), cut with their own crop: [cropTop]
- * and [cropBottom] are that crop in the 720-pixel-tall video, which has the same scale as the opponents'
- * videos, so the effect is drawn at the opponent's size; [scale] enlarges it from there. Lightning and
- * the polymorph's puff are drawn in code.
+ * The effect played in front of the opponent as the shot lands: a clip on black (Google Flow, the water
+ * from Midjourney; art/fatalities), cut without its background by tools/art/cut-glow.ps1, 40 frames of a
+ * 3:4 frame at the same scale as the opponents' videos, so it is drawn over the opponent's frame, [scale]
+ * times its size (from the ground up). A looping one plays a loop every [playTime] seconds and fades out;
+ * a one-shot one ([oneShot]: the flowers growing, the puff that leaves a sheep) plays once over [playTime]
+ * and holds its last frame.
  */
-enum class Effect(val sheetRes: Int?, val cropTop: Int = 0, val cropBottom: Int = 720, val scale: Float = 1f, val loopTime: Float = 5.04f) {
-    FLAMES(R.drawable.fx_flames, scale = 1.35f),
+enum class Effect(val sheetRes: Int, val scale: Float = 1f, val playTime: Float = 4f, val oneShot: Boolean = false) {
+    FLAMES(R.drawable.fx_flames, scale = 1.3f),
     WATER(R.drawable.fx_water),
-    ROCKS(R.drawable.fx_rocks, cropBottom = 658),
-    FLOWERS(R.drawable.fx_flowers, cropTop = 159, cropBottom = 585),
-    LIGHTNING(null),
+    ROCKS(R.drawable.fx_rocks),
+    FLOWERS(R.drawable.fx_flowers, scale = 0.65f, playTime = 2.6f, oneShot = true),
+    LIGHTNING(R.drawable.fx_lightning),
+    SHEEP(R.drawable.fx_sheep, playTime = 3.4f, oneShot = true),
 }
 
 object Fatalities {
@@ -79,7 +82,7 @@ object Fatalities {
     val WATER = Fatality("water", R.string.fatality_water, Economy.PRICE_NORMAL, 0xFF3FA8FF.toInt(), R.drawable.fatality_water, Ending.BURROW, Effect.WATER, Element.WATER)
 
     /** Polymorph (premium): a puff of pink magic turns the opponent into a sheep, which stays. */
-    val SHEEP = Fatality("sheep", R.string.fatality_sheep, Economy.PRICE_PREMIUM, 0xFFFF8AD8.toInt(), R.drawable.fatality_sheep, Ending.SHEEP, null, null)
+    val SHEEP = Fatality("sheep", R.string.fatality_sheep, Economy.PRICE_PREMIUM, 0xFFFF8AD8.toInt(), R.drawable.fatality_sheep, Ending.SHEEP, Effect.SHEEP, null)
 
     /** Friendship (premium): glowing flowers grow, and the opponent is spared, overjoyed. */
     val FRIENDSHIP = Fatality("friendship", R.string.fatality_friendship, Economy.PRICE_PREMIUM, 0xFFFFD36A.toInt(), R.drawable.fatality_friendship, Ending.HAPPY, Effect.FLOWERS, null)

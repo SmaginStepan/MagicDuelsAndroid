@@ -152,23 +152,44 @@ class EnemyAvatar(
 object EnemyAvatars {
     /** By mage: the first mage (game level 3) wears the first. Mages without one yet are drawn. */
     val all = listOf(
-        EnemyAvatar("bot_01", R.drawable.bot_01, R.drawable.bot_01_cast1, R.drawable.bot_01_defeated, 0.22f, 0.74f, 0xFF3FE0C8.toInt(), idleAnimRes = R.drawable.bot_01_idle),
+        EnemyAvatar("bot_01", R.drawable.bot_01, R.drawable.bot_01_cast1, R.drawable.bot_01_defeated, 0.22f, 0.74f, 0xFF3FE0C8.toInt(), idleAnimRes = R.drawable.bot_01_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_01_fatal_scared, "dust" to R.drawable.bot_01_fatal_dust, "explode" to R.drawable.bot_01_fatal_explode,
+            "burrow" to R.drawable.bot_01_fatal_burrow, "happy" to R.drawable.bot_01_fatal_happy,
+        )),
         // Cast made with Google Flow (Veo 3.1 Lite); its frame has room for the fire ring above the head.
-        EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f, idleAnimRes = R.drawable.bot_02_idle),
+        EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f, idleAnimRes = R.drawable.bot_02_idle, fatalityClips = mapOf("scared" to R.drawable.bot_02_fatal_scared)),
         // Made on a black background (cut-avatar.ps1 -BlackBg).
-        EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt(), idleAnimRes = R.drawable.bot_03_idle),
+        EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt(), idleAnimRes = R.drawable.bot_03_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_03_fatal_scared, "dust" to R.drawable.bot_03_fatal_dust, "explode" to R.drawable.bot_03_fatal_explode,
+            "burrow" to R.drawable.bot_03_fatal_burrow, "happy" to R.drawable.bot_03_fatal_happy,
+        )),
         EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt(), idleAnimRes = R.drawable.bot_04_idle, fatalityClips = mapOf(
             "scared" to R.drawable.bot_04_fatal_scared, "dust" to R.drawable.bot_04_fatal_dust, "explode" to R.drawable.bot_04_fatal_explode,
             "burrow" to R.drawable.bot_04_fatal_burrow, "happy" to R.drawable.bot_04_fatal_happy,
         )),
-        EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = R.drawable.bot_05_idle),
+        EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = R.drawable.bot_05_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_05_fatal_scared, "dust" to R.drawable.bot_05_fatal_dust, "explode" to R.drawable.bot_05_fatal_explode,
+            "burrow" to R.drawable.bot_05_fatal_burrow,
+        )),
         // Cut with -Haze: her cast fills the frame with frost dust.
-        EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = R.drawable.bot_06_idle, female = true),
+        EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = R.drawable.bot_06_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_06_fatal_scared, "dust" to R.drawable.bot_06_fatal_dust, "explode" to R.drawable.bot_06_fatal_explode,
+            "burrow" to R.drawable.bot_06_fatal_burrow, "happy" to R.drawable.bot_06_fatal_happy,
+        )),
         // Cut with -Halo 30: her magenta crystal and bolt glow softly instead of in dark discs.
-        EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt(), idleAnimRes = R.drawable.bot_07_idle, female = true),
-        EnemyAvatar("bot_08", R.drawable.bot_08, R.drawable.bot_08_cast1, R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt(), idleAnimRes = R.drawable.bot_08_idle),
+        EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt(), idleAnimRes = R.drawable.bot_07_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_07_fatal_scared, "dust" to R.drawable.bot_07_fatal_dust, "explode" to R.drawable.bot_07_fatal_explode,
+            "burrow" to R.drawable.bot_07_fatal_burrow, "happy" to R.drawable.bot_07_fatal_happy,
+        )),
+        EnemyAvatar("bot_08", R.drawable.bot_08, R.drawable.bot_08_cast1, R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt(), idleAnimRes = R.drawable.bot_08_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_08_fatal_scared, "dust" to R.drawable.bot_08_fatal_dust, "explode" to R.drawable.bot_08_fatal_explode,
+            "burrow" to R.drawable.bot_08_fatal_burrow, "happy" to R.drawable.bot_08_fatal_happy,
+        )),
         // Adepts and on (bots 9-18): made in Relax, cut with -BlackBg -Halo 30 (12 and 14-18 also -FrameBg; 16 -Close 6; 18 -Haze).
-        EnemyAvatar("bot_09", R.drawable.bot_09, R.drawable.bot_09_cast1, R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt(), idleAnimRes = R.drawable.bot_09_idle),
+        EnemyAvatar("bot_09", R.drawable.bot_09, R.drawable.bot_09_cast1, R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt(), idleAnimRes = R.drawable.bot_09_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_09_fatal_scared, "dust" to R.drawable.bot_09_fatal_dust, "explode" to R.drawable.bot_09_fatal_explode,
+            "burrow" to R.drawable.bot_09_fatal_burrow, "happy" to R.drawable.bot_09_fatal_happy,
+        )),
         EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt(), idleAnimRes = R.drawable.bot_10_idle, female = true),
         EnemyAvatar("bot_11", R.drawable.bot_11, R.drawable.bot_11_cast1, R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt(), idleAnimRes = R.drawable.bot_11_idle),
         EnemyAvatar("bot_12", R.drawable.bot_12, R.drawable.bot_12_cast1, R.drawable.bot_12_defeated, 0.87f, 0.36f, 0xFFF4C546.toInt(), idleAnimRes = R.drawable.bot_12_idle),
