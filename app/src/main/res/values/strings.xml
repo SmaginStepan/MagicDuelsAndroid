@@ -23,6 +23,49 @@
     <string name="lb_retry">Retry</string>
     <string name="pvp_title">PvP duels</string>
     <string name="pvp_msg">Coming soon: duel other players online.</string>
+    <!-- PvP duels (PVP.md): the PvP screen, the online duel and its result card. -->
+    <string name="pvp_sub">Duel other players online</string>
+    <string name="pvp_rating">Rating</string>
+    <string name="pvp_record_fmt">Wins %1$d · Losses %2$d · Draws %3$d</string>
+    <string name="pvp_next_fmt">%1$s at %2$d</string>
+    <string name="pvp_top_league">The highest league</string>
+    <string name="pvp_play">Play</string>
+    <string name="pvp_online_fmt">Opponents online: %1$d</string>
+    <string name="pvp_alone">Too few players are online right now. Invite your friends and have fun playing together!</string>
+    <string name="pvp_invite">Invite friends</string>
+    <string name="pvp_invite_text">Duel me in %1$s! %2$s</string>
+    <string name="pvp_searching">Searching for an opponent…</string>
+    <string name="pvp_connecting">Connecting…</string>
+    <string name="pvp_offline">No connection to the server. Retrying…</string>
+    <string name="pvp_update">Please update the game to duel online.</string>
+    <string name="pvp_waiting">Waiting for your opponent…</string>
+    <string name="pvp_opponent_away_fmt">Opponent reconnecting… %1$d</string>
+    <string name="pvp_reconnecting">Reconnecting…</string>
+    <string name="give_up">Give up</string>
+    <string name="give_up_q">Give up?</string>
+    <string name="give_up_msg">It counts as a loss.</string>
+    <string name="keep_fighting">Keep fighting</string>
+    <string name="pvp_draw">Draw</string>
+    <string name="pvp_void">Duel called off</string>
+    <string name="pvp_over">Duel over</string>
+    <string name="pvp_why_time">Time\'s up: more HP wins</string>
+    <string name="pvp_why_time_draw">Time\'s up with equal HP</string>
+    <string name="pvp_why_stalemate">The field is full: every spell would backfire</string>
+    <string name="pvp_why_gave_up_fmt">%1$s gave up</string>
+    <string name="pvp_why_you_gave_up">You gave up</string>
+    <string name="pvp_why_left_fmt">%1$s left the duel</string>
+    <string name="pvp_why_you_left">You were away too long</string>
+    <string name="pvp_why_void">No rating change</string>
+    <string name="pvp_rating_fmt">Rating %1$d → %2$d</string>
+    <string name="pvp_promoted_fmt">Promoted: %1$s!</string>
+    <string name="pvp_demoted_fmt">Down to %1$s</string>
+    <string-array name="league_names">
+        <item>Bronze League</item>
+        <item>Silver League</item>
+        <item>Gold League</item>
+        <item>Platinum League</item>
+        <item>Diamond League</item>
+    </string-array>
     <string name="ok">OK</string>
 
     <!-- Options -->

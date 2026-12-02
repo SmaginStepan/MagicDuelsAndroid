@@ -201,9 +201,35 @@ sealed interface BattleEvent {
     data class PushOutHit(val target: Side, val damage: Int, val element: Element) : BattleEvent
     data class GameOver(val winner: Side) : BattleEvent
 
+    /**
+     * An online duel was drawn ([Battle.drawn]): its time limit came with equal HP, or neither side
+     * could cast anything without it backfiring ([EndReason.STALEMATE]).
+     */
+    object Draw : BattleEvent
+
     /** You reached 0 HP: the duel pauses until you revive (it starts over). */
     object PlayerDown : BattleEvent
 }
+
+/**
+ * How a duel ended ([Battle.endReason]). STALEMATE (online, a draw): the field is full of globes, so
+ * every shot of either side would backfire and no walls can rise.
+ */
+enum class EndReason { HP, TIME, SURRENDER, STALEMATE }
+
+/**
+ * An online duel against another player (PVP.md): both sides play by the player's rules (100 HP, casts
+ * 20% quicker, shots into a full row backfire, walls and Refresh all), each with its own spell grid,
+ * with no revive and a time limit. [firstSide] is the side of seat 0, whose moves are handled first
+ * within a tick, so the server's copy (seat 0 is [Side.PLAYER]) and seat 1's mirrored copy (seat 1 is
+ * [Side.PLAYER] there) stay exact mirror images. [playerSeed] and [enemySeed] seed the two spell grids.
+ */
+class PvpSetup(
+    val firstSide: Side,
+    val playerSeed: Long,
+    val enemySeed: Long,
+    val timeLimit: Float = Pvp.TIME_LIMIT,
+)
 
 /**
  * One duel. Call [update] every frame. Impacts are resolved one at a time:
@@ -214,6 +240,8 @@ class Battle(
     seed: Long = System.nanoTime(),
     startBoard: Board? = null,
     val introTime: Float = 1.6f,
+    /** Set for an online duel against another player (see [PvpSetup]); null for the ladder. */
+    val pvp: PvpSetup? = null,
 ) {
     /**
      * What the field is doing. FREEZE: a shot that stopped above an empty cell freezes into its globe
@@ -224,9 +252,21 @@ class Battle(
     private val random = Random(seed)
     val elements: List<Element> = Element.active(opponent.elementCount)
     val board: Board = startBoard ?: Board.randomStart(random, elements)
-    val spells = SpellGrid(random, elements)
+    val spells = if (pvp == null) SpellGrid(random, elements) else SpellGrid(Random(pvp.playerSeed), elements)
+
+    /** The other player's spell grid in an online duel (not shown); null against a bot. */
+    val enemySpells: SpellGrid? = pvp?.let { SpellGrid(Random(it.enemySeed), elements) }
     val player = Caster(Side.PLAYER, Rules.PLAYER_HP, Rules.PLAYER_CAST_TIME, Rules.PLAYER_CAST_SCALE)
-    val enemy = Caster(Side.ENEMY, opponent.hp, opponent.castTime, laneScale = opponent.laneScale)
+    val enemy = if (pvp == null) Caster(Side.ENEMY, opponent.hp, opponent.castTime, laneScale = opponent.laneScale)
+    else Caster(Side.ENEMY, Rules.PLAYER_HP, Rules.PLAYER_CAST_TIME, Rules.PLAYER_CAST_SCALE)
+
+    /** True in an online duel against another player. */
+    val isPvp: Boolean get() = pvp != null
+
+    /** The sides in the order their moves are handled within an update: seat 0 first in an online duel. */
+    private val sideOrder: List<Side> = if (pvp?.firstSide == Side.ENEMY) listOf(Side.ENEMY, Side.PLAYER) else listOf(Side.PLAYER, Side.ENEMY)
+
+    private fun spellsOf(side: Side): SpellGrid = if (side == Side.PLAYER) spells else enemySpells ?: spells
 
     private val plannedMoves = ArrayDeque<Move>()
 
@@ -238,7 +278,7 @@ class Battle(
     val botQueue: List<Move> get() = plannedMoves
 
     init {
-        if (opponent.fires) repeat(Rules.BOT_SEQUENCE_LENGTH) { plannedMoves.addLast(randomMove()) }
+        if (pvp == null && opponent.fires) repeat(Rules.BOT_SEQUENCE_LENGTH) { plannedMoves.addLast(randomMove()) }
     }
 
     private fun randomMove(): Move =
@@ -262,6 +302,20 @@ class Battle(
     val started: Boolean get() = time >= introTime
     var winner: Side? = null
         private set
+
+    /** True when an online duel ended in a draw (equal HP at its time limit, or a [EndReason.STALEMATE]). */
+    var drawn = false
+        private set
+
+    /** True once the duel is decided: someone won, or (online) it was drawn. */
+    val over: Boolean get() = winner != null || drawn
+
+    /** How the duel ended, or null while it goes on. */
+    var endReason: EndReason? = null
+        private set
+
+    /** Seconds left before an online duel's time limit (counted from the end of the intro); 0 against a bot. */
+    val timeLeft: Float get() = pvp?.let { max(0f, it.timeLimit - max(0f, time - introTime)) } ?: 0f
 
     var phase = Phase.IDLE
         private set
@@ -292,15 +346,33 @@ class Battle(
     }
 
     /** The player taps the spell at (row, col). Returns false if it can't be cast right now. */
-    fun tryCast(row: Int, col: Int): Boolean {
-        if (!started || winner != null || playerDown || player.isCasting) return false
-        if (row !in 0 until spells.rows || col !in 0 until spells.cols) return false
-        if (!spells.isAvailable(row, col)) return false
-        val element = spells.take(row, col)
-        player.startCast(element, lane = row)
-        events += BattleEvent.CastStarted(Side.PLAYER, element, row)
+    fun tryCast(row: Int, col: Int): Boolean = tryCast(Side.PLAYER, row, col)
+
+    /**
+     * [side] casts the spell at (row, col) of its own grid (only the player against a bot; either
+     * side online). Returns false if it can't be cast right now (see [canCast]).
+     */
+    fun tryCast(side: Side, row: Int, col: Int): Boolean {
+        if (!canCast(side, row, col)) return false
+        val element = spellsOf(side).take(row, col)
+        caster(side).startCast(element, lane = row)
+        events += BattleEvent.CastStarted(side, element, row)
         return true
     }
+
+    /** True if [side] could cast the spell at (row, col) of its grid right now. */
+    fun canCast(side: Side, row: Int, col: Int): Boolean {
+        if (!canAct(side)) return false
+        val grid = spellsOf(side)
+        return row in 0 until grid.rows && col in 0 until grid.cols && grid.isAvailable(row, col)
+    }
+
+    /**
+     * True if [side] may start a move now: the duel has begun and isn't over, and it isn't casting.
+     * Against a bot only the player starts moves here (the bot follows its plan).
+     */
+    private fun canAct(side: Side): Boolean =
+        started && !over && !playerDown && !caster(side).isCasting && (side == Side.PLAYER || pvp != null)
 
     /**
      * The player cancels the move being cast: nothing is fired, and the spells that dissolved when it
@@ -308,27 +380,47 @@ class Battle(
      * cancelled once it has run for [Rules.CANCEL_DELAY]; a cancelled Refresh all rests for
      * [Rules.REFRESH_REST]. Returns false if there was nothing to cancel (yet).
      */
-    fun cancelCast(): Boolean {
-        if (winner != null) return false
-        if (player.isCasting && player.castElapsed < Rules.CANCEL_DELAY) return false
-        return callOffCast()
+    fun cancelCast(): Boolean = cancelCast(Side.PLAYER)
+
+    /** [side] cancels its cast, as [cancelCast] (the enemy only online). */
+    fun cancelCast(side: Side): Boolean {
+        if (over || (side == Side.ENEMY && pvp == null)) return false
+        val caster = caster(side)
+        if (caster.isCasting && caster.castElapsed < Rules.CANCEL_DELAY) return false
+        return callOffCast(side)
     }
 
-    /** Calls off your cast at once (cancelled, or you went down). */
-    private fun callOffCast(): Boolean {
-        when (val move = player.castMove) {
+    /** True if [side] could cancel its cast right now (it has run for [Rules.CANCEL_DELAY]). */
+    fun canCancel(side: Side): Boolean {
+        val caster = caster(side)
+        return !over && caster.isCasting && caster.castElapsed >= Rules.CANCEL_DELAY && (side == Side.PLAYER || pvp != null)
+    }
+
+    /**
+     * Calls off [side]'s cast at once (cancelled, or you went down). Only the player's spell grid is
+     * shown, so only its cells come with the events.
+     */
+    private fun callOffCast(side: Side = Side.PLAYER): Boolean {
+        val caster = caster(side)
+        when (val move = caster.castMove) {
             is Spell -> {
-                player.cancelCast()
-                events += BattleEvent.CastCancelled(Side.PLAYER, move.shot.element, move.shot.lane, spells.restore())
+                caster.cancelCast()
+                val cells = spellsOf(side).restore()
+                events += BattleEvent.CastCancelled(side, move.shot.element, move.shot.lane, if (side == Side.PLAYER) cells else emptyList())
             }
             is WallSpell -> {
-                player.cancelCast()
-                events += BattleEvent.WallCastCancelled(Side.PLAYER, move.column)
+                caster.cancelCast()
+                events += BattleEvent.WallCastCancelled(side, move.column)
             }
             RefreshAll -> {
-                player.cancelCast()
-                refreshRestUntil = time + Rules.REFRESH_REST
-                events += BattleEvent.RefreshCancelled(spells.restore())
+                caster.cancelCast()
+                val cells = spellsOf(side).restore()
+                if (side == Side.PLAYER) {
+                    refreshRestUntil = time + Rules.REFRESH_REST
+                    events += BattleEvent.RefreshCancelled(cells)
+                } else {
+                    enemyRefreshRestUntil = time + Rules.REFRESH_REST
+                }
             }
             null -> return false
         }
@@ -342,12 +434,18 @@ class Battle(
     var refreshRestUntil = 0f
         private set
 
+    /** The same for the other player's Refresh all in an online duel. */
+    private var enemyRefreshRestUntil = 0f
+
     /** True while Refresh all rests after being cancelled. */
     val refreshResting: Boolean get() = time < refreshRestUntil
 
     /** True if the player could start a Refresh all right now. */
-    fun canRefreshAll(): Boolean =
-        refreshUnlocked && started && winner == null && !playerDown && !player.isCasting && !refreshResting
+    fun canRefreshAll(): Boolean = canRefreshAll(Side.PLAYER)
+
+    /** True if [side] could start a Refresh all right now (the enemy only online). */
+    fun canRefreshAll(side: Side): Boolean =
+        refreshUnlocked && canAct(side) && time >= (if (side == Side.PLAYER) refreshRestUntil else enemyRefreshRestUntil)
 
     /**
      * The player taps Refresh all: every spell dissolves and its replacement grows during a cast as long
@@ -355,11 +453,14 @@ class Battle(
      * the first time, so a cancelled refresh brings exactly the same ones when cast again.
      * Returns false if it can't be cast right now (see [canRefreshAll]).
      */
-    fun tryRefreshAll(): Boolean {
-        if (!canRefreshAll()) return false
-        spells.takeAll()
-        player.startCast(RefreshAll)
-        events += BattleEvent.RefreshStarted
+    fun tryRefreshAll(): Boolean = tryRefreshAll(Side.PLAYER)
+
+    /** [side] starts a Refresh all of its own grid, as [tryRefreshAll] (the enemy only online). */
+    fun tryRefreshAll(side: Side): Boolean {
+        if (!canRefreshAll(side)) return false
+        spellsOf(side).takeAll()
+        caster(side).startCast(RefreshAll)
+        if (side == Side.PLAYER) events += BattleEvent.RefreshStarted
         return true
     }
 
@@ -374,46 +475,117 @@ class Battle(
      * True if the player may start walls in [column]: they can be raised there ([canRaiseWall]) and
      * the bot isn't already casting walls into that same column. Otherwise the button is disabled.
      */
-    fun canPlayerCastWall(column: Int): Boolean = canRaiseWall(column) && enemy.castWallColumn != column
+    fun canPlayerCastWall(column: Int): Boolean = canCastWall(Side.PLAYER, column)
+
+    /** True if [side] may start walls in [column]: they can rise there and the other side isn't casting walls into it. */
+    fun canCastWall(side: Side, column: Int): Boolean = canRaiseWall(column) && caster(side.opponent).castWallColumn != column
+
+    /** True if [side] could start walls in [column] right now ([canCastWall], and it is free to act). */
+    fun canStartWall(side: Side, column: Int): Boolean = canAct(side) && column in 0 until board.cols && canCastWall(side, column)
 
     /**
      * The player taps the wall button above field column [column]: after a long cast, walls rise in
      * every empty cell of that column. Returns false if it can't be cast right now (see [canPlayerCastWall]).
      */
-    fun tryCastWall(column: Int): Boolean {
-        if (!started || winner != null || playerDown || player.isCasting) return false
-        if (column !in 0 until board.cols || !canPlayerCastWall(column)) return false
-        player.startCast(WallSpell(column))
-        events += BattleEvent.WallCastStarted(Side.PLAYER, column)
+    fun tryCastWall(column: Int): Boolean = tryCastWall(Side.PLAYER, column)
+
+    /** [side] starts walls in [column], as [tryCastWall] (the enemy only online). */
+    fun tryCastWall(side: Side, column: Int): Boolean {
+        if (!canStartWall(side, column)) return false
+        caster(side).startCast(WallSpell(column))
+        events += BattleEvent.WallCastStarted(side, column)
+        return true
+    }
+
+    /**
+     * [side] gives up an online duel (it left, or was away too long): the other side wins at once.
+     * Returns false against a bot or once the duel is over.
+     */
+    fun surrender(side: Side): Boolean {
+        if (pvp == null || over) return false
+        end(side.opponent, EndReason.SURRENDER)
         return true
     }
 
     fun update(dt: Float) {
         time += dt
-        if (winner == null && !playerDown && started) {
-            when (val move = player.advance(dt)) {
-                is Spell -> {
-                    launch(Side.PLAYER, move.shot)
-                    events += BattleEvent.SpellsRefilled(spells.refill())
-                }
-                is WallSpell -> {
-                    pendingWalls.addLast(Side.PLAYER to move.column)
-                    events += BattleEvent.WallCastDone(Side.PLAYER, move.column)
-                }
-                RefreshAll -> {
-                    events += BattleEvent.SpellsRefilled(spells.finishRefreshAll())
-                    events += BattleEvent.RefreshDone
-                }
-                null -> Unit
+        if (!over && !playerDown && started) {
+            if (pvp != null) {
+                // Online both sides are players; seat 0 goes first, the same on the server and both phones.
+                for (side in sideOrder) advanceCast(side, dt)
+            } else {
+                advanceCast(Side.PLAYER, dt)
+                updateBot(dt)
             }
-            updateBot(dt)
             updateProjectiles(dt)
-        } else if (winner != null || playerDown) {
+            if (pvp != null && !over && time - introTime >= pvp.timeLimit) timeUp()
+            if (pvp != null && !over && stalemate()) draw(EndReason.STALEMATE)
+        } else if (over || playerDown) {
             flying.removeAll { it.state == Projectile.State.DONE }
         }
         updateBoard(dt)
         animateGlobes(dt)
     }
+
+    /** Advances [side]'s cast; a completed one fires its shot, starts its walls or refreshes its grid. */
+    private fun advanceCast(side: Side, dt: Float) {
+        when (val move = caster(side).advance(dt)) {
+            is Spell -> {
+                launch(side, move.shot)
+                val cells = spellsOf(side).refill()
+                if (side == Side.PLAYER) events += BattleEvent.SpellsRefilled(cells)
+            }
+            is WallSpell -> {
+                pendingWalls.addLast(side to move.column)
+                events += BattleEvent.WallCastDone(side, move.column)
+            }
+            RefreshAll -> {
+                val cells = spellsOf(side).finishRefreshAll()
+                if (side == Side.PLAYER) {
+                    events += BattleEvent.SpellsRefilled(cells)
+                    events += BattleEvent.RefreshDone
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    /** An online duel's time is up: the higher HP wins; equal HP is a draw. */
+    private fun timeUp() {
+        when {
+            player.hp > enemy.hp -> end(Side.PLAYER, EndReason.TIME)
+            enemy.hp > player.hp -> end(Side.ENEMY, EndReason.TIME)
+            else -> draw(EndReason.TIME)
+        }
+    }
+
+    /** An online duel ends with nobody winning. */
+    private fun draw(reason: EndReason) {
+        drawn = true
+        endReason = reason
+        player.cancelCast()
+        enemy.cancelCast()
+        flying.forEach { it.state = Projectile.State.DONE }
+        events += BattleEvent.Draw
+    }
+
+    /**
+     * Online, true when neither side can cast anything that lands: a shot of either side into any lane
+     * would backfire (every row is full of globes, with no wall to break), so no walls can rise either
+     * (they only go into empty cells), and Refresh all changes nothing on the field. Checked only once
+     * the field is still and every shot has landed or bounced, so their damage counts first.
+     */
+    private fun stalemate(): Boolean =
+        phase == Phase.IDLE && flying.isEmpty() && pendingWalls.isEmpty() &&
+            Side.entries.all { side -> (0 until board.rows).all { lane -> backfires(side, lane) } } &&
+            Rules.WALL_COLUMNS.none(::canRaiseWall)
+
+    /** True if a shot by [side] into [lane] would bounce back at it now (as [resolveImpact] decides). */
+    private fun backfires(side: Side, lane: Int): Boolean =
+        !board.canInsert(lane, side.fromLeft) && board.firstWall(lane, side.fromLeft) < 0 && !pushesFullRows(side)
+
+    /** Bot shots into a full row push it ([Side.pushesFullRows]); online both sides are players and backfire. */
+    private fun pushesFullRows(side: Side): Boolean = pvp == null && side.pushesFullRows
 
     private fun launch(side: Side, shot: Shot) {
         flying += Projectile(side, shot.element, shot.lane, Rules.FLIGHT_TIME)
@@ -509,7 +681,7 @@ class Battle(
                 else -> Unit
             }
         }
-        while (phase == Phase.IDLE && winner == null && !playerDown) {
+        while (phase == Phase.IDLE && !over && !playerDown) {
             // Finished wall casts first: they only fill empty cells and the field stays still.
             pendingWalls.removeFirstOrNull()?.let { (side, column) ->
                 raiseWalls(side, column)
@@ -525,7 +697,7 @@ class Battle(
         val fromLeft = p.owner.fromLeft
         val full = !board.canInsert(p.lane, fromLeft)
         val wall = board.firstWall(p.lane, fromLeft)
-        if (full && wall < 0 && !p.owner.pushesFullRows) {
+        if (backfires(p.owner, p.lane)) {
             // No free space in a row without walls: your spell strikes you. (In front of a wall the
             // shot pushes anyway, for you and the bot alike, and breaks the wall: see below.)
             p.state = Projectile.State.BOUNCING
@@ -645,11 +817,11 @@ class Battle(
     }
 
     private fun hurt(side: Side, amount: Int) {
-        if (winner != null || playerDown) return
+        if (over || playerDown) return
         val target = caster(side)
         target.takeDamage(amount)
         if (target.hp > 0) return
-        if (side == Side.PLAYER) {
+        if (side == Side.PLAYER && pvp == null) {
             // You are down, not out: the duel pauses until you revive (the screen starts the duel
             // over). Your cast is called off and every shot on its way vanishes.
             callOffCast()
@@ -659,25 +831,56 @@ class Battle(
             events += BattleEvent.PlayerDown
             return
         }
+        // Online there is no revive: 0 HP loses, either side.
         end(side.opponent)
     }
 
     /**
      * For testing (the screen offers it in debug builds only): the enemy takes all its remaining HP
-     * at once, so the round ends in your win exactly as if your last spell had landed.
+     * at once, so the round ends in your win exactly as if your last spell had landed. Not online.
      */
     fun debugWin(): Boolean {
-        if (!started || winner != null || playerDown) return false
+        if (!started || over || playerDown || pvp != null) return false
         hurt(Side.ENEMY, enemy.hp)
         return true
     }
 
-    private fun end(winner: Side) {
+    private fun end(winner: Side, reason: EndReason = EndReason.HP) {
         this.winner = winner
+        endReason = reason
         player.cancelCast()
         enemy.cancelCast()
         flying.forEach { it.state = Projectile.State.DONE }
         events += BattleEvent.GameOver(winner)
+    }
+
+    /**
+     * A hash of an online duel's state in seat 0's frame ([mirrored]: this copy is seat 1's, whose
+     * field is mirrored), so a phone's copy can be compared with the server's. Uses only what the
+     * rules decide (no drawing-only values).
+     */
+    fun stateHash(mirrored: Boolean): Int {
+        var h = 17
+        fun mix(v: Int) {
+            h = h * 31 + v
+        }
+        for (r in 0 until board.rows) for (c0 in 0 until board.cols) {
+            val c = if (mirrored) board.cols - 1 - c0 else c0
+            mix(board[r, c]?.element?.ordinal ?: if (board.isWall(r, c)) 100 else -1)
+        }
+        for (side in if (mirrored) listOf(Side.ENEMY, Side.PLAYER) else listOf(Side.PLAYER, Side.ENEMY)) {
+            val k = caster(side)
+            mix(k.hp)
+            mix(k.castLane)
+            mix(k.castElement?.ordinal ?: -1)
+            mix(if (k.castWallColumn < 0 || !mirrored) k.castWallColumn else board.cols - 1 - k.castWallColumn)
+            mix(if (k.castMove == RefreshAll) 1 else 0)
+            mix(k.castElapsed.toRawBits())
+        }
+        mix(flying.size)
+        mix(phase.ordinal)
+        mix(time.toRawBits())
+        return h
     }
 
     /**

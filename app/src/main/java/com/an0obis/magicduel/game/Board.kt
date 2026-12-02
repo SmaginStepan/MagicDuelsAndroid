@@ -299,6 +299,24 @@ class Board(val rows: Int = Rules.ROWS, val cols: Int = Rules.COLS) {
         for (r in 0 until rows) for (c in 0 until cols) get(r, c)?.let { action(r, c, it) }
     }
 
+    /**
+     * A copy with left and right swapped: the field as the other side of an online duel sees it (its
+     * globes and walls keep their looks; who made them swaps sides).
+     */
+    fun mirrored(): Board {
+        val b = Board(rows, cols)
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val m = cols - 1 - c
+            cells[r][c]?.let { g -> b.cells[r][m] = Globe(g.element, g.look, g.owner?.opponent).apply { drawCol = m.toFloat(); drawRow = r.toFloat() } }
+            if (walls[r][c]) {
+                b.walls[r][m] = true
+                b.wallLooks[r][m] = wallLooks[r][c]
+                b.wallOwners[r][m] = wallOwners[r][c]?.opponent
+            }
+        }
+        return b
+    }
+
     /** Rows as text such as "F.W#E", # a wall (used by tests and for debugging). */
     fun describe(): List<String> = (0 until rows).map { r ->
         (0 until cols).joinToString("") { c ->

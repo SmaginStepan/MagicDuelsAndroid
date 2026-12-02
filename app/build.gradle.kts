@@ -17,6 +17,10 @@ val localProps = Properties().apply {
 }
 fun scoreProp(key: String): String = "\"" + (localProps.getProperty(key) ?: "").replace("\"", "\\\"") + "\""
 
+// The PvP duel server (server/, PVP.md): its address comes from local.properties too, e.g.
+//   pvp.url=https://scores.preferansmaster.com/pvp
+// Without it the PvP duel button says online duels are coming soon.
+
 // AdMob (the interstitial after "Skip (watch ad)" on the victory card): the app and ad unit IDs come from
 // local.properties too, e.g.
 //   ads.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
@@ -42,6 +46,7 @@ android {
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
         buildConfigField("String", "SCORE_API_KEY", scoreProp("score.apiKey"))
         buildConfigField("String", "SCORE_SECRET", scoreProp("score.secret"))
+        buildConfigField("String", "PVP_URL", scoreProp("pvp.url"))
         buildConfigField("String", "ADS_INTERSTITIAL", "\"$adsInterstitial\"")
         manifestPlaceholders["admobAppId"] = adsAppId
     }
@@ -63,5 +68,7 @@ android {
 
 dependencies {
     implementation(libs.play.services.ads)
+    // The PvP duel server's WebSocket.
+    implementation(libs.okhttp)
     testImplementation(libs.junit)
 }

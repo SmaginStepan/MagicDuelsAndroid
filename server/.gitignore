@@ -1,0 +1,4 @@
+# Build output, the local database and test bot identities (see PVP.md)
+/build
+/data
+testbot-*.json

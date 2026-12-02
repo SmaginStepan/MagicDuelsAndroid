@@ -1,0 +1,15 @@
+# The PvP duel server on the VPS (PVP.md): only on 127.0.0.1, behind nginx's `location /pvp/`
+# (nginx-pvp.conf). The database lives in ./data/pvp.db.
+services:
+  pvp:
+    build: .
+    container_name: magicduel-pvp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - ./data:/data
+    environment:
+      PORT: "8092"
+      DB_PATH: /data/pvp.db
+      JAVA_OPTS: "-Xmx256m"

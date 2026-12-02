@@ -104,7 +104,8 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
 - The game opens on a start menu: your **essence** in the top right corner (a tap opens the shop), the
   four element globes under the title in your element pack's look (a tap opens "Choose element pack";
   closing it goes back to the menu),
-  **Continue** (shows your level and next opponent) and **PvP duel** ("soon") as two big rows, and a
+  **Continue** (shows your level and next opponent) and **PvP duel** (your league crest, league and
+  rating once you have played; see PvP duels) as two big rows, and a
   row of three: **Leaderboard**, **Shop** and **Options** (language, sound, your name, your avatar,
   your element pack and **Restart game**, which asks first and then goes back to level 1 with the
   tutorial; it keeps your essence, streak and unlocked avatars and packs). In a duel, the **Menu**
@@ -212,5 +213,39 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
 
 Start: 4 elements (fire, water, earth, air). Lightning and shadow are already drawn and ready to unlock later.
 
+## PvP duels (`Pvp.kt`, `PvpSession.kt`, `net/PvpClient.kt`, `server/`; design in PVP.md)
+- **PvP duel** in the menu opens the PvP screen: your league crest, league, rating, wins / losses /
+  draws and a bar to the next league. At the bottom: **Play** with "Opponents online: n"; while you
+  search, "Searching for an opponent…" with the time and **Cancel**; with nobody else on the PvP
+  screen, "Too few players are online right now. Invite your friends and have fun playing together!"
+  and **Invite friends** (the phone's share sheet with the game's store link). Back returns to the menu.
+- **Rating**: a hidden Elo (starts at 1200, K 48 for the first 15 games, then 24) finds opponents; the
+  **shown rating** starts at 0, moves with the Elo and a win also adds 30% of the gap to it, so a new
+  player climbs to their real level in about 15–20 games. **Leagues** on the shown rating: Bronze
+  0–999, Silver 1000–1199, Gold 1200–1399, Platinum 1400–1599, Diamond 1600+.
+- **Matchmaking**: twice a second the server pairs searching players with the closest Elo, within
+  100 + 50 per second waited.
+- **The duel** is the ladder's duel with the player's rules on both sides: 100 HP, quick casts, shots
+  into a full row backfire, walls and Refresh all from the start, four elements; no revive (0 HP
+  loses), no tutorial, no fatality. You are bottom left; the other player's own avatar stands top right,
+  mirrored to face you, with their name, HP, what they are casting, their league crest and rating.
+  The intro shows "PvP duel", their name, league and rating. **5 minutes** of duel: then the higher HP
+  wins, equal HP is a draw; the clock stands next to the button, red for the last 30 s.
+- **Stalemate**: when neither player can cast anything that lands, the duel ends at once in a draw
+  ("The field is full: every spell would backfire"). That is when every cell holds a globe: every
+  row is full with no wall to break, so any shot bounces back, and walls can't rise (they only fill
+  empty cells). It is checked once the field is still and every shot has landed or bounced back.
+- The duel runs on the server and on both phones in fixed ticks (60 a second) from the same taps, so
+  both see the same duel; a tap counts once the server has it (the tapped spell glows meanwhile).
+- **Give up** (the Menu button's place, or Back) asks first; it is a loss. A dropped connection or
+  the app going to the background pauses the duel for both ("Opponent reconnecting… 20"); not back in
+  20 s is a loss. A match where someone didn't load is called off with no rating change.
+- **Result card**: Victory / Defeated / Draw / "Duel called off", why it ended, your league crest and
+  the rating counting from before to after, and "Promoted: …" or "Down to …" when your league changed.
+  A tap goes back to the PvP screen. Rewards are rating and league only.
+- The server's address is `pvp.url` in local.properties; without it PvP duel says online duels are coming soon.
+
 ## Not built yet
-Player levelling up / unlocking elements, PvP, buying essence (Google Play billing).
+Player levelling up / unlocking elements, buying essence (Google Play billing), Google sign-in for the
+PvP rating (reinstalling the app starts a new PvP player), the other player's element pack in PvP
+(both sides wear yours).

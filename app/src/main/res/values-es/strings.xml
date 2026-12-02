@@ -22,6 +22,48 @@
     <string name="lb_retry">Reintentar</string>
     <string name="pvp_title">Duelos PvP</string>
     <string name="pvp_msg">Próximamente: duelos en línea contra otros jugadores.</string>
+    <string name="pvp_sub">Duelos en línea contra otros jugadores</string>
+    <string name="pvp_rating">Puntuación</string>
+    <string name="pvp_record_fmt">Victorias %1$d · Derrotas %2$d · Empates %3$d</string>
+    <string name="pvp_next_fmt">%1$s a partir de %2$d</string>
+    <string name="pvp_top_league">La liga más alta</string>
+    <string name="pvp_play">Jugar</string>
+    <string name="pvp_online_fmt">Rivales en línea: %1$d</string>
+    <string name="pvp_alone">Ahora mismo hay muy pocos jugadores en línea. ¡Invita a tus amigos y divertíos jugando juntos!</string>
+    <string name="pvp_invite">Invitar amigos</string>
+    <string name="pvp_invite_text">¡Rétame a un duelo en %1$s! %2$s</string>
+    <string name="pvp_searching">Buscando rival…</string>
+    <string name="pvp_connecting">Conectando…</string>
+    <string name="pvp_offline">Sin conexión con el servidor. Reintentando…</string>
+    <string name="pvp_update">Actualiza el juego para jugar en línea.</string>
+    <string name="pvp_waiting">Esperando a tu rival…</string>
+    <string name="pvp_opponent_away_fmt">El rival se está reconectando… %1$d</string>
+    <string name="pvp_reconnecting">Reconectando…</string>
+    <string name="give_up">Rendirse</string>
+    <string name="give_up_q">¿Rendirse?</string>
+    <string name="give_up_msg">Contará como una derrota.</string>
+    <string name="keep_fighting">Seguir luchando</string>
+    <string name="pvp_draw">Empate</string>
+    <string name="pvp_void">Duelo cancelado</string>
+    <string name="pvp_over">Duelo terminado</string>
+    <string name="pvp_why_time">Se acabó el tiempo: gana quien tiene más HP</string>
+    <string name="pvp_why_time_draw">Se acabó el tiempo con el mismo HP</string>
+    <string name="pvp_why_stalemate">El campo está lleno: todo hechizo rebotaría</string>
+    <string name="pvp_why_gave_up_fmt">%1$s se ha rendido</string>
+    <string name="pvp_why_you_gave_up">Te has rendido</string>
+    <string name="pvp_why_left_fmt">%1$s abandonó el duelo</string>
+    <string name="pvp_why_you_left">Estuviste fuera demasiado tiempo</string>
+    <string name="pvp_why_void">La puntuación no cambia</string>
+    <string name="pvp_rating_fmt">Puntuación %1$d → %2$d</string>
+    <string name="pvp_promoted_fmt">¡Ascenso: %1$s!</string>
+    <string name="pvp_demoted_fmt">Descenso: %1$s</string>
+    <string-array name="league_names">
+        <item>Liga de Bronce</item>
+        <item>Liga de Plata</item>
+        <item>Liga de Oro</item>
+        <item>Liga de Platino</item>
+        <item>Liga de Diamante</item>
+    </string-array>
     <string name="ok">OK</string>
 
     <string name="language">Idioma</string>

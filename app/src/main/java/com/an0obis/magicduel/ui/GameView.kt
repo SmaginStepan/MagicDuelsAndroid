@@ -3,6 +3,7 @@ package com.an0obis.magicduel.ui
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.text.InputFilter
@@ -39,10 +40,14 @@ import com.an0obis.magicduel.game.Globe
 import com.an0obis.magicduel.game.Lesson
 import com.an0obis.magicduel.BuildConfig
 import com.an0obis.magicduel.R
+import com.an0obis.magicduel.net.PvpClient
 import com.an0obis.magicduel.net.ScoreClient
 import com.an0obis.magicduel.game.Opponent
 import com.an0obis.magicduel.game.Opponents
 import com.an0obis.magicduel.game.Projectile
+import com.an0obis.magicduel.game.Pvp
+import com.an0obis.magicduel.game.PvpDuel
+import com.an0obis.magicduel.game.PvpInput
 import com.an0obis.magicduel.game.RefreshAll
 import com.an0obis.magicduel.game.Rules
 import com.an0obis.magicduel.game.Side
@@ -50,6 +55,7 @@ import com.an0obis.magicduel.game.Spell
 import com.an0obis.magicduel.game.Tutorial
 import com.an0obis.magicduel.game.WallSpell
 import com.an0obis.magicduel.game.WallTutorial
+import org.json.JSONObject
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.PI
@@ -134,7 +140,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** The Refresh all lesson has been seen (it came later than the walls one, so it has its own flag). */
     private var refreshTutorialDone = prefs.getBoolean(KEY_REFRESH_TUTORIAL_DONE, false)
     private var played = prefs.getBoolean(KEY_PLAYED, level > 0)
-    private var battle = Battle(Opponents.forLevel(level))
+
+    /** The ladder's duel (it waits as it was while an online duel is on). */
+    private var ladder = Battle(Opponents.forLevel(level))
+
+    /** The duel on screen: the online one while it's up, else the ladder's. */
+    private val battle: Battle get() = pvpDuel?.battle ?: ladder
     private var tutorial: Lesson? = null
     private val art = Art(context.resources, context.packageName)
     private val sounds = Sounds(context)
@@ -144,6 +155,28 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         ScoreClient(BuildConfig.SCORE_URL, BuildConfig.SCORE_GAME, BuildConfig.SCORE_API_KEY, BuildConfig.SCORE_SECRET),
         prefs,
     ) { post(it) }
+
+    /**
+     * Online duels against other players (PVP.md; the server's address is in local.properties): the
+     * PvP screen and the duel. The other player sees your name, avatar and element pack.
+     */
+    private val pvp = PvpSession(PvpClient(BuildConfig.PVP_URL, prefs), prefs) {
+        JSONObject().put("name", displayName()).put("avatar", avatar.id).put("pack", pack.id)
+    }
+
+    /** The online duel on screen (null: the ladder's duel is), and the other player's avatar in it. */
+    private var pvpDuel: PvpDuel? = null
+    private var pvpAvatar: Avatar = Avatars.all.first()
+
+    /** The ladder's lesson, put aside while an online duel is on. */
+    private var ladderTutorial: Lesson? = null
+
+    /** Ticks of the online duel due to run now (see stepOnline). */
+    private var tickBudget = 0f
+
+    /** Since the online duel's result came, and since its card began to show (0 until then). */
+    private var pvpResultAge = 0f
+    private var pvpResultT = 0f
 
     // ---- settings (Options) ----
     /** "en", "ru" or "es"; first time: the phone's language if the game has it, else English. */
@@ -246,7 +279,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** The current opponent's Midjourney avatar: null for the dummies and for mages without one yet. */
     private val enemyAvatar: EnemyAvatar?
-        get() = if (battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
+        get() = if (pvpDuel != null || battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
 
     /** The game's texts in [language], whatever language the phone uses. */
     private var str: Resources = localized(language)
@@ -302,9 +335,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** Your name as shown in the duel: what you typed in Options, or "You". */
     private fun displayName(): String = playerName.ifBlank { s(R.string.default_name) }
 
-    // ---- screens: the start menu (with small dialogs) and the duel ----
-    private enum class Screen { MENU, BATTLE }
-    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK }
+    // ---- screens: the start menu (with small dialogs), the PvP screen and the duel ----
+    private enum class Screen { MENU, BATTLE, PVP }
+    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER }
     private var screen = Screen.MENU
     private var dialog: Dialog? = null
 
@@ -457,6 +490,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val r = Random(7)
         for (i in stars.indices) stars[i] = r.nextFloat()
         startBattle()
+        pvp.onDuelFound = { startPvpDuel(it) }
+        // After a reconnect the duel is rebuilt as it is now: the effects of the old copy go.
+        pvp.onDuelRebuilt = { resetEffects() }
         checkDailyGift()
         // The leaderboard gets your level (players from before it existed join with theirs).
         leaderboard.reached(level + 1, displayName())
@@ -477,12 +513,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         checkDailyGift() // the first time the app comes up on a new day
         lastFrameNanos = 0L
         Choreographer.getInstance().postFrameCallback(this)
+        // Back on the PvP screen or in an online duel: connect again (a duel rebuilds from the server's log).
+        if (screen == Screen.PVP || pvpDuel != null) pvp.open()
     }
 
     fun pause() {
         running = false
         sounds.pause()
         Choreographer.getInstance().removeFrameCallback(this)
+        // In the background the app is offline: a duel pauses for the other player (20 s at most).
+        pvp.close()
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -570,6 +610,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         endTimer = 0f
         downTimer = 0f
         reviveT = -1f
+        tickBudget = 0f
+        pvpResultAge = 0f
+        pvpResultT = 0f
         fatality = null
         endSkip.setEmpty()
         endFinish.setEmpty()
@@ -599,8 +642,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * Your collapse is decoded only once you're losing (see update), since most duels don't need it.
      */
     private fun prepareSprites() {
-        val botCast = enemyAvatar?.castRes
-        val idles = setOfNotNull(enemyAvatar?.idleAnimRes, avatar.idleAnimRes)
+        // Online, the other player's avatar: its idle loop and one of its casts (its collapse once it's losing).
+        val other = if (pvpDuel != null) pvpAvatar else null
+        val botCast = enemyAvatar?.castRes ?: other?.castRes?.first()
+        val idles = setOfNotNull(enemyAvatar?.idleAnimRes, avatar.idleAnimRes, other?.idleAnimRes)
         art.retainSheets(setOfNotNull(botCast) + idles)
         botCast?.let { art.prepareSheet(it) }
         idles.forEach { art.prepareSheet(it, Avatars.IDLE_ROWS) }
@@ -658,7 +703,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** A fresh duel at the current level; level 1 runs the tutorial until it has been beaten once. */
     private fun startBattle() {
-        battle = Battle(Opponents.forLevel(level))
+        ladder = Battle(Opponents.forLevel(level))
         art.preload(battle.elements)
         if (battle.opponent.walls) art.prepareWallBreak()
         art.prepareAvatarCast(avatar, castAnim)
@@ -841,7 +886,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val speed = max(2.5f, abs(target - shownEssence) * 1.6f) * dt
         shownEssence = if (shownEssence < target) min(target, shownEssence + speed) else max(target, shownEssence - speed)
         essencePulse = max(0f, essencePulse - dt / ESSENCE_PULSE_TIME)
-        if (dailyGift != null && dialog == null) openDialog(Dialog.DAILY)
+        // Not over the PvP screen or an online duel (it doesn't wait): it shows back at the menu.
+        if (dailyGift != null && dialog == null && screen != Screen.PVP && pvpDuel == null) openDialog(Dialog.DAILY)
     }
 
     /**
@@ -873,7 +919,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         screen = Screen.BATTLE
     }
 
-    /** Android back: close a dialog, or leave the duel for the menu. Returns false to let the app close. */
+    /**
+     * Android back: close a dialog, or leave the duel or the PvP screen for the menu; in an online duel
+     * it asks whether to give up (after the result, back to the PvP screen). Returns false to let the app close.
+     */
     fun onBack(): Boolean = when {
         // The revive popup steps back to the menu (it opens again in the duel), unless a revive is playing.
         dialog == Dialog.REVIVE -> {
@@ -884,8 +933,111 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             true
         }
         dialog != null -> { closeDialog(); true }
+        pvpDuel != null -> {
+            if (pvp.result != null) finishPvpDuel() else openDialog(Dialog.SURRENDER)
+            true
+        }
+        screen == Screen.PVP -> { leavePvp(); true }
         screen == Screen.BATTLE -> { screen = Screen.MENU; true }
         else -> false
+    }
+
+    // ================================================================ PvP: the PvP screen and online duels
+
+    /** "PvP duel" in the menu: the PvP screen (or, in a build without the server's address, "coming soon"). */
+    private fun openPvp() {
+        if (!pvp.configured) {
+            openDialog(Dialog.PVP)
+            return
+        }
+        screen = Screen.PVP
+        pvp.open()
+    }
+
+    /** Back from the PvP screen to the menu: out of the queue and offline. */
+    private fun leavePvp() {
+        pvp.cancel()
+        pvp.close()
+        screen = Screen.MENU
+    }
+
+    /** A duel was found: the duel screen shows it, the other player's avatar on the right. */
+    private fun startPvpDuel(d: PvpDuel) {
+        if (pvpDuel == null) ladderTutorial = tutorial
+        tutorial = null
+        pvpDuel = d
+        pvpAvatar = Avatars.byId(pvp.opp?.avatar)
+        dialog = null
+        screen = Screen.BATTLE
+        lastCastAnim = null
+        enemyLastCastAnim = null
+        art.preload(battle.elements)
+        art.prepareWallBreak()
+        art.prepareAvatarCast(avatar, castAnim)
+        prepareSprites()
+        resetEffects()
+    }
+
+    /** The result card was closed: back to the PvP screen (the ladder's duel waits as it was). */
+    private fun finishPvpDuel() {
+        pvp.leaveDuel()
+        pvpDuel = null
+        tutorial = ladderTutorial
+        ladderTutorial = null
+        dialog = null
+        screen = Screen.PVP
+        lastCastAnim = null
+        enemyLastCastAnim = null
+        if (battle.opponent.walls) art.prepareWallBreak()
+        prepareSprites()
+        resetEffects()
+    }
+
+    /** Invite friends: the phone's share sheet with a line about the game and its store link. */
+    private fun invite() {
+        val link = "https://play.google.com/store/apps/details?id=${context.packageName}"
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, s(R.string.pvp_invite_text, s(R.string.app_name), link))
+        try {
+            context.startActivity(Intent.createChooser(send, s(R.string.pvp_invite)))
+        } catch (e: Exception) {
+            // No app to share with: nothing to do.
+        }
+    }
+
+    /**
+     * Your tap in the duel: online it goes to the server, which applies it for both players (it shows
+     * once it comes back); in the ladder it goes straight into the duel. True if it was taken.
+     */
+    private fun act(input: PvpInput): Boolean = if (pvpDuel != null) pvp.tap(input) else when (input) {
+        is PvpInput.Cast -> battle.tryCast(input.row, input.col)
+        PvpInput.Cancel -> battle.cancelCast()
+        is PvpInput.Wall -> battle.tryCastWall(input.column)
+        PvpInput.Refresh -> battle.tryRefreshAll()
+        PvpInput.Surrender -> false
+    }
+
+    /**
+     * Runs the online duel's copy at 60 ticks a second as far as the server's heartbeats allow. It keeps
+     * a few ticks behind the newest one, so unevenly arriving packets still give smooth motion; it
+     * speeds up when it falls behind and jumps after a long hitch. Once a second of ticks it sends a checksum.
+     */
+    private fun stepOnline(d: PvpDuel, dt: Float) {
+        val behind = d.behind
+        val rate = when {
+            behind > 40 -> 3f
+            behind > 12 -> 1.5f
+            behind < 3 -> 0.85f
+            else -> 1f
+        }
+        tickBudget += dt * Pvp.TICK_RATE * rate
+        val n = if (behind > 4 * Pvp.TICK_RATE) behind - 6 else min(tickBudget.toInt(), behind)
+        tickBudget = (tickBudget - n).coerceIn(0f, 2f)
+        if (n > 0) {
+            d.advance(n)
+            pvp.sendChecksums(d)
+        }
     }
 
     // ================================================================ simulation step
@@ -897,12 +1049,27 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             stepRevive(dt)
             stepFatality()
         }
-        // The duel waits while the menu, or a popup over the duel ("Choose your avatar"), is open.
-        if (screen != Screen.BATTLE || dialog != null) return
-        battle.update(dt)
+        // The duel waits while the menu, or a popup over the duel ("Choose your avatar"), is open; an
+        // online duel goes on whatever is open (the other player doesn't wait).
+        val online = pvpDuel
+        if (screen != Screen.BATTLE || (dialog != null && online == null)) return
+        if (online != null) stepOnline(online, dt) else battle.update(dt)
         for (event in battle.drainEvents()) onEvent(event)
         // Your collapse is only needed if you lose: decode it once you're down to half your HP.
         if (battle.player.hp * 2 <= battle.player.maxHp) art.prepareSheet(avatar.defeatRes)
+        if (online != null) {
+            // The same for the other player's collapse.
+            if (battle.enemy.hp * 2 <= battle.enemy.maxHp) art.prepareSheet(pvpAvatar.defeatRes)
+            // Giving up makes no sense once it's over.
+            if (dialog == Dialog.SURRENDER && (battle.over || pvp.result != null)) dialog = null
+            // The result card shows once the duel's last magic has landed here (or at once when the
+            // duel was called off or ended while this phone was away; or if this copy is stuck).
+            val r = pvp.result
+            if (r != null) {
+                pvpResultAge += dt
+                if ((battle.over && sparks.isEmpty()) || r.outcome == "void" || r.outcome == "gone" || pvpResultAge > PVP_RESULT_WAIT) pvpResultT += dt
+            }
+        }
         tutorial?.update(dt)
         (tutorial as? WallTutorial)?.let { t ->
             // The walls lesson is seen once it ends; the Refresh all part once a refresh was done in it
@@ -988,7 +1155,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 shownHp[i]
             }
         }
-        if (battle.winner != null && sparks.isEmpty()) endTimer += dt
+        if (battle.over && sparks.isEmpty()) endTimer += dt
         // Your collapse starts as the last magic hits you.
         if ((battle.playerDown || battle.winner == Side.ENEMY) && sparks.isEmpty()) downTimer += dt
     }
@@ -1017,7 +1184,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 }
                 ringStyle[e.side.ordinal] = (ringStyle[e.side.ordinal] + 1) % Art.CAST_RING_STYLES
             }
-            is BattleEvent.CastCancelled -> {
+            // Online, the other player's cancel: a quiet note under their panel.
+            is BattleEvent.CastCancelled -> if (e.side == Side.ENEMY) {
+                afterglow[Side.ENEMY.ordinal] = 0f
+                texts += FloatText(s(R.string.cancelled), left + 0.72f * u, enemyTop + 2.05f * u, Pal.TEXT_DIM, 0.26f * u, 0.8f)
+            } else {
                 sounds.play(Sounds.Fx.UI_BACK, 0.8f)
                 // The dissolved spells pop back in; the staff lowers without a shot.
                 e.cells.forEach { tilePop[it.row][it.col] = 0f }
@@ -1073,7 +1244,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             is BattleEvent.Launched -> {
                 // The bot's drawn (vector) mage shoots a bolt line from its staff to the lane; the avatars'
                 // cast animations (yours and a bot's Midjourney one) already throw the magic, so no line.
-                if (e.side == Side.ENEMY && enemyAvatar == null) {
+                if (e.side == Side.ENEMY && enemyAvatar == null && pvpDuel == null) {
                     val from = staffTip(e.side)
                     bolts += Bolt(from.x, from.y, startX(e.side), laneY(e.lane), art.color(e.element))
                 }
@@ -1132,8 +1303,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 sounds.hit(e.element)
                 chest(e.target).let { effects.impact(e.element, it.x, it.y, 0.8f) }
             }
-            // A defeat sounds as you go down; giving up afterwards is quiet.
-            is BattleEvent.GameOver -> if (e.winner == Side.PLAYER) sounds.play(Sounds.Fx.WIN)
+            // A defeat sounds as you go down (online there is no going down: it sounds as you lose);
+            // giving up afterwards is quiet.
+            is BattleEvent.GameOver -> when {
+                e.winner == Side.PLAYER -> sounds.play(Sounds.Fx.WIN)
+                pvpDuel != null -> sounds.play(Sounds.Fx.LOSE)
+            }
+            BattleEvent.Draw -> Unit
             is BattleEvent.PlayerDown -> {
                 downTimer = 0f
                 sounds.play(Sounds.Fx.LOSE)
@@ -1244,9 +1420,25 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             onMenuTap(x, y)
             return true
         }
-        if (RectF(battleMenuButton).apply { inset(-0.2f * u, -0.2f * u) }.contains(x, y)) {
-            screen = Screen.MENU
+        if (screen == Screen.PVP) {
+            onPvpTap(x, y)
             return true
+        }
+        val online = pvpDuel != null
+        if (RectF(battleMenuButton).apply { inset(-0.2f * u, -0.2f * u) }.contains(x, y)) {
+            // Online the button gives up (it asks first).
+            if (!online) {
+                screen = Screen.MENU
+            } else if (pvp.result == null && !battle.over) {
+                openDialog(Dialog.SURRENDER)
+                sounds.play(Sounds.Fx.UI_CLICK, 0.8f)
+            }
+            return true
+        }
+        if (online) {
+            // After an online duel a tap on its result card goes back to the PvP screen.
+            if (pvp.result != null && pvpResultT > PVP_CARD_FADE + TAP_DELAY) finishPvpDuel()
+            if (battle.over || pvp.result != null) return true
         }
         if (battle.playerDown) return true // the revive popup is coming
         if (battle.winner != null) {
@@ -1285,20 +1477,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         if (battle.player.isCasting && RectF(cancelCastButton).apply { inset(-0.15f * u, -0.15f * u) }.contains(x, y)) {
             // Before Rules.CANCEL_DELAY the button isn't there yet: the tap does nothing.
-            if (battle.cancelCast()) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (act(PvpInput.Cancel)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return true
         }
         // Refresh all (from level 2): every spell is replaced after a short cast.
         if (battle.refreshUnlocked && refreshShow > 0.5f && RectF(refreshButton).apply { inset(-0.12f * u, -0.12f * u) }.contains(x, y)) {
-            if (battle.tryRefreshAll()) {
+            if (act(PvpInput.Refresh)) {
                 tappedRow = -1
                 tappedCol = -1
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             }
             return true
         }
-        // A tap on your mage opens "Choose your avatar" (the duel pauses meanwhile).
-        if (playerAvatarRect.contains(x, y)) {
+        // A tap on your mage opens "Choose your avatar" (the duel pauses meanwhile; not online, where it doesn't).
+        if (!online && playerAvatarRect.contains(x, y)) {
             avatarFromOptions = false
             openDialog(Dialog.AVATAR)
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -1308,7 +1500,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         for (col in Rules.WALL_COLUMNS) {
             if (!battle.canPlayerCastWall(col)) continue // its button is disabled
             if (!wallButtonRect(col, rect).apply { inset(-0.08f * u, -0.12f * u) }.contains(x, y)) continue
-            if (battle.tryCastWall(col)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (act(PvpInput.Wall(col))) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return true
         }
         if (x < gridLeft || y < gridTop) return true
@@ -1316,7 +1508,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val col = ((x - gridLeft) / stepSize).toInt()
         val row = ((y - gridTop) / stepSize).toInt()
         if (row !in 0 until Rules.GRID_ROWS || col !in 0 until Rules.GRID_COLS) return true
-        if (battle.tryCast(row, col)) {
+        if (act(PvpInput.Cast(row, col))) {
             tappedRow = row
             tappedCol = col
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -1334,6 +1526,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             when {
                 hit == "restart" -> restartGame()
                 hit == "cancel" -> openDialog(Dialog.OPTIONS) // the restart question comes from Options
+                hit == "give_up" -> {
+                    pvp.surrender()
+                    dialog = null
+                }
+                hit == "keep" -> dialog = null
                 hit == "ok" || hit == "close" -> closeDialog()
                 hit == "lb_retry" -> leaderboard.open(displayName())
                 hit == "avatar_open" -> {
@@ -1428,7 +1625,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 dialog = Dialog.LEADERBOARD
                 leaderboard.open(displayName())
             }
-            "pvp" -> dialog = Dialog.PVP
+            "pvp" -> openPvp()
             "options" -> dialog = Dialog.OPTIONS
             "shop" -> dialog = Dialog.SHOP
             // The essence counter opens the shop on its essence packs.
@@ -1446,6 +1643,19 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (dialog != null) dialogOpenedAt = clock
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         // Main menu buttons: a quiet click, so the menu stays calm.
+        sounds.play(Sounds.Fx.UI_MENU, MENU_CLICK_VOLUME)
+    }
+
+    /** The PvP screen's buttons: back to the menu, Play, Cancel (the search) and Invite friends. */
+    private fun onPvpTap(x: Float, y: Float) {
+        when (menuButtons.entries.firstOrNull { it.value.contains(x, y) }?.key) {
+            "back" -> leavePvp()
+            "play" -> pvp.play()
+            "search_cancel" -> pvp.cancel()
+            "invite" -> invite()
+            else -> return
+        }
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         sounds.play(Sounds.Fx.UI_MENU, MENU_CLICK_VOLUME)
     }
 
@@ -1475,6 +1685,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             drawMenu(c)
             return
         }
+        if (screen == Screen.PVP) {
+            drawPvpScreen(c)
+            return
+        }
         drawEnemyPanel(c)
         drawEnemyAvatar(c)
         drawField(c)
@@ -1488,13 +1702,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         drawCancelCast(c)
         drawRefreshButton(c)
         drawSpellGrid(c)
+        drawPendingTap(c)
         drawBolts(c)
         drawSparks(c)
         drawHitBursts(c)
         drawTexts(c)
         drawTutorial(c)
         drawBanner(c)
-        drawEndOverlay(c)
+        if (pvpDuel != null) drawPvpOverlay(c) else drawEndOverlay(c)
         drawFatality(c)
         dialog?.let { drawDialog(c, it) } // "Choose your avatar" over the paused duel
     }
@@ -1562,6 +1777,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         enemyHpRect.set(x - 0.2f * u, enemyTop, x + w + 0.2f * u, enemyTop + 0.95f * u)
 
         val chipsTop = enemyTop + 1.08f * u
+        if (pvpDuel != null) {
+            drawPvpOpponentInfo(c, x, w, chipsTop)
+            return
+        }
         if (battle.botQueue.isEmpty()) {
             label(c, s(R.string.dummy_info), x, chipsTop + 0.42f * u, 0.27f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
             return
@@ -1601,7 +1820,118 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
     }
 
+    /**
+     * Under the other player's HP bar in an online duel: what they are casting (its button in its glyph
+     * ring, with the lane or the field column), and on the right their league crest and rating.
+     */
+    private fun drawPvpOpponentInfo(c: Canvas, x: Float, w: Float, top: Float) {
+        val chip = 0.74f * u
+        val e = battle.enemy
+        val move = e.castMove
+        if (move != null && !battle.over) {
+            val shot = (move as? Spell)?.shot
+            val col = when {
+                shot != null -> art.color(shot.element)
+                move is WallSpell -> WALL_COLOR
+                else -> REFRESH_COLOR
+            }
+            rect.set(x, top, x + chip, top + chip)
+            art.drawCastRing(c, ringStyle[Side.ENEMY.ordinal], rect.centerX(), rect.centerY(), chip * CAST_RING_SIZE, col, e.castProgress, clock)
+            val size = chip.toInt().coerceAtLeast(8)
+            val img = when {
+                shot != null -> art.button(shot.element, size)
+                move is WallSpell -> art.wallButton(size)
+                else -> art.refreshButton(size)
+            }
+            c.drawBitmap(img, null, rect, bitmapPaint)
+            stroke.strokeWidth = 0.06f * u
+            stroke.color = col
+            c.drawRoundRect(rect, 0.14f * u, 0.14f * u, stroke)
+            val tag = when {
+                shot != null -> "${shot.lane + 1}"
+                move is WallSpell -> "↓${move.column + 1}"
+                else -> null
+            }
+            if (tag != null) label(c, tag, rect.right - 0.1f * u, rect.bottom - 0.08f * u, 0.26f * u, WHITE, Paint.Align.RIGHT)
+        }
+        val o = pvp.opp ?: return
+        val icon = 0.85f * u
+        val cy = top + chip / 2f
+        val rating = "${o.rating}"
+        text.textSize = 0.34f * u
+        val tw = text.measureText(rating)
+        label(c, rating, x + w, cy + 0.12f * u, 0.34f * u, Pal.TEXT, Paint.Align.RIGHT)
+        val ix = x + w - tw - 0.1f * u - icon
+        c.drawBitmap(art.image(leagueIcon(o.league)), null, RectF(ix, cy - icon / 2f, ix + icon, cy + icon / 2f), bitmapPaint)
+    }
+
+    /** Where the other player's avatar is drawn in an online duel, standing on [enemyFoot] centred on [x]. */
+    private fun opponentFrame(out: RectF, x: Float): RectF {
+        val img = art.avatarIdle(pvpAvatar)
+        val h = enemyH * PVP_OPPONENT_SCALE * pvpAvatar.scale
+        val w = h * img.width / img.height
+        out.set(x - w / 2f, enemyFoot - h, x + w / 2f, enemyFoot)
+        return out
+    }
+
+    /**
+     * The other player in an online duel: their own avatar, mirrored to face you, with its idle loop,
+     * one of its casts while they cast (it ends with the throw as the shot leaves), white hit flashes,
+     * and its collapse when you win.
+     */
+    private fun drawOpponentAvatar(c: Canvas) {
+        val a = pvpAvatar
+        val e = battle.enemy
+        val lost = battle.winner == Side.PLAYER
+        val defeat = if (lost) art.sheetIfReady(a.defeatRes) else null
+        val fade = if (lost) smooth01(endTimer / 0.8f) else 0f
+        val k = if (defeat == null) fade else 0f
+        val x = enemyX + sin(clock * 55f) * shake[1] * 0.08f * u
+        val frame = opponentFrame(RectF(), x)
+        c.save()
+        c.scale(-1f, 1f, frame.centerX(), 0f) // facing left, towards you
+        if (k > 0f) c.rotate(-DEFEAT_TILT * k, frame.centerX(), frame.bottom)
+        val castSheet = if (e.isCasting && !battle.over) art.sheetIfReady(a.castRes.first()) else null
+        val clipT = if (castSheet != null) castClipT(e, e.shortestCastTime) else 0f
+        drawAvatarShade(c, frame, 1f - 0.6f * fade)
+        avatarPaint.alpha = (255 * (1f - 0.6f * k)).toInt()
+        avatarPaint.colorFilter = if (flash[1] > 0.01f) PorterDuffColorFilter(withAlpha(WHITE, (170 * flash[1]).toInt()), PorterDuff.Mode.SRC_ATOP) else null
+        val anim = if (clipT > 0f) castSheet else null
+        if (defeat != null) {
+            drawClip(c, defeat, endTimer / DEFEAT_ANIM_TIME, frame, avatarPaint)
+            enemyLastCastAnim = null
+        } else if (anim != null) {
+            enemyLastCastFrame = drawClip(c, anim, clipT, frame, avatarPaint)
+            fadeIdleOver(c, clipT, a.idleAnimRes, art.avatarIdle(a), frame)
+            enemyLastCastAnim = anim
+            enemyCastEndedAt = -1f
+        } else {
+            drawIdle(c, a.idleAnimRes, art.avatarIdle(a), frame, avatarPaint)
+            // After the cast (or a cancel) its last pose fades into the idle one.
+            val last = enemyLastCastAnim
+            if (last != null) {
+                if (enemyCastEndedAt < 0f) enemyCastEndedAt = clock
+                val r = (clock - enemyCastEndedAt) / AVATAR_SETTLE_TIME
+                if (r >= 1f || battle.over) {
+                    enemyLastCastAnim = null
+                } else {
+                    val base = avatarPaint.alpha
+                    avatarPaint.alpha = (base * (1f - smooth01(r))).toInt()
+                    last.draw(c, enemyLastCastFrame, frame, avatarPaint)
+                    avatarPaint.alpha = base
+                }
+            }
+        }
+        avatarPaint.colorFilter = null
+        avatarPaint.alpha = 255
+        c.restore()
+    }
+
     private fun drawEnemyAvatar(c: Canvas) {
+        if (pvpDuel != null) {
+            drawOpponentAvatar(c)
+            return
+        }
         val lost = battle.winner == Side.PLAYER
         val k = if (lost) smooth01(endTimer / 0.8f) else 0f
         if (battle.opponent.kind == AvatarKind.DUMMY) {
@@ -2125,11 +2455,27 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         c.drawRoundRect(battleMenuButton, bh / 2f, bh / 2f, stroke)
         val ix = battleMenuButton.left + 0.36f * u * k
         val iy = battleMenuButton.centerY()
-        stroke.color = Pal.TEXT
-        stroke.strokeWidth = 0.045f * u * k
-        for (i in -1..1) c.drawLine(ix - 0.13f * u * k, iy + i * 0.1f * u * k, ix + 0.13f * u * k, iy + i * 0.1f * u * k, stroke)
-        label(c, s(R.string.menu), battleMenuButton.left + 0.6f * u * k, iy + 0.1f * u * k, 0.28f * u * k, Pal.TEXT, Paint.Align.LEFT)
-        label(c, s(R.string.level_fmt, level + 1), battleMenuButton.left - MENU_LABEL_GAP * u, iy + 0.13f * u * k, 0.26f * u * k, Pal.TEXT_DIM, Paint.Align.RIGHT)
+        if (pvpDuel != null) {
+            // Online the button gives up (it asks first), and the time left stands next to it.
+            val size = 0.28f * u * k
+            text.textSize = size
+            val fit = size * min(1f, (bw - 0.3f * u) / text.measureText(s(R.string.give_up)))
+            label(c, s(R.string.give_up), battleMenuButton.centerX(), iy + fit * 0.36f, fit, Pal.TEXT, Paint.Align.CENTER)
+        } else {
+            stroke.color = Pal.TEXT
+            stroke.strokeWidth = 0.045f * u * k
+            for (i in -1..1) c.drawLine(ix - 0.13f * u * k, iy + i * 0.1f * u * k, ix + 0.13f * u * k, iy + i * 0.1f * u * k, stroke)
+            label(c, s(R.string.menu), battleMenuButton.left + 0.6f * u * k, iy + 0.1f * u * k, 0.28f * u * k, Pal.TEXT, Paint.Align.LEFT)
+        }
+        val hurry = pvpDuel != null && battle.started && battle.timeLeft < PVP_HURRY_TIME
+        label(c, panelTag(), battleMenuButton.left - MENU_LABEL_GAP * u, iy + 0.13f * u * k, 0.26f * u * k, if (hurry) Pal.ENEMY_HP else Pal.TEXT_DIM, Paint.Align.RIGHT)
+    }
+
+    /** The title next to the duel's Menu button: the level, or in an online duel the time left ("4:59"). */
+    private fun panelTag(): String {
+        if (pvpDuel == null) return s(R.string.level_fmt, level + 1)
+        val t = ceil(battle.timeLeft).toInt()
+        return "%d:%02d".format(Locale.ROOT, t / 60, t % 60)
     }
 
     /**
@@ -2169,7 +2515,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val k = MENU_SCALE
         val menuLeft = right - 0.3f * u - 1.6f * u * k
         text.textSize = 0.26f * u * k
-        val titleLeft = menuLeft - MENU_LABEL_GAP * u - text.measureText(s(R.string.level_fmt, level + 1))
+        // Online the clock's width is taken as "0:00", so the button doesn't shift as the digits change.
+        val titleLeft = menuLeft - MENU_LABEL_GAP * u - text.measureText(if (pvpDuel != null) "0:00" else panelTag())
         val size = REFRESH_BUTTON * u
         val cx = titleLeft - REFRESH_GAP * u - size / 2f
         val cy = playerTop + 0.28f * u * k + REFRESH_DROP * u // a little below the title's line
@@ -2363,11 +2710,23 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cont = RectF(bx, by, bx + bw, by + 1.25f * u)
         drawButton(c, cont, s(if (played) R.string.continue_game else R.string.start_game), sub, primary = true, small = false)
         menuButtons["continue"] = cont
-        // PvP duel: a row as big as Continue (it says "soon" until online duels exist).
-        val pvp = RectF(bx, cont.bottom + 0.35f * u, bx + bw, cont.bottom + 0.35f * u + 1.25f * u)
-        drawButton(c, pvp, s(R.string.pvp_duel), s(R.string.soon), primary = false, small = false)
-        menuButtons["pvp"] = pvp
-        by = pvp.bottom + 0.55f * u
+        // PvP duel: a row as big as Continue, with your league crest and rating once you have played
+        // (it says "soon" in a build without the server's address).
+        val pvpRow = RectF(bx, cont.bottom + 0.35f * u, bx + bw, cont.bottom + 0.35f * u + 1.25f * u)
+        val rating = pvp.savedRating
+        val pvpSub = when {
+            !pvp.configured -> s(R.string.soon)
+            rating >= 0 -> leagueName(Pvp.league(rating)) + " · " + rating
+            else -> s(R.string.pvp_sub)
+        }
+        drawButton(c, pvpRow, s(R.string.pvp_duel), pvpSub, primary = false, small = false)
+        if (pvp.configured && rating >= 0) {
+            val icon = 0.95f * u
+            val iy = pvpRow.centerY() - icon / 2f
+            c.drawBitmap(art.image(leagueIcon(Pvp.league(rating))), null, RectF(pvpRow.left + 0.2f * u, iy, pvpRow.left + 0.2f * u + icon, iy + icon), bitmapPaint)
+        }
+        menuButtons["pvp"] = pvpRow
+        by = pvpRow.bottom + 0.55f * u
         val sgap = 0.25f * u
         val sw = (bw - 2 * sgap) / 3f
         listOf(
@@ -3318,6 +3677,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         val (title, message) = when (d) {
             Dialog.RESTART -> s(R.string.restart_q) to s(R.string.restart_msg)
+            Dialog.SURRENDER -> s(R.string.give_up_q) to s(R.string.give_up_msg)
             else -> s(R.string.pvp_title) to s(R.string.pvp_msg)
         }
         val w = min(width - 1.6f * u, 7f * u)
@@ -3335,14 +3695,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         label(c, title, cx, card.top + 0.9f * u, 0.5f * u, GOLD, Paint.Align.CENTER)
         lines.forEachIndexed { i, s -> label(c, s, cx, card.top + 1.55f * u + i * 0.46f * u, 0.32f * u, Pal.TEXT, Paint.Align.CENTER) }
         val bTop = card.bottom - 1.1f * u
-        if (d == Dialog.RESTART) {
+        if (d == Dialog.RESTART || d == Dialog.SURRENDER) {
             val half = (w - 0.9f * u) / 2f
             val yes = RectF(card.left + 0.3f * u, bTop, card.left + 0.3f * u + half, bTop + 0.8f * u)
             val no = RectF(card.right - 0.3f * u - half, bTop, card.right - 0.3f * u, bTop + 0.8f * u)
-            drawButton(c, yes, s(R.string.restart), null, primary = false, small = true, danger = true)
-            drawButton(c, no, s(R.string.cancel), null, primary = false, small = true)
-            dialogButtons["restart"] = yes
-            dialogButtons["cancel"] = no
+            val restart = d == Dialog.RESTART
+            drawButton(c, yes, s(if (restart) R.string.restart else R.string.give_up), null, primary = false, small = true, danger = true)
+            drawButton(c, no, s(if (restart) R.string.cancel else R.string.keep_fighting), null, primary = false, small = true)
+            dialogButtons[if (restart) "restart" else "give_up"] = yes
+            dialogButtons[if (restart) "cancel" else "keep"] = no
         } else {
             val ok = RectF(cx - 1.4f * u, bTop, cx + 1.4f * u, bTop + 0.8f * u)
             drawButton(c, ok, s(R.string.ok), null, primary = false, small = true)
@@ -3418,6 +3779,262 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         avatarPaint.colorFilter = null
         c.restore()
+    }
+
+    /** Online, the spell you tapped glows while your tap travels to the server and back. */
+    private fun drawPendingTap(c: Canvas) {
+        if (pvpDuel == null) return
+        val p = pvp.pending as? PvpInput.Cast ?: return
+        val x0 = gridLeft + p.col * (tile + tileGap)
+        val y0 = gridTop + p.row * (tile + tileGap)
+        rect.set(x0, y0, x0 + tile, y0 + tile)
+        rect.inset(-0.04f * u, -0.04f * u)
+        stroke.color = withAlpha(GOLD, (190 + 65 * sin(clock * 18f)).toInt())
+        stroke.strokeWidth = 0.08f * u
+        c.drawRoundRect(rect, 0.22f * u, 0.22f * u, stroke)
+    }
+
+    // ================================================================ PvP screen, online duel overlays and result
+
+    private fun leagueName(league: Int): String = str.getStringArray(R.array.league_names)[league.coerceIn(0, LEAGUE_ICONS.lastIndex)]
+
+    private fun leagueIcon(league: Int): Int = LEAGUE_ICONS[league.coerceIn(0, LEAGUE_ICONS.lastIndex)]
+
+    private fun leagueColor(league: Int): Int = LEAGUE_COLORS[league.coerceIn(0, LEAGUE_COLORS.lastIndex)]
+
+    /**
+     * The PvP screen: your league crest (glowing in its colour), league and rating, your wins, losses and
+     * draws, and how far the next league is; at the bottom Play with how many opponents are online, or
+     * the search with Cancel, or (nobody else here) the message and Invite friends, or the connection state.
+     */
+    private fun drawPvpScreen(c: Canvas) {
+        menuButtons.clear()
+        val cx = width / 2f
+        val top = safeTop.toFloat()
+
+        // Back to the menu, top left.
+        val back = RectF(0.35f * u, top + 0.35f * u, 0.35f * u + 2.3f * u, top + 0.35f * u + 0.75f * u)
+        fill.color = withAlpha(Pal.CARD, 220)
+        c.drawRoundRect(back, back.height() / 2f, back.height() / 2f, fill)
+        stroke.color = Pal.PANEL_EDGE
+        stroke.strokeWidth = 0.035f * u
+        c.drawRoundRect(back, back.height() / 2f, back.height() / 2f, stroke)
+        stroke.color = Pal.TEXT
+        stroke.strokeWidth = 0.06f * u
+        val ax = back.left + 0.42f * u
+        val ay = back.centerY()
+        c.drawLine(ax + 0.12f * u, ay - 0.18f * u, ax - 0.06f * u, ay, stroke)
+        c.drawLine(ax - 0.06f * u, ay, ax + 0.12f * u, ay + 0.18f * u, stroke)
+        label(c, s(R.string.menu), back.left + 0.7f * u, ay + 0.11f * u, 0.32f * u, Pal.TEXT, Paint.Align.LEFT)
+        menuButtons["back"] = RectF(back).apply { inset(-0.2f * u, -0.2f * u) }
+
+        val bottom = height - safeBottom.toFloat()
+        val bw = min(width - 1.8f * u, 6.6f * u)
+        val buttonTop = bottom - 3.3f * u
+        // The crest and the texts under it fill the room above the buttons.
+        val roomTop = top + 1.4f * u
+        val roomBottom = buttonTop - 1.9f * u
+        label(c, s(R.string.pvp_duel), cx, roomTop + 0.4f * u, 0.8f * u, GOLD, Paint.Align.CENTER)
+
+        val me = pvp.me
+        val rating = me?.rating ?: pvp.savedRating.coerceAtLeast(0)
+        val league = Pvp.league(rating)
+        val color = leagueColor(league)
+        val textsH = 3.6f * u
+        val iconSize = min(min(5f * u, width * 0.55f), roomBottom - roomTop - 1.1f * u - textsH).coerceAtLeast(2f * u)
+        val iconTop = roomTop + 1.0f * u + (roomBottom - roomTop - 1.0f * u - textsH - iconSize) / 2f
+        val iconCy = iconTop + iconSize / 2f + sin(clock * 1.6f) * 0.06f * u
+        val halo = iconSize * (0.62f + 0.04f * sin(clock * 2.2f))
+        fill.shader = RadialGradient(cx, iconCy, halo, withAlpha(color, 90), withAlpha(color, 0), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, iconCy, halo, fill)
+        fill.shader = null
+        c.drawBitmap(art.image(leagueIcon(league)), null, RectF(cx - iconSize / 2f, iconCy - iconSize / 2f, cx + iconSize / 2f, iconCy + iconSize / 2f), bitmapPaint)
+
+        var y = iconTop + iconSize + 0.75f * u
+        label(c, leagueName(league), cx, y, 0.52f * u, mix(color, WHITE, 0.25f), Paint.Align.CENTER)
+        y += 1.15f * u
+        label(c, "$rating", cx, y, 0.9f * u, Pal.TEXT, Paint.Align.CENTER)
+        y += 0.5f * u
+        label(c, s(R.string.pvp_rating), cx, y, 0.3f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
+        y += 0.6f * u
+        if (me != null) label(c, s(R.string.pvp_record_fmt, me.wins, me.losses, me.draws), cx, y, 0.3f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
+        // How far the next league is: a bar from this league's floor to the next one's.
+        y += 0.45f * u
+        val barW = min(bw, 5f * u)
+        val bar = RectF(cx - barW / 2f, y, cx + barW / 2f, y + 0.16f * u)
+        if (league < Pvp.LEAGUE_FLOORS.lastIndex) {
+            val floor = Pvp.LEAGUE_FLOORS[league]
+            val next = Pvp.LEAGUE_FLOORS[league + 1]
+            val k = ((rating - floor).toFloat() / (next - floor)).coerceIn(0f, 1f)
+            fill.color = Pal.HP_BACK
+            c.drawRoundRect(bar, bar.height() / 2f, bar.height() / 2f, fill)
+            if (k > 0f) {
+                fill.color = color
+                c.drawRoundRect(RectF(bar.left, bar.top, bar.left + bar.width() * k, bar.bottom), bar.height() / 2f, bar.height() / 2f, fill)
+            }
+            label(c, s(R.string.pvp_next_fmt, leagueName(league + 1), next), cx, bar.bottom + 0.42f * u, 0.27f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
+        } else {
+            label(c, s(R.string.pvp_top_league), cx, bar.bottom + 0.2f * u, 0.3f * u, color, Paint.Align.CENTER)
+        }
+
+        // The bottom: Play, the search, the message with Invite friends, or the connection.
+        val button = RectF(cx - bw / 2f, buttonTop, cx + bw / 2f, buttonTop + 1.25f * u)
+        val pulse = 0.6f + 0.4f * sin(clock * 4f)
+        when {
+            pvp.updateNeeded -> wrap(s(R.string.pvp_update), 0.34f * u, bw).forEachIndexed { i, line ->
+                label(c, line, cx, button.top + 0.4f * u + i * 0.48f * u, 0.34f * u, Pal.TEXT, Paint.Align.CENTER)
+            }
+            !pvp.connected || pvp.others < 0 -> {
+                val note = s(if (pvp.failing) R.string.pvp_offline else R.string.pvp_connecting)
+                wrap(note, 0.34f * u, bw).forEachIndexed { i, line ->
+                    label(c, line, cx, button.centerY() + i * 0.48f * u, 0.34f * u, Pal.TEXT_DIM, Paint.Align.CENTER, pulse)
+                }
+            }
+            pvp.stage == PvpSession.Stage.SEARCHING -> {
+                // A turning arc and the time searched, then Cancel.
+                val secs = ((android.os.SystemClock.elapsedRealtime() - pvp.searchSince) / 1000L).toInt()
+                val ty = button.top - 0.75f * u
+                label(c, s(R.string.pvp_searching) + "  %d:%02d".format(Locale.ROOT, secs / 60, secs % 60), cx, ty, 0.36f * u, Pal.TEXT, Paint.Align.CENTER)
+                val r = 0.32f * u
+                rect.set(cx - r, ty - 1.25f * u - r, cx + r, ty - 1.25f * u + r)
+                stroke.color = color
+                stroke.strokeWidth = 0.07f * u
+                c.drawArc(rect, (clock * 300f) % 360f, 260f, false, stroke)
+                drawButton(c, button, s(R.string.cancel), null, primary = false, small = false)
+                menuButtons["search_cancel"] = button
+            }
+            pvp.others == 0 -> {
+                // Nobody else is here: the message, and Invite friends instead of Play.
+                val lines = wrap(s(R.string.pvp_alone), 0.33f * u, bw)
+                lines.forEachIndexed { i, line ->
+                    label(c, line, cx, button.top - 0.35f * u - (lines.size - 1 - i) * 0.46f * u, 0.33f * u, Pal.TEXT, Paint.Align.CENTER)
+                }
+                drawButton(c, button, s(R.string.pvp_invite), null, primary = true, small = false)
+                menuButtons["invite"] = button
+            }
+            else -> {
+                drawButton(c, button, s(R.string.pvp_play), null, primary = true, small = false, titleSize = 0.56f * u)
+                menuButtons["play"] = button
+                label(c, s(R.string.pvp_online_fmt, pvp.others), cx, button.bottom + 0.55f * u, 0.3f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
+            }
+        }
+        dialog?.let { drawDialog(c, it) }
+    }
+
+    /**
+     * Over an online duel: the result card once it's over; before that, a band across the field while
+     * the duel waits (for the other player to load or come back, or for this phone to reconnect).
+     */
+    private fun drawPvpOverlay(c: Canvas) {
+        val r = pvp.result
+        if (r != null && pvpResultT > 0f) {
+            drawPvpResult(c, r)
+            return
+        }
+        val away = pvp.opponentAwayLeft
+        val note = when {
+            r != null || battle.over -> return
+            pvp.reconnecting -> s(R.string.pvp_reconnecting)
+            away >= 0 -> s(R.string.pvp_opponent_away_fmt, away)
+            !pvp.started -> s(R.string.pvp_waiting)
+            else -> return
+        }
+        val cy = fieldTop + 2.5f * fu
+        fill.color = withAlpha(BLACK, 170)
+        c.drawRect(0f, cy - 0.65f * u, width.toFloat(), cy + 0.65f * u, fill)
+        label(c, note, width / 2f, cy + 0.14f * u, 0.4f * u, Pal.TEXT, Paint.Align.CENTER, 0.7f + 0.3f * sin(clock * 4f))
+    }
+
+    /**
+     * An online duel's result: your league crest, Victory / Defeated / Draw / "Duel called off", why it
+     * ended, and your rating counting from before to after (with a note when your league changed). A
+     * win pops in over a sunburst with confetti. A tap goes back to the PvP screen.
+     */
+    private fun drawPvpResult(c: Canvas, r: PvpSession.Result) {
+        val t = pvpResultT
+        val k = smooth01(t / PVP_CARD_FADE)
+        fill.color = withAlpha(BLACK, (150 * k).toInt())
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+        val won = r.outcome == "win"
+        val (title, titleColor) = when (r.outcome) {
+            "win" -> s(R.string.victory) to GOLD
+            "loss" -> s(R.string.defeated) to Pal.ENEMY_HP
+            "draw" -> s(R.string.pvp_draw) to Pal.TEXT
+            "void" -> s(R.string.pvp_void) to Pal.TEXT_DIM
+            else -> s(R.string.pvp_over) to Pal.TEXT
+        }
+        val other = pvp.opp?.name ?: ""
+        val why = when {
+            r.outcome == "void" -> s(R.string.pvp_why_void)
+            r.outcome == "gone" -> s(R.string.pvp_why_you_left)
+            r.reason == "time" -> s(if (r.outcome == "draw") R.string.pvp_why_time_draw else R.string.pvp_why_time)
+            r.reason == "stalemate" -> s(R.string.pvp_why_stalemate)
+            r.reason == "surrender" -> if (won) s(R.string.pvp_why_gave_up_fmt, other) else s(R.string.pvp_why_you_gave_up)
+            r.reason == "disconnect" -> if (won) s(R.string.pvp_why_left_fmt, other) else s(R.string.pvp_why_you_left)
+            else -> s(if (won) R.string.beaten_fmt else R.string.wins_fmt, other)
+        }
+        val leagueAfter = Pvp.league(r.after)
+        val leagueBefore = Pvp.league(r.before)
+        val accent = leagueColor(leagueAfter)
+        val cx = width / 2f
+        val cy = fieldTop + 2.5f * fu
+        val icon = 2.1f * u
+        val card = RectF(left + 0.6f * u, cy - 3.3f * u, right - 0.6f * u, cy + 2.9f * u)
+        if (won) drawSunburst(c, cx, card.centerY(), k, accent)
+        c.save()
+        if (won) {
+            val pop = if (t < POP_TIME) 0.7f + 0.3f * backOut(t / POP_TIME) else 1f
+            c.scale(pop, pop, cx, card.centerY())
+        }
+        fill.color = withAlpha(Pal.CARD, (240 * k).toInt())
+        c.drawRoundRect(card, 0.35f * u, 0.35f * u, fill)
+        stroke.color = withAlpha(if (won) mix(GOLD, WHITE, 0.25f + 0.25f * sin(clock * 3f)) else GOLD, (200 * k).toInt())
+        stroke.strokeWidth = 0.05f * u
+        c.drawRoundRect(card, 0.35f * u, 0.35f * u, stroke)
+
+        val iconTop = card.top + 0.3f * u
+        bitmapPaint.alpha = (255 * k).toInt()
+        c.drawBitmap(art.image(leagueIcon(leagueAfter)), null, RectF(cx - icon / 2f, iconTop, cx + icon / 2f, iconTop + icon), bitmapPaint)
+        bitmapPaint.alpha = 255
+        var y = iconTop + icon + 0.85f * u
+        val titleSize = if (won) 0.8f * u * (1f + 0.04f * sin(clock * 3.2f)) else 0.8f * u
+        label(c, title, cx, y, titleSize, titleColor, Paint.Align.CENTER, k)
+        if (won) drawTwinkles(c, cx, y - 0.25f * u, card.width() * 0.42f, 0.55f * u, k, accent)
+        y += 0.65f * u
+        text.textSize = 0.34f * u
+        val room = card.width() - 0.6f * u
+        val whySize = 0.34f * u * min(1f, room / max(1f, text.measureText(why)))
+        label(c, why, cx, y, whySize, Pal.TEXT, Paint.Align.CENTER, k)
+        y += 0.75f * u
+        // The rating counts up (or down) from before to after.
+        val count = smooth01((t - PVP_CARD_FADE) / 1.2f)
+        val shown = (r.before + (r.after - r.before) * count).toInt()
+        val delta = r.after - r.before
+        val deltaText = when {
+            delta > 0 -> " (+$delta)"
+            delta < 0 -> " ($delta)"
+            else -> ""
+        }
+        val ratingColor = when {
+            delta > 0 -> GOLD
+            delta < 0 -> Pal.ENEMY_HP
+            else -> Pal.TEXT_DIM
+        }
+        label(c, s(R.string.pvp_rating_fmt, r.before, shown) + deltaText, cx, y, 0.38f * u, ratingColor, Paint.Align.CENTER, k)
+        if (leagueAfter != leagueBefore) {
+            y += 0.6f * u
+            val up = leagueAfter > leagueBefore
+            val note = s(if (up) R.string.pvp_promoted_fmt else R.string.pvp_demoted_fmt, leagueName(leagueAfter))
+            label(c, note, cx, y, 0.36f * u, if (up) mix(accent, WHITE, 0.3f) else Pal.TEXT_DIM, Paint.Align.CENTER, k * count)
+        }
+        if (t > PVP_CARD_FADE + TAP_DELAY) {
+            label(c, s(R.string.tap_continue), cx, card.bottom - 0.35f * u, 0.3f * u, Pal.TEXT_DIM, Paint.Align.CENTER, k * (0.6f + 0.4f * sin(clock * 4f)))
+        }
+        c.restore()
+        if (won) {
+            drawConfetti(c, card, t, accent, seed = 0)
+            drawConfetti(c, card, t - 0.9f, accent, seed = 1)
+        }
     }
 
     private fun drawSpellGrid(c: Canvas) {
@@ -3553,7 +4170,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cy = fieldTop + 2.5f * fu
         val imgH = 2.5f * u
         val nightmare = nightmareLabel(battle.opponent)
-        val h = 0.3f * u + imgH + 1.6f * u + if (nightmare != null) 0.6f * u else 0f
+        // Online: the other player's league and rating under their name.
+        val online = pvpDuel != null
+        val standing = if (online) pvp.opp?.let { leagueName(it.league) + " · " + it.rating } else null
+        val h = 0.3f * u + imgH + 1.6f * u + if (nightmare != null || standing != null) 0.6f * u else 0f
         val top = cy - h / 2f
         c.save()
         c.scale(pop, pop, cx, cy)
@@ -3567,6 +4187,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val o = battle.opponent
         val sprite = enemyAvatar
         val glow = when {
+            online -> pvpAvatar.glow
             o.kind == AvatarKind.DUMMY -> BANNER_DUMMY_GLOW
             sprite != null -> sprite.glow
             else -> mix(o.robeColor, WHITE, 0.3f)
@@ -3576,6 +4197,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         c.drawCircle(cx, gy, imgH * 0.65f, fill)
         fill.shader = null
         when {
+            // Their avatar, trimmed to the figure and mirrored to face you.
+            online -> {
+                val src = art.opaqueBounds(pvpAvatar.idleRes)
+                val w = imgH * src.width() / src.height()
+                bitmapPaint.alpha = (255 * a).toInt()
+                c.save()
+                c.scale(-1f, 1f, cx, 0f)
+                c.drawBitmap(art.image(pvpAvatar.idleRes), src, RectF(cx - w / 2f, foot - imgH, cx + w / 2f, foot), bitmapPaint)
+                c.restore()
+                bitmapPaint.alpha = 255
+            }
             o.kind == AvatarKind.DUMMY -> art.drawDummySprite(c, cx, foot, imgH * 0.95f, -1, 0f, 0f, a)
             sprite != null -> {
                 // Trimmed to the figure (bot frames keep room for their magic).
@@ -3587,8 +4219,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
             else -> art.drawMage(c, cx, foot, imgH * 0.9f, false, o.robeColor, true, null, 0f, clock, 0f, 0f, a)
         }
-        label(c, s(R.string.level_fmt, level + 1), cx, foot + 0.8f * u, 0.7f * u, GOLD, Paint.Align.CENTER, a)
+        label(c, if (online) s(R.string.pvp_duel) else s(R.string.level_fmt, level + 1), cx, foot + 0.8f * u, 0.7f * u, GOLD, Paint.Align.CENTER, a)
         label(c, opponentName(o), cx, foot + 1.32f * u, 0.38f * u, Pal.TEXT, Paint.Align.CENTER, a)
+        if (standing != null) label(c, standing, cx, foot + 1.95f * u, 0.36f * u, leagueColor(pvp.opp?.league ?: 0), Paint.Align.CENTER, a)
         if (nightmare != null) {
             // "Nightmare n" with its skulls, centred under the name.
             val size = 0.42f * u
@@ -4440,6 +5073,27 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** A bot sprite's height, as a multiple of [enemyH]. */
         const val ENEMY_AVATAR_SCALE = 1.05f
+
+        /** The other player's avatar frame in an online duel, as a multiple of [enemyH] (the frame has room for magic). */
+        const val PVP_OPPONENT_SCALE = 1.2f
+
+        /** An online duel's result card fades in over this long (seconds). */
+        const val PVP_CARD_FADE = 0.5f
+
+        /** The result card shows after this long (seconds) even if this phone's copy of the duel hasn't ended. */
+        const val PVP_RESULT_WAIT = 3f
+
+        /** An online duel's clock turns red for its last this many seconds. */
+        const val PVP_HURRY_TIME = 30f
+
+        /** The leagues' crests (art/leagues/) and colours, Bronze to Diamond (PVP.md). */
+        val LEAGUE_ICONS = intArrayOf(
+            R.drawable.league_bronze, R.drawable.league_silver, R.drawable.league_gold,
+            R.drawable.league_platinum, R.drawable.league_diamond,
+        )
+        val LEAGUE_COLORS = intArrayOf(
+            0xFFD9925A.toInt(), 0xFFC8D2E2.toInt(), 0xFFFFCF4A.toInt(), 0xFF8EE6DC.toInt(), 0xFF9AD6FF.toInt(),
+        )
 
         /** The Nightmare label's colour, and how many skulls show side by side before it's one and "×n". */
         val NIGHTMARE = 0xFFE5485D.toInt()

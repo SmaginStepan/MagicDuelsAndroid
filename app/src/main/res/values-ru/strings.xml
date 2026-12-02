@@ -22,6 +22,48 @@
     <string name="lb_retry">Повторить</string>
     <string name="pvp_title">PvP-дуэли</string>
     <string name="pvp_msg">Скоро: дуэли с другими игроками онлайн.</string>
+    <string name="pvp_sub">Дуэли с игроками онлайн</string>
+    <string name="pvp_rating">Рейтинг</string>
+    <string name="pvp_record_fmt">Победы %1$d · Поражения %2$d · Ничьи %3$d</string>
+    <string name="pvp_next_fmt">%1$s — с %2$d</string>
+    <string name="pvp_top_league">Высшая лига</string>
+    <string name="pvp_play">Играть</string>
+    <string name="pvp_online_fmt">Соперников онлайн: %1$d</string>
+    <string name="pvp_alone">Сейчас онлайн слишком мало игроков. Пригласите друзей и играйте вместе!</string>
+    <string name="pvp_invite">Пригласить друзей</string>
+    <string name="pvp_invite_text">Сразись со мной в %1$s! %2$s</string>
+    <string name="pvp_searching">Ищем соперника…</string>
+    <string name="pvp_connecting">Подключение…</string>
+    <string name="pvp_offline">Нет связи с сервером. Пробуем снова…</string>
+    <string name="pvp_update">Обновите игру, чтобы играть онлайн.</string>
+    <string name="pvp_waiting">Ждём соперника…</string>
+    <string name="pvp_opponent_away_fmt">Соперник переподключается… %1$d</string>
+    <string name="pvp_reconnecting">Переподключение…</string>
+    <string name="give_up">Сдаться</string>
+    <string name="give_up_q">Сдаться?</string>
+    <string name="give_up_msg">Это засчитается как поражение.</string>
+    <string name="keep_fighting">Продолжить бой</string>
+    <string name="pvp_draw">Ничья</string>
+    <string name="pvp_void">Дуэль отменена</string>
+    <string name="pvp_over">Дуэль окончена</string>
+    <string name="pvp_why_time">Время вышло: побеждает тот, у кого больше HP</string>
+    <string name="pvp_why_time_draw">Время вышло, HP поровну</string>
+    <string name="pvp_why_stalemate">Поле заполнено: любое заклинание отскочит</string>
+    <string name="pvp_why_gave_up_fmt">%1$s сдаётся</string>
+    <string name="pvp_why_you_gave_up">Вы сдались</string>
+    <string name="pvp_why_left_fmt">%1$s покидает дуэль</string>
+    <string name="pvp_why_you_left">Вас не было слишком долго</string>
+    <string name="pvp_why_void">Рейтинг не изменился</string>
+    <string name="pvp_rating_fmt">Рейтинг %1$d → %2$d</string>
+    <string name="pvp_promoted_fmt">Повышение: %1$s!</string>
+    <string name="pvp_demoted_fmt">Понижение: %1$s</string>
+    <string-array name="league_names">
+        <item>Бронзовая лига</item>
+        <item>Серебряная лига</item>
+        <item>Золотая лига</item>
+        <item>Платиновая лига</item>
+        <item>Бриллиантовая лига</item>
+    </string-array>
     <string name="ok">OK</string>
 
     <string name="language">Язык</string>
