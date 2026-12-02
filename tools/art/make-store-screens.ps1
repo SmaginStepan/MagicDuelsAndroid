@@ -1,6 +1,6 @@
 # Makes the Google Play phone screenshots in art/store/screenshots/: each raw emulator screenshot
-# (art/store/screenshots/raw/*.png, 1080x2400) framed under a caption on a 1080x2160 canvas. Play allows at
-# most 2:1, so the raw 20:9 screenshots can't be uploaded as they are.
+# (art/store/screenshots/raw/*.png, 1080x2400) framed under a caption on a 1080x1920 canvas. Play Console
+# takes phone screenshots only in 16:9 or 9:16, so the raw 20:9 screenshots can't be uploaded as they are.
 #
 #   make-store-screens.ps1
 param([string]$Raw = '', [string]$Out = '')
@@ -19,7 +19,7 @@ $shots = @(
     @{ Name = '5-shop';     Title = 'Unlock new powers';     Sub = 'Avatars, element packs and fatalities'; Frames = @('shop') }
 )
 
-$CW = 1080; $CH = 2160; $top = 280; $bottom = 40; $gap = 40
+$CW = 1080; $CH = 1920; $top = 280; $bottom = 40; $gap = 40
 function New-RoundRect([float]$x, [float]$y, [float]$rw, [float]$rh, [float]$rad) {
     $p = New-Object System.Drawing.Drawing2D.GraphicsPath; $d = 2 * $rad
     $p.AddArc($x, $y, $d, $d, 180, 90); $p.AddArc($x + $rw - $d, $y, $d, $d, 270, 90)

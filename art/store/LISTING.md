@@ -3,7 +3,7 @@
 Store art in this folder (made by `tools/art/make-store-art.ps1`):
 - `icon-512.png` — app icon, 512×512 PNG
 - `feature-graphic.png` — feature graphic, 1024×500 PNG
-- `screenshots/1-duel.png` … `5-shop.png` — phone screenshots, 1080×2160 (Play allows at most 2:1), captioned;
+- `screenshots/1-duel.png` … `5-shop.png` — phone screenshots, 1080×1920 (Play Console takes only 16:9 or 9:16), captioned;
   made by `tools/art/make-store-screens.ps1` from the raw emulator shots in `screenshots/raw/` (1080×2400).
   Upload them in this order under Phone screenshots. Tablet screenshots are optional (only needed to be featured for tablets).
 
@@ -51,7 +51,7 @@ But your opponent is casting too, and you can see its next five spells. Read its
 • Короткое обучение в первых дуэлях
 • На русском, английском и испанском языках
 
-### Español (es-ES)
+### Español (es-ES, also used for es-419 Latin America)
 **Descripción breve:**
 Duelos de hechizos de tres en raya: lanza elementos y encadena explosiones.
 
@@ -73,7 +73,7 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
 
 ## Store settings
 - **App or game:** Game. **Category:** Puzzle (alternative: Strategy).
-- **Tags:** Match 3, Puzzle, Duel, Fantasy, Magic.
+- **Tags** (Play's fixed list, up to 5): Match 3, Match-3 hybrid, Puzzle, Casual, Strategy.
 - **Contact email:** your developer email (shown publicly on the listing); the privacy policy gives smagines@gmail.com.
 - **Privacy policy URL:** `https://scores.preferansmaster.com/privacy` once nginx has the route (see below);
   until then `https://scores.preferansmaster.com/pvp/privacy`, which already works and can stay. The page is
@@ -154,4 +154,7 @@ First release! Duel rival mages in fast match-3 spell battles, climb the ladder 
 <es-ES>
 ¡Primera versión! Enfréntate a magos rivales en rápidos duelos de hechizos de tres en raya, sube por la escalera de rivales, lucha en línea contra otros jugadores en cinco ligas y remata a tus rivales con fatalities.
 </es-ES>
+<es-419>
+¡Primera versión! Enfréntate a magos rivales en rápidos duelos de hechizos de tres en raya, sube por la escalera de rivales, lucha en línea contra otros jugadores en cinco ligas y remata a tus rivales con fatalities.
+</es-419>
 ```
