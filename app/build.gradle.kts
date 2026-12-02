@@ -26,8 +26,10 @@ fun scoreProp(key: String): String = "\"" + (localProps.getProperty(key) ?: "").
 //   ads.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
 //   ads.interstitial=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
 // Without them Google's official test IDs are used, which only ever show test ads.
+// ads.consentTestEea=true makes debug builds act as if in the EEA, to see the consent form (Ads.kt).
 val adsAppId = localProps.getProperty("ads.appId") ?: "ca-app-pub-3940256099942544~3347511713"
 val adsInterstitial = localProps.getProperty("ads.interstitial") ?: "ca-app-pub-3940256099942544/1033173712"
+val adsConsentTestEea = localProps.getProperty("ads.consentTestEea") == "true"
 
 // Release signing with the Play upload key: keystore.properties in the project root (not in git), e.g.
 //   storeFile=C:/Users/you/keys/arcane-duel-upload.jks
@@ -50,8 +52,8 @@ android {
         applicationId = "com.an0obis.magicduel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         buildConfigField("String", "SCORE_URL", scoreProp("score.url"))
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
@@ -59,6 +61,7 @@ android {
         buildConfigField("String", "SCORE_SECRET", scoreProp("score.secret"))
         buildConfigField("String", "PVP_URL", scoreProp("pvp.url"))
         buildConfigField("String", "ADS_INTERSTITIAL", "\"$adsInterstitial\"")
+        buildConfigField("boolean", "ADS_CONSENT_TEST_EEA", "$adsConsentTestEea")
         manifestPlaceholders["admobAppId"] = adsAppId
     }
 
@@ -91,6 +94,8 @@ android {
 
 dependencies {
     implementation(libs.play.services.ads)
+    // Google's consent form for ads (the EEA, the UK and Switzerland), the version play-services-ads uses.
+    implementation(libs.user.messaging.platform)
     // The PvP duel server's WebSocket.
     implementation(libs.okhttp)
     testImplementation(libs.junit)

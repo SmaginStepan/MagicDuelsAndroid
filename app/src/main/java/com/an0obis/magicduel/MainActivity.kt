@@ -22,10 +22,13 @@ class MainActivity : Activity() {
         }
         game = GameView(this)
         setContentView(game)
-        // The interstitial after "Skip (watch ad)" on the victory card.
+        // The interstitial after "Skip (watch ad)" on the victory card, after the consent form where one
+        // is needed; the first-launch name question waits for that form, so the two don't pile up.
         val ads = Ads(this)
-        ads.start()
+        ads.start { game.askNameIfNew() }
         game.showInterstitial = { done -> ads.showInterstitial(done) }
+        game.privacyOptionsRequired = { ads.privacyOptionsRequired }
+        game.showPrivacyOptions = { ads.showPrivacyOptions() }
         hideSystemBars()
         // Back: close a dialog, or leave the duel for the menu; on the menu, exit.
         if (Build.VERSION.SDK_INT >= 33) {

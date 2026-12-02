@@ -8,18 +8,72 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.ump.ConsentDebugSettings
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 
 /**
  * AdMob interstitials: the full-screen ad shown after "Skip (watch ad)" on the victory card. One ad is
  * loaded ahead and, once shown, the next one starts loading. The ad unit is BuildConfig.ADS_INTERSTITIAL
  * (from local.properties, else Google's test unit, see app/build.gradle.kts).
+ *
+ * Before any ad, Google's consent SDK (UMP) asks players where the law wants it (the EEA, the UK and
+ * Switzerland, some US states) whether ads may use their data; the form and its wording come from the
+ * AdMob console (Privacy & messaging), and Options has "Privacy choices" to change the answer later.
  */
 class Ads(private val activity: Activity) {
+    private val consent: ConsentInformation = UserMessagingPlatform.getConsentInformation(activity)
+    private var adsStarted = false
     private var interstitial: InterstitialAd? = null
     private var loading = false
 
-    /** Starts the Mobile Ads SDK (off the main thread) and loads the first interstitial. */
-    fun start() {
+    /**
+     * Checks for consent (showing the consent form if this player must answer it now) and starts the
+     * ads once they are allowed; [ready] runs once (main thread) when the consent form is closed or not
+     * needed, or the check failed (offline: ads then go by an earlier answer, if any).
+     */
+    fun start(ready: () -> Unit) {
+        var readyCalled = false
+        fun done() {
+            if (consent.canRequestAds()) startAds()
+            if (!readyCalled) {
+                readyCalled = true
+                ready()
+            }
+        }
+        val params = ConsentRequestParameters.Builder()
+        // Debug builds can pretend to be in the EEA to see the form (ads.consentTestEea in local.properties).
+        if (BuildConfig.DEBUG && BuildConfig.ADS_CONSENT_TEST_EEA) {
+            params.setConsentDebugSettings(
+                ConsentDebugSettings.Builder(activity)
+                    .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA)
+                    .setForceTesting(true)
+                    .build()
+            )
+        }
+        consent.requestConsentInfoUpdate(activity, params.build(), {
+            UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { done() }
+        }, { done() })
+        // An answer from an earlier launch lets the ads start now, without waiting for the check.
+        if (consent.canRequestAds()) startAds()
+    }
+
+    /** Whether this player must be able to change their consent later (Options then shows "Privacy choices"). */
+    val privacyOptionsRequired: Boolean
+        get() = consent.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+
+    /** Shows the consent form again to change the answer ("Privacy choices" in Options). */
+    fun showPrivacyOptions() {
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) {
+            if (consent.canRequestAds()) startAds()
+        }
+    }
+
+    /** Starts the Mobile Ads SDK (off the main thread) and loads the first interstitial, once. Main thread only. */
+    private fun startAds() {
+        if (adsStarted) return
+        adsStarted = true
         Thread {
             MobileAds.initialize(activity) { activity.runOnUiThread { load() } }
         }.apply { isDaemon = true }.start()
@@ -44,12 +98,12 @@ class Ads(private val activity: Activity) {
 
     /**
      * Shows an interstitial and calls [done] (on the main thread) once it is closed; with none ready (no
-     * network, not loaded yet) [done] runs at once, so the game never waits on an ad.
+     * network, not loaded yet, no consent) [done] runs at once, so the game never waits on an ad.
      */
     fun showInterstitial(done: () -> Unit) {
         val ad = interstitial
         if (ad == null) {
-            load()
+            if (adsStarted) load()
             done()
             return
         }

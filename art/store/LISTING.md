@@ -130,10 +130,15 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
 ## Before the first upload
 - **AdMob:** without `ads.appId` / `ads.interstitial` in `local.properties` the build uses Google's test IDs and
   shows "Test Ad". Real IDs come from the AdMob console (app + interstitial ad unit, linked to this Play app).
-  Players in the EEA/UK need a consent form (Google's UMP SDK) before personalised ads.
-- **Privacy policy:** live at `https://scores.preferansmaster.com/pvp/privacy`. For the shorter `/privacy`, run once
-  (it asks for the sudo password): `ssh -t aac-vps "sudo sh ~/MagicDuelPvp/install-nginx.sh"`.
-- **Version:** versionCode 1, versionName 0.1.0 (app/build.gradle.kts). Every later upload needs a higher versionCode.
+- **Ads consent (EEA, UK, Switzerland):** the game asks through Google's UMP SDK (Ads.kt) before any ad loads,
+  and Options has "Privacy choices" to change the answer. The form itself comes from the AdMob console:
+  **Privacy & messaging → European regulations → create and publish a message** for this app, or real players
+  see no form (and get no ads there). To see the form in a debug build anywhere, put `ads.consentTestEea=true`
+  in `local.properties`.
+- **Privacy policy:** live at `https://scores.preferansmaster.com/privacy` (and `/pvp/privacy`); the game opens
+  it from Options → Privacy policy.
+- **Version:** versionCode 1 / 0.1.0 is the first closed-test upload; the next upload is versionCode 2 / 0.1.1
+  (app/build.gradle.kts). Every later upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a

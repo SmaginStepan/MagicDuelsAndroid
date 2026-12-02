@@ -75,6 +75,8 @@
     <string name="default_name">Вы</string>
     <string name="save">Сохранить</string>
     <string name="close">Закрыть</string>
+    <string name="privacy_policy">Политика приватности</string>
+    <string name="privacy_choices">Настройки приватности</string>
     <string name="restart_game">Начать заново</string>
     <string name="restart_q">Начать заново?</string>
     <string name="restart_msg">Вы вернётесь на уровень 1, и обучение начнётся снова. Текущий прогресс будет потерян.</string>

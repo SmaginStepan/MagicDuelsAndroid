@@ -239,6 +239,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     var showInterstitial: ((() -> Unit) -> Unit)? = null
 
+    /**
+     * Whether Options shows "Privacy choices" next to "Privacy policy" (players asked for ads consent:
+     * the EEA, the UK and Switzerland), and what it opens; both set by the activity.
+     */
+    var privacyOptionsRequired: () -> Boolean = { false }
+    var showPrivacyOptions: (() -> Unit)? = null
+
     /** True once "Skip (watch ad)" was tapped, until the next duel starts: a second tap doesn't skip twice. */
     private var skipping = false
 
@@ -496,11 +503,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         checkDailyGift()
         // The leaderboard gets your level (players from before it existed join with theirs).
         leaderboard.reached(level + 1, displayName())
-        // The first time the app opens, it asks your name (once, and only if you haven't set one;
-        // you can change it in Options).
+    }
+
+    /**
+     * The first time the app opens, it asks your name (once, and only if you haven't set one; you can
+     * change it in Options). The activity calls this once the ads consent form is out of the way.
+     */
+    fun askNameIfNew() {
         if (!prefs.getBoolean(KEY_NAME_ASKED, false) && playerName.isBlank()) {
             prefs.edit().putBoolean(KEY_NAME_ASKED, true).apply()
-            post { editName(first = true) }
+            post { editName(first = true) } // after the first layout: the dialog's padding uses u
         }
     }
 
@@ -991,6 +1003,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (battle.opponent.walls) art.prepareWallBreak()
         prepareSprites()
         resetEffects()
+    }
+
+    /** The privacy policy (Options), in the phone's browser. */
+    private fun openPrivacyPolicy() {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL)))
+        } catch (e: Exception) {
+            // No browser: nothing to do.
+        }
     }
 
     /** Invite friends: the phone's share sheet with a line about the game and its store link. */
@@ -1592,6 +1613,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     save()
                 }
                 hit == "name" -> editName()
+                hit == "privacy_policy" -> openPrivacyPolicy()
+                hit == "privacy_choices" -> showPrivacyOptions?.invoke()
                 hit == "restart_open" -> openDialog(Dialog.RESTART)
                 hit != null && hit.startsWith("lang_") -> setLanguage(hit.removePrefix("lang_"))
                 hit == "collect" -> collectGift()
@@ -3298,8 +3321,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Options: language, sound effects on/off, your name, and "Restart game" (with its own
-     * confirmation). Changes apply and are saved at once.
+     * Options: language, sound effects on/off, your name, avatar and element pack, the privacy policy
+     * (and "Privacy choices" where ads need consent), and "Restart game" (with its own confirmation).
+     * Changes apply and are saved at once.
      */
     private fun drawOptions(c: Canvas) {
         val w = min(width - 1.6f * u, 7f * u)
@@ -3308,7 +3332,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val avatarH = 3.6f * u
         val packH = 1.3f * u
         val creditH = 0.45f * u
-        val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + 2 * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u + rowH + 0.35f * u + rowH + creditH + pad
+        val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + 2 * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u +
+            rowH + 0.3f * u + rowH + 0.35f * u + rowH + creditH + pad
         val cx = width / 2f
         val cy = height / 2f
         dialogCard.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
@@ -3370,6 +3395,19 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         y += avatarH + 0.3f * u
         drawPackRow(c, x0, x1, y, packH, bw)
         y += packH + 0.3f * u + 0.25f * u
+
+        // The privacy policy (opens in the browser) and, for players asked for ads consent, "Privacy
+        // choices" to change that answer: one row, split in two when both are there.
+        val choices = privacyOptionsRequired()
+        val policy = RectF(x0, y, if (choices) cx - gap / 2f else x1, y + rowH)
+        drawButton(c, policy, s(R.string.privacy_policy), null, primary = false, small = true)
+        dialogButtons["privacy_policy"] = policy
+        if (choices) {
+            val options = RectF(cx + gap / 2f, y, x1, y + rowH)
+            drawButton(c, options, s(R.string.privacy_choices), null, primary = false, small = true)
+            dialogButtons["privacy_choices"] = options
+        }
+        y += rowH + 0.3f * u
 
         val restart = RectF(x0, y, x1, y + rowH)
         drawButton(c, restart, s(R.string.restart_game), null, primary = false, small = true, danger = true)
@@ -4978,6 +5016,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** Longest player name. */
         const val NAME_MAX = 14
+
+        /** The privacy policy (server/src/main/resources/privacy.html, the same page as on the Play listing). */
+        const val PRIVACY_URL = "https://scores.preferansmaster.com/privacy"
 
         /** Volume of the main menu buttons' click (Options buttons use 0.8). */
         const val MENU_CLICK_VOLUME = 0.3f

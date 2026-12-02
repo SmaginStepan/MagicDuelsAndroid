@@ -75,6 +75,8 @@
     <string name="default_name">Tú</string>
     <string name="save">Guardar</string>
     <string name="close">Cerrar</string>
+    <string name="privacy_policy">Política de privacidad</string>
+    <string name="privacy_choices">Opciones de privacidad</string>
     <string name="restart_game">Reiniciar juego</string>
     <string name="restart_q">¿Reiniciar el juego?</string>
     <string name="restart_msg">Volverás al nivel 1 y el tutorial empezará de nuevo. Perderás tu progreso actual.</string>

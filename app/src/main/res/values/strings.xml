@@ -78,6 +78,8 @@
     <string name="default_name">You</string>
     <string name="save">Save</string>
     <string name="close">Close</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_choices">Privacy choices</string>
     <string name="restart_game">Restart game</string>
     <string name="restart_q">Restart game?</string>
     <string name="restart_msg">You go back to level 1 and the tutorial starts again. Your current progress is lost.</string>
