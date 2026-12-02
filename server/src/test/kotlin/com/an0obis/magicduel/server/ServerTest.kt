@@ -131,6 +131,15 @@ class ServerTest {
     }
 
     @Test
+    fun thePrivacyPolicyIsServed() = testApplication {
+        application { pvpModule(server) }
+        val reply = client.get("/privacy")
+        assertEquals(200, reply.status.value)
+        assertTrue(reply.headers["Content-Type"]!!.startsWith("text/html"))
+        assertTrue("Privacy Policy" in reply.bodyAsText())
+    }
+
+    @Test
     fun aBadTokenIsRefused() = testApplication {
         application { pvpModule(server) }
         val client = createClient { install(WebSockets) }

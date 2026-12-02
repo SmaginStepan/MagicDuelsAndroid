@@ -29,6 +29,17 @@ fun scoreProp(key: String): String = "\"" + (localProps.getProperty(key) ?: "").
 val adsAppId = localProps.getProperty("ads.appId") ?: "ca-app-pub-3940256099942544~3347511713"
 val adsInterstitial = localProps.getProperty("ads.interstitial") ?: "ca-app-pub-3940256099942544/1033173712"
 
+// Release signing with the Play upload key: keystore.properties in the project root (not in git), e.g.
+//   storeFile=C:/Users/you/keys/arcane-duel-upload.jks
+//   storePassword=...
+//   keyAlias=upload
+//   keyPassword=...
+// Without it the release build is unsigned (fine for checks, but Play Console won't accept it).
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.an0obis.magicduel"
     compileSdk {
@@ -55,9 +66,21 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        if (keystoreProps.getProperty("storeFile") != null) {
+            create("upload") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
     compileOptions {

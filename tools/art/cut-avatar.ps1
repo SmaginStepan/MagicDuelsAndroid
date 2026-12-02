@@ -896,5 +896,11 @@ $defeated = if ($defeatIndex -ge 0 -and -not $Only) { Join-Path $res "${base}_de
 # Enclosed dark patches are the robe's own deepest folds on black, not background, so no pockets.
 if ($BlackBg) { $hardBg = 14; $softBg = 40; if (-not $PSBoundParameters.ContainsKey('PocketSeed')) { $PocketSeed = 0 } } else { $hardBg = 32; $softBg = 84 }
 if ($Crop) { $c = @($Crop -split "[, ]+" | Where-Object { $_ }); [AvatarCut]::CropOverride = New-Object System.Drawing.Rectangle ([int]$c[0]), ([int]$c[1]), ([int]$c[2]), ([int]$c[3]) }
+else { [AvatarCut]::CropOverride = [System.Drawing.Rectangle]::Empty }   # the class outlives the run: clear an earlier -Crop
 [AvatarCut]::Run($dirs, $idle, $sheets, $defeated, $defeatIndex, $reviveIndex, $idleIndex, $noCrop, $Height, $Cols, $PocketSeed, $PocketMin, $Shadow.IsPresent, $FigureMargin, $NoWhite.IsPresent, $FillCores.IsPresent, $ColorToAlpha.IsPresent, $HotCores.IsPresent, $ReviveGlow.IsPresent, $hardBg, $softBg, $Close, $Haze.IsPresent, $FadeSides, $FadeTop.IsPresent, $Halo, $FrameBg.IsPresent, $BareMin, $Round.IsPresent, $HazeCool.IsPresent)
-& (Join-Path $PSScriptRoot 'to-webp.ps1') -Files (@($idle, $defeated) + $sheets | Where-Object { $_ })
+# The still pictures at the default quality; the animation sheets (most of the app's size) at 75, which looks the
+# same in the game and keeps the Play bundle under its 200 MB download limit.
+$stills = @($idle, $defeated) | Where-Object { $_ }
+if ($stills) { & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files $stills }
+$anims = @($sheets) | Where-Object { $_ }
+if ($anims) { & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files $anims -Quality 75 -AlphaQ 85 }

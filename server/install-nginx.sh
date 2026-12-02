@@ -1,6 +1,7 @@
 #!/bin/sh
-# Adds the PvP duel server's route (/pvp/, see nginx-pvp.conf and PVP.md) to the
-# scores.preferansmaster.com site on the VPS. Run it once, with sudo, from where it was uploaded:
+# Adds the PvP duel server's routes (/pvp/ and the privacy policy's /privacy, see nginx-pvp.conf and PVP.md)
+# to the scores.preferansmaster.com site on the VPS. Run it with sudo, from where it was uploaded (again
+# after nginx-pvp.conf changes: the snippet is copied every time, the site's config is edited only once):
 #   ssh -t aac-vps "sudo sh ~/MagicDuelPvp/install-nginx.sh"
 # The site's config is backed up first, and put back if nginx doesn't accept the change.
 set -e
@@ -17,6 +18,7 @@ fi
 if nginx -t; then
     systemctl reload nginx
     echo "PvP route is on: https://scores.preferansmaster.com/pvp/health"
+    echo "Privacy policy: https://scores.preferansmaster.com/privacy"
 else
     [ -n "$backup" ] && cp "$backup" "$site"
     echo "nginx refused the change; the site's config is back as it was." >&2

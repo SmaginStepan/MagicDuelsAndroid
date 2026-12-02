@@ -2,6 +2,7 @@ package com.an0obis.magicduel.server
 
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.withCharset
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
@@ -47,9 +48,15 @@ fun Application.pvpModule(server: PvpServer) {
         masking = false
     }
     val registrations = ConcurrentHashMap<String, MutableList<Long>>()
+    // The game's privacy policy (the Play listing links to it): https://scores.preferansmaster.com/privacy
+    // (nginx-pvp.conf) and /pvp/privacy.
+    val privacy = Application::class.java.getResource("/privacy.html")?.readText() ?: error("privacy.html is missing")
     routing {
         get("/health") {
             call.respondText(server.health(), ContentType.Application.Json)
+        }
+        get("/privacy") {
+            call.respondText(privacy, ContentType.Text.Html.withCharset(Charsets.UTF_8))
         }
         // A new identity: {name} -> {player_id, token}. The phone keeps both; the token is its password.
         post("/v1/register") {

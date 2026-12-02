@@ -6,7 +6,9 @@
 #
 # Needs Google's cwebp in tools/art/bin (not in git): download libwebp-<version>-windows-x64.zip from
 # https://storage.googleapis.com/downloads.webmproject.org/releases/webp/ and copy bin\cwebp.exe there.
-param([string[]]$Files, [int]$Quality = 92)
+#   -Quality 75 -AlphaQ 85           smaller files: cut-avatar.ps1 uses this for its big animation sheets, so the
+#                                    Play bundle stays under its 200 MB download limit (no visible difference)
+param([string[]]$Files, [int]$Quality = 92, [int]$AlphaQ = 100)
 $ErrorActionPreference = 'Stop'
 $cwebp = Join-Path $PSScriptRoot 'bin\cwebp.exe'
 if (-not (Test-Path $cwebp)) { throw "cwebp not found at $cwebp (see the comment at the top of this script)" }
@@ -17,7 +19,7 @@ if (-not $Files) {
 $before = 0; $after = 0
 foreach ($f in $Files) {
     $out = [IO.Path]::ChangeExtension($f, '.webp')
-    & $cwebp -quiet -q $Quality -alpha_q 100 -m 6 -sharp_yuv $f -o $out
+    & $cwebp -quiet -q $Quality -alpha_q $AlphaQ -m 6 -sharp_yuv $f -o $out
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $out)) { throw "cwebp failed on $f" }
     $before += (Get-Item $f).Length; $after += (Get-Item $out).Length
     Remove-Item $f

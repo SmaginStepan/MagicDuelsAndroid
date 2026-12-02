@@ -129,8 +129,13 @@ against one phone.
 ```
 .\gradlew.bat -p server test installDist
 # upload server/Dockerfile, docker-compose.yml, nginx-pvp.conf and build/install/pvp-server to ~/MagicDuelPvp
+ssh aac-vps "chmod +x ~/MagicDuelPvp/build/install/pvp-server/bin/pvp-server ~/MagicDuelPvp/build/install/pvp-server/bin/pvp-server-bot"
 ssh aac-vps "cd ~/MagicDuelPvp && docker compose up -d --build && curl -s http://127.0.0.1:8092/health"
 ```
+
+The `chmod` matters: scp from Windows drops the execute bit, and the container then restarts in a loop
+(exit 126). The server also serves the game's privacy policy (`src/main/resources/privacy.html`) at `/privacy`,
+which nginx exposes as `https://scores.preferansmaster.com/privacy` (and `/pvp/privacy`).
 
 The database stays in `~/MagicDuelPvp/data/pvp.db`. The nginx route is added once, with sudo (it needs
 the password, so the user runs it): upload `install-nginx.sh` too, then
