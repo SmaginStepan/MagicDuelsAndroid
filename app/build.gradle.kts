@@ -25,10 +25,13 @@ fun scoreProp(key: String): String = "\"" + (localProps.getProperty(key) ?: "").
 // local.properties too, e.g.
 //   ads.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
 //   ads.interstitial=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
-// Without them Google's official test IDs are used, which only ever show test ads.
+// Without them Google's official test IDs are used, which only ever show test ads. Debug builds always
+// use the test ad unit (live ads on your own phone risk the AdMob account), but the real app ID, so the
+// consent form is the one set up in the AdMob console.
 // ads.consentTestEea=true makes debug builds act as if in the EEA, to see the consent form (Ads.kt).
 val adsAppId = localProps.getProperty("ads.appId") ?: "ca-app-pub-3940256099942544~3347511713"
-val adsInterstitial = localProps.getProperty("ads.interstitial") ?: "ca-app-pub-3940256099942544/1033173712"
+val adsTestInterstitial = "ca-app-pub-3940256099942544/1033173712"
+val adsInterstitial = localProps.getProperty("ads.interstitial") ?: adsTestInterstitial
 val adsConsentTestEea = localProps.getProperty("ads.consentTestEea") == "true"
 
 // Release signing with the Play upload key: keystore.properties in the project root (not in git), e.g.
@@ -81,6 +84,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "ADS_INTERSTITIAL", "\"$adsTestInterstitial\"")
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("upload")

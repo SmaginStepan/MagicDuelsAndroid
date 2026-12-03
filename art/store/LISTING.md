@@ -128,17 +128,22 @@ and build `gradlew bundleRelease`: `app/build/outputs/bundle/release/app-release
 If the upload key is ever lost, Play support can reset it (Play App Signing keeps the real app signing key).
 
 ## Before the first upload
-- **AdMob:** without `ads.appId` / `ads.interstitial` in `local.properties` the build uses Google's test IDs and
-  shows "Test Ad". Real IDs come from the AdMob console (app + interstitial ad unit, linked to this Play app).
+- **AdMob:** the AdMob app "Arcane Duel: Clash of Elements" and its interstitial unit "Victory skip interstitial"
+  exist; their IDs are `ads.appId` / `ads.interstitial` in `local.properties` (without them builds use Google's
+  test IDs and show "Test Ad"). Release builds use the real ad unit, debug builds always the test one.
+  The AdMob app was added as "not listed on a store" (closed-test apps aren't found by its store search): once
+  the game is public on Play, open it in AdMob → App settings → **Add store** and link Google Play, or ad
+  serving stays limited.
+- **app-ads.txt:** `https://preferansmaster.com/app-ads.txt` already lists this publisher ID. AdMob reads it from
+  the **Website** in the Play listing's contact details (Store settings), so that needs to be on that domain.
 - **Ads consent (EEA, UK, Switzerland):** the game asks through Google's UMP SDK (Ads.kt) before any ad loads,
-  and Options has "Privacy choices" to change the answer. The form itself comes from the AdMob console:
-  **Privacy & messaging → European regulations → create and publish a message** for this app, or real players
-  see no form (and get no ads there). To see the form in a debug build anywhere, put `ads.consentTestEea=true`
-  in `local.properties`.
+  and Options has "Privacy choices" to change the answer. The form is the AdMob message "Arcane Duel EEA/UK
+  consent" (Privacy & messaging → European regulations; English, Russian, Spanish; Consent, Do not consent and
+  Manage options). To see the form in a debug build anywhere, put `ads.consentTestEea=true` in `local.properties`.
 - **Privacy policy:** live at `https://scores.preferansmaster.com/privacy` (and `/pvp/privacy`); the game opens
   it from Options → Privacy policy.
-- **Version:** versionCode 1 / 0.1.0 is the first closed-test upload; the next upload is versionCode 2 / 0.1.1
-  (app/build.gradle.kts). Every later upload needs a higher versionCode.
+- **Version:** versionCode 1 / 0.1.0 was the first closed-test upload (Dec 2), versionCode 2 / 0.1.1 the second
+  (Dec 3); the next upload needs versionCode 3 (app/build.gradle.kts). Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -161,5 +166,22 @@ First release! Duel rival mages in fast match-3 spell battles, climb the ladder 
 </es-ES>
 <es-419>
 ¡Primera versión! Enfréntate a magos rivales en rápidos duelos de hechizos de tres en raya, sube por la escalera de rivales, lucha en línea contra otros jugadores en cinco ligas y remata a tus rivales con fatalities.
+</es-419>
+```
+
+- Release notes for 0.1.1 (versionCode 2):
+
+```
+<en-US>
+New fatalities for the later rivals. Players in the EEA, the UK and Switzerland now choose whether ads may use their data before any ad is shown, and Options has links to the privacy policy and to your privacy choices.
+</en-US>
+<ru-RU>
+Новые фаталити для поздних соперников. Игроки из ЕЭЗ, Великобритании и Швейцарии теперь до показа рекламы выбирают, может ли она использовать их данные, а в Настройках появились ссылки на политику приватности и настройки приватности.
+</ru-RU>
+<es-ES>
+Nuevas fatalities para los últimos rivales. Los jugadores del EEE, el Reino Unido y Suiza ahora eligen si los anuncios pueden usar sus datos antes de ver ninguno, y Opciones tiene enlaces a la política de privacidad y a las opciones de privacidad.
+</es-ES>
+<es-419>
+Nuevas fatalities para los últimos rivales. Los jugadores del EEE, el Reino Unido y Suiza ahora eligen si los anuncios pueden usar sus datos antes de ver ninguno, y Opciones tiene enlaces a la política de privacidad y a las opciones de privacidad.
 </es-419>
 ```
