@@ -166,7 +166,10 @@
     <string name="skip">Skip (watch ad)</string>
     <string name="skip_free">Skip</string>
     <string name="shop_free_test">Free · test</string>
-    <string name="shop_soon_msg">Purchases are coming soon.</string>
+    <string name="shop_bought">+%1$d essence</string>
+    <string name="shop_pending">Payment pending: the essence arrives once it goes through.</string>
+    <string name="shop_unavailable">Purchases aren\'t available right now.</string>
+    <string name="shop_failed">The purchase didn\'t go through.</string>
 
     <!-- Opponents (indices from game/Opponents.kt) -->
     <string name="opponent_fmt">%1$s %2$s</string>

@@ -12,6 +12,7 @@ import com.an0obis.magicduel.ui.GameView
 
 class MainActivity : Activity() {
     private lateinit var game: GameView
+    private var billing: Billing? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +30,16 @@ class MainActivity : Activity() {
         game.showInterstitial = { done -> ads.showInterstitial(done) }
         game.privacyOptionsRequired = { ads.privacyOptionsRequired }
         game.showPrivacyOptions = { ads.showPrivacyOptions() }
+        // The shop's essence packs through Google Play; debug builds keep them free to test with.
+        if (!BuildConfig.DEBUG) {
+            val b = Billing(this)
+            b.grant = { token, amount -> game.grantPurchase(token, amount) }
+            b.onNote = { note -> game.shopNote(note) }
+            game.buyEssence = { amount -> b.buy(amount) }
+            game.essencePrice = { amount -> b.price(amount) }
+            b.start()
+            billing = b
+        }
         hideSystemBars()
         // Back: close a dialog, or leave the duel for the menu; on the menu, exit.
         if (Build.VERSION.SDK_INT >= 33) {
@@ -50,6 +61,13 @@ class MainActivity : Activity() {
         super.onResume()
         hideSystemBars()
         game.resume()
+        // A payment that was pending (or a purchase made while away) is granted on coming back.
+        billing?.restore()
+    }
+
+    override fun onDestroy() {
+        billing?.stop()
+        super.onDestroy()
     }
 
     override fun onPause() {

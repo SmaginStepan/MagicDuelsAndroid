@@ -55,8 +55,8 @@ android {
         applicationId = "com.an0obis.magicduel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
 
         buildConfigField("String", "SCORE_URL", scoreProp("score.url"))
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
@@ -104,5 +104,7 @@ dependencies {
     implementation(libs.user.messaging.platform)
     // The PvP duel server's WebSocket.
     implementation(libs.okhttp)
+    // Google Play Billing: the essence packs in the shop (Billing.kt).
+    implementation(libs.billing)
     testImplementation(libs.junit)
 }

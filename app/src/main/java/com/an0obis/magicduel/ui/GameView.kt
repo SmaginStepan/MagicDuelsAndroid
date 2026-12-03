@@ -38,6 +38,7 @@ import com.an0obis.magicduel.game.Economy
 import com.an0obis.magicduel.game.Element
 import com.an0obis.magicduel.game.Globe
 import com.an0obis.magicduel.game.Lesson
+import com.an0obis.magicduel.Billing
 import com.an0obis.magicduel.BuildConfig
 import com.an0obis.magicduel.R
 import com.an0obis.magicduel.net.PvpClient
@@ -246,6 +247,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     var privacyOptionsRequired: () -> Boolean = { false }
     var showPrivacyOptions: (() -> Unit)? = null
 
+    /**
+     * The shop's essence packs through Google Play (Billing.kt), set by the activity: [buyEssence] opens
+     * Play's purchase sheet for a pack (null in debug builds, where packs are free to test with), and
+     * [essencePrice] is a pack's price in the player's currency once Play has sent it.
+     */
+    var buyEssence: ((Int) -> Unit)? = null
+    var essencePrice: (Int) -> String? = { null }
+
     /** True once "Skip (watch ad)" was tapped, until the next duel starts: a second tap doesn't skip twice. */
     private var skipping = false
 
@@ -260,6 +269,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         prefs.getLong(KEY_LAST_CLAIM_DAY, Economy.NEVER),
         prefs.getInt(KEY_STREAK_DAY, 0),
     )
+
+    /** Every purchase (its Play purchase token) whose essence was granted, so none is granted twice. */
+    private val grantedPurchases = HashSet(prefs.getStringSet(KEY_PURCHASES, emptySet()) ?: emptySet())
 
     /** Today's gift, waiting in its popup until you collect it (null when there is none), and its day. */
     private var dailyGift: Economy.Gift? = null
@@ -372,7 +384,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         openDialog(Dialog.SHOP)
     }
 
-    /** When the shop last said purchases are coming soon (a tap on a pack in a release build). */
+    /** What the shop last said under the essence packs (a purchase, or why one didn't go through), and when. */
+    private var shopNote = ""
     private var shopNoteAt = -10f
 
     /** Time since you went down (your collapse plays over it). */
@@ -880,16 +893,56 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         sounds.play(Sounds.Fx.FREEZE, 0.9f)
     }
 
-    /** A pack in the shop: free in debug builds (to test with), "coming soon" until Google Play billing is in. */
+    /** A pack in the shop: bought through Google Play (Billing.kt), or free in debug builds (to test with). */
     private fun buyPack(amount: Int) {
+        val buy = buyEssence
+        if (buy != null) {
+            buy(amount)
+            return
+        }
         if (!BuildConfig.DEBUG) {
-            shopNoteAt = clock
+            shopSays(s(R.string.shop_unavailable))
             return
         }
         economy.add(amount)
         save()
         essencePulse = 1f
         sounds.play(Sounds.Fx.FREEZE, 0.8f)
+    }
+
+    /**
+     * Grants a bought pack's [amount] essence once per purchase [token]; the token is saved at once together
+     * with the essence, so a purchase seen again (a crash before Play consumed it) isn't granted twice.
+     * True: granted (now or before), so Billing may consume it.
+     */
+    fun grantPurchase(token: String, amount: Int): Boolean {
+        if (token in grantedPurchases) return true
+        grantedPurchases += token
+        economy.add(amount)
+        prefs.edit()
+            .putInt(KEY_ESSENCE, economy.essence)
+            .putStringSet(KEY_PURCHASES, HashSet(grantedPurchases))
+            .commit()
+        essencePulse = 1f
+        sounds.play(Sounds.Fx.FREEZE, 0.8f)
+        shopSays(s(R.string.shop_bought, amount))
+        return true
+    }
+
+    /** Says Billing's [note] under the essence packs. */
+    fun shopNote(note: Billing.Note) = shopSays(
+        s(
+            when (note) {
+                Billing.Note.PENDING -> R.string.shop_pending
+                Billing.Note.UNAVAILABLE -> R.string.shop_unavailable
+                Billing.Note.FAILED -> R.string.shop_failed
+            }
+        )
+    )
+
+    private fun shopSays(message: String) {
+        shopNote = message
+        shopNoteAt = clock
     }
 
     /** The essence counter counts toward the real amount; today's gift pops up once nothing else is open. */
@@ -2982,8 +3035,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * The shop, in four tabs: essence packs (free to test in debug builds; bought through Google Play
-     * later), then the paid avatars, element packs and fatalities, unlocked with essence, standard ones
+     * The shop, in four tabs: essence packs (bought through Google Play, Billing.kt; free to test in debug
+     * builds), then the paid avatars, element packs and fatalities, unlocked with essence, standard ones
      * before premium, three cards to a row. The card is as tall as the fullest tab, so it doesn't jump
      * when you switch. Your essence shows in the corner.
      */
@@ -3048,8 +3101,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     drawEssencePackCard(c, i, amount, r)
                     dialogButtons["pack_$amount"] = r
                 }
-                val note = 1f - smooth01((clock - shopNoteAt - 1.6f) / 0.4f)
-                if (note > 0f) label(c, s(R.string.shop_soon_msg), cx, top + essenceH + 0.4f * u, 0.26f * u, GOLD, Paint.Align.CENTER, note)
+                // What the last tap on a pack came to, fading after a while; a long message shrinks to fit.
+                val note = 1f - smooth01((clock - shopNoteAt - 2.4f) / 0.4f)
+                if (note > 0f && shopNote.isNotEmpty()) {
+                    text.textSize = 0.26f * u
+                    val size = 0.26f * u * min(1f, (w - 2 * pad) / text.measureText(shopNote))
+                    label(c, shopNote, cx, top + essenceH + 0.4f * u, size, GOLD, Paint.Align.CENTER, note)
+                }
             }
             ShopTab.AVATARS -> avatars.forEachIndexed { i, a ->
                 val r = cell(i, avatarH)
@@ -3098,7 +3156,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
         }
         label(c, "$amount", r.centerX(), r.top + ch * 0.72f, 0.46f * u, Pal.TEXT, Paint.Align.CENTER)
-        label(c, s(if (BuildConfig.DEBUG) R.string.shop_free_test else R.string.soon), r.centerX(), r.bottom - 0.2f * u, 0.24f * u, if (BuildConfig.DEBUG) Pal.PLAYER_HP else Pal.TEXT_DIM, Paint.Align.CENTER)
+        // Its price from Google Play ("···" until Play has sent it), or "Free · test" in debug builds.
+        val free = buyEssence == null && BuildConfig.DEBUG
+        val price = if (free) s(R.string.shop_free_test) else essencePrice(amount)
+        label(c, price ?: "···", r.centerX(), r.bottom - 0.2f * u, 0.24f * u, if (free) Pal.PLAYER_HP else if (price != null) GOLD else Pal.TEXT_DIM, Paint.Align.CENTER)
         stroke.color = withAlpha(ESSENCE, 110)
         stroke.strokeWidth = 0.035f * u
         c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
@@ -4974,6 +5035,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_AVATAR = "avatar"
         const val KEY_NAME_ASKED = "nameAsked"
         const val KEY_ESSENCE = "essence"
+        const val KEY_PURCHASES = "grantedPurchases"
         const val KEY_LAST_CLAIM_DAY = "lastClaimDay"
         const val KEY_STREAK_DAY = "streakDay"
         const val KEY_OWNED_AVATARS = "ownedAvatars"

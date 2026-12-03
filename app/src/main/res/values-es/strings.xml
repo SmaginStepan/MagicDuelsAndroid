@@ -159,7 +159,10 @@
     <string name="skip">Saltar (ver anuncio)</string>
     <string name="skip_free">Saltar</string>
     <string name="shop_free_test">Gratis · prueba</string>
-    <string name="shop_soon_msg">Las compras llegarán pronto.</string>
+    <string name="shop_bought">+%1$d de esencia</string>
+    <string name="shop_pending">Pago pendiente: la esencia llegará cuando se complete.</string>
+    <string name="shop_unavailable">Las compras no están disponibles ahora.</string>
+    <string name="shop_failed">La compra no se completó.</string>
 
     <string name="opponent_fmt">%1$s %2$s</string>
     <string-array name="dummy_names">

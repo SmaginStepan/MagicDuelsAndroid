@@ -159,7 +159,10 @@
     <string name="skip">Пропустить (смотреть рекламу)</string>
     <string name="skip_free">Пропустить</string>
     <string name="shop_free_test">Бесплатно · тест</string>
-    <string name="shop_soon_msg">Покупки скоро появятся.</string>
+    <string name="shop_bought">+%1$d эссенции</string>
+    <string name="shop_pending">Платёж ожидает подтверждения: эссенция придёт, когда он пройдёт.</string>
+    <string name="shop_unavailable">Покупки сейчас недоступны.</string>
+    <string name="shop_failed">Покупка не прошла.</string>
 
     <string name="opponent_fmt">%1$s %2$s</string>
     <string-array name="dummy_names">

@@ -87,7 +87,8 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
   magical characters, no blood or gore (the fatalities turn the loser to dust, a puff of smoke or sink them into the ground).
   No sexual content, no profanity, no drugs, no gambling (no real-money betting; essence can't be bought yet).
   Users interact: online PvP duels, and player-chosen names are shown on the leaderboard and to PvP opponents
-  (no chat, no other shared content). Shares location: No. Digital purchases: No (in this version).
+  (no chat, no other shared content). Shares location: No. Digital purchases: **Yes** from 0.2.0 (essence packs
+  through Google Play); it was No for 0.1.x, so the questionnaire has to be redone when 0.2.0 ships.
 - **Target audience:** 13–15, 16–17 and 18+ (not under 13, so the Families policy doesn't apply).
   "Appeals to children": No.
 - **News app:** No. **COVID-19 tracing:** No. **Government app:** No. **Financial features:** None.
@@ -105,6 +106,23 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
   - Encrypted in transit: Yes (HTTPS/WSS). Can users request deletion: Yes, by email (the privacy policy says how).
   - Required or optional: collection by the game is required for the leaderboard and PvP; ads are optional
     to watch.
+
+## Essence packs (Monetize with Play → One-time products)
+The shop's three essence packs are one-time products, bought again and again (the game consumes each purchase;
+Billing.kt). Play Console lets you add them only after a build with billing (0.2.0, versionCode 3 on) has been
+uploaded. The product IDs must match Billing.kt exactly:
+
+| Product ID | Price | Name (en / ru / es) | Description (en / ru / es) |
+|---|---|---|---|
+| `essence_10` | 0.99 | 10 essence / 10 эссенции / 10 de esencia | A handful of essence for the shop: avatars, elements and fatalities. / Горсть эссенции для магазина: аватары, стихии и фаталити. / Un puñado de esencia para la tienda: avatares, elementos y fatalities. |
+| `essence_30` | 2.49 | 30 essence / 30 эссенции / 30 de esencia | A pouch of essence for the shop: avatars, elements and fatalities. / Мешочек эссенции для магазина: аватары, стихии и фаталити. / Una bolsa de esencia para la tienda: avatares, elementos y fatalities. |
+| `essence_100` | 6.99 | 100 essence / 100 эссенции / 100 de esencia | A chest of essence for the shop: avatars, elements and fatalities. / Сундук эссенции для магазина: аватары, стихии и фаталити. / Un cofre de esencia para la tienda: avatares, elementos y fatalities. |
+
+Prices are in the account's default currency; Play converts them for other countries. A purchase is checked on
+the phone against the app's licensing key (Play Console → Monetization setup, copied into Billing.kt) and its
+essence is granted once per purchase token. Debug builds keep the packs free to test with; release builds sell
+them. To test real purchases, add your Google account under **Settings → License testing** (test cards, no
+charge) and install the game from a test track.
 
 ## Upload key (once)
 Play only accepts a signed bundle. Make the upload key once, keep the .jks file and both passwords somewhere safe
@@ -143,7 +161,8 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
 - **Privacy policy:** live at `https://scores.preferansmaster.com/privacy` (and `/pvp/privacy`); the game opens
   it from Options → Privacy policy.
 - **Version:** versionCode 1 / 0.1.0 was the first closed-test upload (Dec 2), versionCode 2 / 0.1.1 the second
-  (Dec 3); the next upload needs versionCode 3 (app/build.gradle.kts). Every upload needs a higher versionCode.
+  (Dec 3); versionCode 3 / 0.2.0 adds the essence packs (app/build.gradle.kts). Every upload needs a higher
+  versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -183,5 +202,22 @@ Nuevas fatalities para los últimos rivales. Los jugadores del EEE, el Reino Uni
 </es-ES>
 <es-419>
 Nuevas fatalities para los últimos rivales. Los jugadores del EEE, el Reino Unido y Suiza ahora eligen si los anuncios pueden usar sus datos antes de ver ninguno, y Opciones tiene enlaces a la política de privacidad y a las opciones de privacidad.
+</es-419>
+```
+
+- Release notes for 0.2.0 (versionCode 3):
+
+```
+<en-US>
+Essence packs are in the shop: buy 10, 30 or 100 essence through Google Play to unlock avatars, elements and fatalities sooner.
+</en-US>
+<ru-RU>
+В магазине появились наборы эссенции: купите 10, 30 или 100 эссенции через Google Play, чтобы быстрее открывать аватары, стихии и фаталити.
+</ru-RU>
+<es-ES>
+Ya hay paquetes de esencia en la tienda: compra 10, 30 o 100 de esencia en Google Play para desbloquear antes avatares, elementos y fatalities.
+</es-ES>
+<es-419>
+Ya hay paquetes de esencia en la tienda: compra 10, 30 o 100 de esencia en Google Play para desbloquear antes avatares, elementos y fatalities.
 </es-419>
 ```
