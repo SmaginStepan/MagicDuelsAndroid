@@ -110,6 +110,21 @@ cut with `-BlackBg -FrameBg -Height 400`.
    `stays kneeling, bent over with his head down, and never stands up or rises at any moment`. Clean the
    video-compression blocks and black streaks in smoky endings with deplate-black, but not a burrow whose dark
    mud pit is the point (deplate erases it).
+
+   **Bots 30–39** (Relax, driver7). Midjourney's job page now has *Extend → Auto / Manual* in place of *Extend
+   video → Extend manually*. Manual opens a "Describe how the video continues…" box with Start/End frame,
+   Motion Low/High, a Loop box and a black Extend button. The defeat videos are listed as `--duration 5.2s`;
+   the `/api/submit-jobs` response is unchanged. Resend wordings:
+   - `completely gone, not even his legs or boots remain` for an explode whose takes leave the opponent whole
+     or its boots standing. It fixed bots 31, 35 and 36, but not bots 30 and 32: their resends left the boots
+     or legs again, so the first jobs were kept.
+   - `instantly freezes in place, bent over with his head down, and does not move or rise at all` for an
+     opponent who stood up in every take even with "never stands up" (bot_39). Every take still rose, but in
+     some the opponent was back down early enough to use.
+
+   Where the opponent stands up, or a zoomed cape flashes past, in the middle of an ending, pull it spliced:
+   10 frames before the glitch and 30 after it (bots 31, 32 and 39 explode). Where the ending turns bad near
+   the end (rises again, a boulder grows), the pull stops early; the Clip start column gives the end.
 3. **Frames.** 40 frames each (`#grab` video screenshots at 544×720): scared from 5.2 to 9.0 s into
    `anim/bot_kk/fatal_scared/`, each ending from its start to the end into `anim/bot_kk/fatal_<ending>/`.
 4. **Cut** each with the opponent's own flags plus `-Only fatal_<clip>`; fatality clips take no part in the
@@ -123,6 +138,21 @@ cut with `-BlackBg -FrameBg -Height 400`.
    frames first (the last frame is the plate; the colour limit keeps the heap or mud the figure leaves). For dark boxes round a raised torch in a happy clip, add
    `-Plate frame_00.png -Outside` (only where the figure has a light outline, bot_17: it ate into the dark robes of bots 12, 14 and 16). Cut the clips one opponent at a time or in fresh processes: before the fix
    in cut-avatar, a `-Crop` stayed set for the next run in the same PowerShell session.
+
+   **Bots 30–39** added these cleanups (a flag here replaces the opponent's own for that clip):
+   - `tools/art/desmoke.ps1 -Dir …\fatal_<clip> -Hi 70 -Chroma 12` on the frames removes drifting smoke that
+     would otherwise be cut as dark blotches: each frame is its own plate for deplate-black -Outside.
+     - Use `-Chroma 256` on a tinted background.
+     - It also eats a dark body as dim as the smoke, so on an explode run it only on the frames after the cloud
+       covers the opponent ("desmoke from frame 14": copy those frames out, run it, copy them back).
+   - `tools/art/despeckle.ps1 -Sheet bot_kk_fatal_<clip>` on the cut sheet makes loose dark specks transparent:
+     patches under `-MinArea` (800 px) whose mean brightness is under `-DarkMax` (100). It also took bot_32's
+     dim leftover legs and bot_39's ember specks with dark rings.
+   - A smaller `-Close` (6 or 8), without `-Round`, where `-Close 18` filled the gaps between flying chunks or
+     shards with slabs.
+   - `-FrameBg` for a black wedge or bar at an edge (bot_31 and bot_37 burrow).
+   - `-FadeSides 70` where mud or dust runs to the video's sides.
+   - Leave deplate-black off on a glowing floor (bot_38): it made black blocks.
 5. Add them to its `EnemyAvatars` entry: `fatalityClips = mapOf("scared" to R.drawable.bot_kk_fatal_scared, …)`.
    An ending without a clip is drawn in code.
 
@@ -271,9 +301,79 @@ cut with `-BlackBg -FrameBg -Height 400`.
 | bot_29 Verdane | explode | 185ac5d6-1687-435b-8bc3-0aa428465686 | B (1) | 9.8 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,687` |
 | bot_29 Verdane | burrow | 50853817-bcb7-4943-8ccf-cf6275bed18f | C (2) | 11.0 s | `-FadeSides 70 -Crop 0,0,544,687` (stands up first; C crouches again, then sinks) |
 | bot_29 Verdane | happy | 1a7fe813-5f73-444c-b272-62cab47936f8 | C (2) | 9.4–12.0 s | (straightens up on her knees, arms open) |
+| bot_30 Ostrum | scared | d4b18cc2-220b-48bc-a196-5df78e1331f6 | B (1) | 5.2 s | |
+| bot_30 Ostrum | dust | 23c018c5-f3e5-43e2-921c-a20b07bddcbf | D (3) | 9.9 s | `-Close 6` (`-Close 18` filled the gaps between the flying chunks) |
+| bot_30 Ostrum | explode | dd10b841-4bfb-4d43-ad3b-396423bf20b5 | B (1) | 9.7 s | desmoke, `-Close 6 -FrameBg -FadeSides 70 -FadeTop`, despeckle (his brass boots stay standing in every take, and in the resend 65066388; B is the only take that stays down) |
+| bot_30 Ostrum | burrow | fd58daf3-4b5f-45b1-a898-6163cb8035f6 | C (2) | 10.2 s | (sinks into a grey mound) |
+| bot_30 Ostrum | happy | 7c5f1321-0140-4071-8da3-77b28eb3b6b5 | D (3) | 9.1 s | |
+| bot_31 Thalos | scared | 0c64c375-7eb9-40f3-bbf0-f9bf31e6ed01 | A (0) | 5.2 s | |
+| bot_31 Thalos | dust | d05ba28b-0358-41c4-9c4c-b49d7dbb1ee3 | D (3) | 11.2 s | |
+| bot_31 Thalos | explode | e512aa8f-81a8-4498-ba33-622d37db91cc | C (2) | 9.6–10.7 s + 11.35 s–end | desmoke from frame 15, `-FrameBg -FadeSides 70 -FadeTop`, despeckle (resent with "completely gone": no take of 649b4dfb popped; spliced past a zoomed cape at 10.8–11.3 s) |
+| bot_31 Thalos | burrow | 5c073891-ef2a-4c25-8240-20388d5f5440 | D (3) | 10.6 s | deplate-black, `-FrameBg` (a black wedge at the top edge otherwise) |
+| bot_31 Thalos | happy | e51bc567-a258-45e7-aefd-1801dd92771f | B (1) | 9.0 s | |
+| bot_32 Ravenna | scared | 2afb1243-b3e1-455f-b9f3-317dff60dcbd | C (2) | 5.2 s | `-Close 18 -Round` (with `-Close 3` her dark steel suit cut see-through, as in her shipped sheets) |
+| bot_32 Ravenna | dust | 2b1805f5-e292-4c69-be74-11517005fff1 | C (2) | 10.4 s | `-Close 6`, no `-Round` (resent at Low with "never stands up": she stood up in every take of c60576cd) |
+| bot_32 Ravenna | explode | c1c358b0-da3a-4aa3-81ce-c11145d645a3 | D (3) | 9.8–10.5 s + 10.9 s–end | desmoke from frame 14, `-Close 3 -FrameBg -FadeSides 70 -FadeTop`, no `-Round`, despeckle (spliced past her standing up at 10.55–10.85 s; despeckle took her dim leftover legs; the resend b9231d8d left her legs in every take) |
+| bot_32 Ravenna | burrow | b95796a1-6bcd-4904-a5a1-a77b4bae0b6a | D (3) | 10.6–12.2 s | (sinks into a dark red pool) |
+| bot_32 Ravenna | happy | 83d8631e-c460-4823-98ec-667a4f84c0c6 | D (3) | 9.0 s | (stands up, holds both arms up) |
+| bot_33 Gundrik | scared | 526a2754-d364-4d59-84a5-735845296c0f | A (0) | 5.2 s | desmoke |
+| bot_33 Gundrik | dust | 9ae9518f-73de-47de-a187-cf0a7f06d032 | C (2) | 11.0 s | desmoke |
+| bot_33 Gundrik | explode | ff2ad1a0-17de-49c0-9bbf-c57393db47da | D (3) | 9.9 s | desmoke, `-FadeSides 70 -FadeTop` (his staff stays on the floor) |
+| bot_33 Gundrik | burrow | 483dafa6-8cd4-426f-b69e-34b00de337a3 | D (3) | 10.6 s | desmoke, `-FadeSides 70` (the mud strip runs to the edges) |
+| bot_33 Gundrik | happy | aba70eb9-6609-4659-bfa9-034107d5244a | D (3) | 9.3 s | desmoke |
+| bot_34 Skelm | scared | f685e14b-7e55-4808-9591-ea506d727260 | B (1) | 5.2 s | |
+| bot_34 Skelm | dust | 515dc233-c2a2-4d48-8967-ab59be5653c6 | C (2) | 11.2–12.5 s | (every take rises first) |
+| bot_34 Skelm | explode | a5249171-0948-4d3e-ad10-9c02b861e305 | D (3) | 9.9–12.3 s | `-FadeSides 70 -FadeTop` (two small sticks stay on the floor in every take) |
+| bot_34 Skelm | burrow | a3d0dcf0-9eec-4f8d-94fc-6460ac920424 | D (3) | 10.9–12.6 s | `-FadeSides 70`, despeckle |
+| bot_34 Skelm | happy | 8b3cc174-6d47-40cc-82a6-ceec6611e6f3 | D (3) | 9.4 s | |
+| bot_35 Neve | scared | 507dbb5d-d951-413f-9e8a-3d4fecece722 | A (0) | 5.2 s | desmoke |
+| bot_35 Neve | dust | b4ae0b72-70e1-424e-8695-7a3e643f4235 | A (0) | 10.2 s | desmoke (the only take that stays down) |
+| bot_35 Neve | explode | 5e8024c2-8f45-4bf2-8044-125cba21af4a | C (2) | 9.8 s | desmoke, `-FadeSides 70 -FadeTop` (resent with "completely gone": in 17d2f370 she stayed whole or vanished between two frames) |
+| bot_35 Neve | burrow | f0b808cc-c2f8-4b97-a7bb-c71bb3f9fba8 | C (2) | 11.0–12.4 s | desmoke |
+| bot_35 Neve | happy | 2eff7be4-f30e-4267-8e86-35e168974e6c | B (1) | 9.4 s | desmoke |
+| bot_36 Vortigan | scared | 84ac84f4-9207-4fd6-8097-73be4798f9a6 | C (2) | 5.2 s | desmoke, despeckle (some smoke still clings to his left side) |
+| bot_36 Vortigan | dust | 57c4ee4f-dbed-4f4a-9cab-969007c9ad33 | D (3) | 11.2 s | desmoke, despeckle |
+| bot_36 Vortigan | explode | d78446ce-bc63-4df8-9c98-cdadc1473616 | B (1) | 10.2 s | desmoke, `-FadeSides 70 -FadeTop`, despeckle (resent with "not even his legs or boots remain": 2563ff1b left his boots standing; here they topple into the heap) |
+| bot_36 Vortigan | burrow | 85945496-34eb-4456-a140-557e6d5a31f2 | D (3) | 11.0 s | desmoke, despeckle |
+| bot_36 Vortigan | happy | e7eac5ef-336d-49d6-bac8-4d749ce89870 | B (1) | 9.3 s | desmoke, despeckle |
+| bot_37 Mirelle | scared | c28e3d83-4158-460b-a328-f6927a659fbf | C (2) | 5.2 s | (her dark robe is see-through, as in her idle sheet) |
+| bot_37 Mirelle | dust | 454945c8-b79f-4b2e-be29-bc985c6ec4be | A (0) | 10.7 s | |
+| bot_37 Mirelle | explode | d2b31337-f318-42f3-80ce-720edb8d2b08 | D (3) | 10.1 s | desmoke, `-FrameBg -FadeSides 70 -FadeTop`, despeckle |
+| bot_37 Mirelle | burrow | f6c5e999-1efb-491a-9365-d5fd3bd7c8e5 | D (3) | 10.4 s | `-FrameBg` (a black bar at the left otherwise) |
+| bot_37 Mirelle | happy | 2c9511cd-2c28-4b99-85da-bd8337249e5f | C (2) | 9.2 s | |
+| bot_38 Azurak | scared | bc2bbc73-5a7a-468e-952e-1b0b9e81f7a0 | C (2) | 5.2 s | |
+| bot_38 Azurak | dust | aa38d92c-0174-4b89-8b7d-0205b4c4a625 | D (3) | 10.6 s | `-FrameBg` (his blue floor glow stays as a soft dome behind the heap: deplate made black blocks, desmoke ate his armour) |
+| bot_38 Azurak | explode | 7506c3f4-c8ad-42b2-bd16-7b91a5855055 | B (1) | 9.7 s | `-FrameBg -FadeSides 70 -FadeTop` (the glow dome stays) |
+| bot_38 Azurak | burrow | 16e8d2ce-096b-4cad-8b1d-f89e981703ff | C (2) | 10.8 s | `-FrameBg -FadeSides 70` |
+| bot_38 Azurak | happy | e13c1b3a-81ef-432f-a5c4-d7686cf6c774 | B (1) | 9.3 s | `-Close 8` (`-Close 3` cut his dark armour see-through, `-Close 18` left slabs between the arm and the halos) |
+| bot_39 Pyrrhus | scared | 2d159743-51ba-4ce9-a6b5-6ae3f35ba33f | D (3) | 7.4–9.0 s | despeckle (resent at Low with "never stands up": he stood up in every take of 019681af; here he stands up too and is back down by 7.6 s; the furnace smoke plume stays) |
+| bot_39 Pyrrhus | dust | 1b20ea9c-3d3e-48ad-92b6-3e6f1e422a21 | C (2) | 10.8 s | desmoke from frame 28, despeckle, `-FadeSides 70` (resent with "instantly freezes in place": in dece6e40 he turned into a boulder that never crumbled) |
+| bot_39 Pyrrhus | explode | 41cc893c-372c-4a5a-97f9-30d1fc8c4a65 | B (1) | 9.8–10.4 s + 10.85 s–end | desmoke from frame 14, `-FadeSides 70 -FadeTop` (spliced past him standing up behind the cloud) |
+| bot_39 Pyrrhus | burrow | 83aaa8f3-8053-4cfc-880f-59efab6f0724 | C (2) | 10.6–11.3 s | despeckle (weak: he sinks behind a black ground until only his glowing head shows; every take stands up and zooms first, the resend 8417fd8d too) |
+| bot_39 Pyrrhus | happy | b6cca73e-9e90-4dd6-9272-1127ffa079b9 | B (1) | 9.3 s | (stands up with his arms spread; the resend 88b90d11 stood up too) |
 
 Each opponent is cut with its own flags (art/enemies/PLAN.md: bot_05 `-BlackBg -Close 18`, bot_06 `-BlackBg -Haze`,
 bots 7–29 `-BlackBg -Halo 30` (and per bot `-FrameBg`, `-Close 6`, `-Haze` as in the PLAN.md table), bot_03/04 `-BlackBg -FrameBg`, bot_01 none) plus the extras.
+
+Bots 30–39 use `-BlackBg -Halo 30` plus these flags:
+
+| Flags | Bots |
+|---|---|
+| `-Close 18` | 30 |
+| `-Close 3` | 31, 37, 38 |
+| `-Close 18 -Round` | 32 (changed for the clips) |
+| `-Close 3 -FrameBg` | 33 and 36 (both changed for the clips), 35, 39 |
+| `-Close 3 -FrameBg -Shadow` | 34 |
+
+Every clip of theirs is cut with `-Crop 0,0,544,H`, H as printed by its scared cut:
+
+| Bot | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| H | 672 | 700 | 708 | 694 | 720 | 720 | 698 | 710 | 716 | 681 |
+
+desmoke limits (`-Hi`/`-Chroma`): 70/12 by default (bot_33); 70/256 for bots 31, 35 and 39; 45/256 for bot_36
+(higher ate his shadowed bronze); 110/24 for bot_32. despeckle limits (`-MinArea`/`-DarkMax`): 800/100 by
+default; 4000/90 for bot_30; 2500/90 for bot_36.
 
 An earlier round (one clip per fatality extending the defeat directly; jobs a60cd2ab, 7e4f51dc, 08f022b9,
 24ef265f, ed115bf9, and the failed polymorph 9641a559) was replaced by this design.

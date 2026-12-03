@@ -384,3 +384,74 @@ Cut with `cut-avatar.ps1 -Avatar witch -DefeatSheet -BlackBg -Haze -HazeCool -Cl
 orange-brown skirt for glow too (without it the skirt was see-through). `-Close 18`: a wider close (26, 40) filled the
 gap between her hood and the staff with black in some idle frames, so it flickered; 18 leaves a small steady notch in
 the hem instead. Drawn with `scale = 1.05` (the figure fills 79% of its frame), eye at 0.724, 0.268.
+
+## Fatality clips for PvP (Google Flow, from 2026-12-02)
+
+So a player beaten online can be finished off like the bots (art/enemies/FATALITIES.md), every avatar gets the
+same five clips: `fatal_scared` and the endings `fatal_dust`, `fatal_explode`, `fatal_burrow`, `fatal_happy`
+(40 frames each, `Avatar.fatalityClips`). They face right like the avatar's other sheets; the game mirrors the
+other player's avatar to face you.
+
+**Budget:** the plan gives 50 daily Flow credits (used first) plus 1,000 monthly ones (refresh on the 27th).
+The daily 50 refresh about 24 h after the first generation that used them, not at midnight (Flow help,
+"Manage your Google Flow credits"). Veo 3.1 Lite is 10 credits a clip (720p, 8 s; Omni 1.2 Flash is 24 at
+720p, 8 at 360p). One take of each clip is 50 credits: **one avatar a day**, each run starting no sooner than
+24 h after the previous one began.
+
+**Chain** (like Midjourney's extend): the scared clip starts on the defeat's last frame
+(`anim/<name>/defeat/frame_47.png`, on pure black; the Sorceress and the Conjurer, made on white, are moved onto
+black by flood-filling the white from the border and un-blending a 3 px band from white); each ending starts on
+the scared clip's last frame, so it continues exactly where the scared clip stops. Start only, no End frame.
+Settings: Video, Frames, 9:16, Veo 3.1 Lite, x1, silent videos.
+
+Prompts (`{who}` as in the defeat prompts; the scared one says how the figure lies in the start frame):
+
+- scared: `The defeated {who} is down on his hands and knees on the ground, his staff dropped beside him, facing the
+  right edge of the frame. Silent, mouth closed the whole time, no talking, no lip movement. He stays down on his
+  knees in the same place and does not get up: slowly he lifts his head and looks up to the right, sees something
+  terrifying coming at him, his eyes go wide with fear, he trembles and shakes, raises one hand defensively and
+  cowers lower in terror. Small movements only, the figure keeps the same size and place.` + the tail
+- endings: `The terrified {who} crouches on his knees in the same place, facing the right edge of the frame. Silent,
+  mouth closed the whole time, no talking, no lip movement. He stays down on his knees and does not get up; {ending}
+  The figure keeps the same size and place.` + the tail, with `{ending}`:
+  - dust: `his whole figure quickly turns to grey stone from the knees up, cracks spread over the stone, then the stone figure crumbles and collapses into a heap of grey sand that blows away as dust, until the place where he knelt is empty.`
+  - explode: `a spell hits him and he suddenly pops like a balloon into a big cloud of red magic sparks and red smoke, and when the red cloud clears he is gone, the place where he knelt is empty.`
+  - burrow: `the ground under him turns into dark mud and he sinks straight down into it, his body and then his head, until he is gone and the ground is flat.`
+  - happy: `his face lights up with a huge happy smile with closed lips, his eyes shine with joy, he raises both hands in delight and gratitude, still kneeling in the same place.`
+- tail: `Static camera, locked-off shot, no camera movement, no zoom. The same plain pure black background, no floor, no
+  shadow. Flat 2D animation in the style of the image, the same flat colours and hard-edged shading.`
+
+**Frames:** the clips are downloaded (720p, original size) and 40 frames pulled locally with Windows' own media
+stack (WinRT `MediaComposition.GetThumbnailAsync`, exact frames), from 0 s so each ending's first frame is the
+scared clip's last. **Cut** with the avatar's own flags plus `-Only fatal_<clip>` (`-FadeTop` for explode); the
+fatality clips take no part in the crop, so its other sheets stay as they are.
+
+| Avatar | Clip | Flow title (project `63ff19d2-e356-40ba-9366-659ca3a38a50`) | Frames | Notes |
+|---|---|---|---|---|
+| mage | scared | Archmage cowering in terror (`92f368f1`) | 0–7.88 s | lifts his head, raises a hand, cowers looking up |
+| mage | dust | Archmage turns to sand (`c22f4e3a`) | 0–6.2 s | kneels up, turns to stone, crumbles to a heap (the wind streaks after it left out); `deplate-black.ps1 -Hi 80 -Tol 60 -Chroma 12` first (with Tol 30 a dark smoke blob stayed round the heap) |
+| mage | explode | Archmage vanishes in red smoke (`296b729e`) | 0–7.88 s | red ring, red cloud, empty |
+| mage | burrow | Archmage sinking into mud (`6091a6d2`) | 0–7.88 s | sinks into a mud pool; a dark mud band stays on the floor |
+| mage | happy | Archmage smiling and raising hands (`aa9042f2`) | 0–7.88 s | kneels up, glowing eyes, hands raised |
+| sorceress | scared | Sorceress cowering in terror (`4086589c`) | 0–5.6 s | lifts her head, hand to her mouth, other hand up; from 5.7 s white spiky sparks burst over her face, so cut before them and the endings start on the 5.6 s frame |
+| sorceress | dust | Sorceress turns to stone and crumbles (`a29eaa55`) | 0–7.88 s | turns to a (rather muscular) stone statue, crumbles to a sand heap, the heap blows away; see the cut notes below |
+| sorceress | explode | Sorceress pops into red smoke (`31bd3043`) | 0–7.88 s | white-hot burst, red cloud rings, empty |
+| sorceress | burrow | Sorceress sinking into dark mud (`250b266e`) | 0–7.88 s | a mud floor spreads across the whole frame and she sinks into it; the mud band stays (straight sides, softened by `-FadeSides`) |
+| sorceress | happy | Sorceress smiling and raising hands (`a743f5ea`) | 0–7.88 s | looks up, smiles, both hands raised |
+
+**The Sorceress's fatality cut** (2026-12-03). Her other sheets were cut on white, so her fatality clips are cut
+on their own with her crop, `-Crop 0,0,720,1090` (what her usual flags work out: 198×300 frames). Her dark crimson
+robe is nearly as dark as the black background: with the mage's `-Haze -Halo 80` it came out half see-through, so
+she is cut like the skeleton, `-BlackBg -Close 30 -Round -BareMin 5000 -FadeSides 60` (happy `-Close 45`, which
+also closes a gap at her knee in frames 30–33). That wide close fills the dark inside of a dust or smoke cloud
+with solid black, so **dust and explode are two cuts put together** cell by cell in the PNG sheet (run the cutter
+with `tools/art/bin/cwebp.exe` renamed so its WebP step stops and the PNG stays, then `to-webp.ps1 -Quality 75
+-AlphaQ 85`): her frames from that cut, the cloud frames from `-BlackBg -Halo 80 -Haze -Close 18 -FadeSides 60`
+(`-FadeTop` too for explode). Explode switches at frame 13 (the burst covers her), dust at frame 18. Dust's cloud
+frames 18–39 are first deplated against a pure black plate (`deplate-black.ps1 -Hi 80 -Tol 60 -Chroma 12 -Plate
+<black 720×1280 png>`), and even so the cloud's brighter rim encloses its dim inside, so after the cut frames 22–39
+get a fade: a grey pixel (channels spread < 24) darker than 70 keeps alpha × (max/70)², its colour un-blended from
+black. The haze then thins out, and the stones and the sand heap stay.
+
+`cut-avatar.ps1 -Only` now cuts only the frames the crop needs from the clips it doesn't write (2026-12-02): a
+fatality clip of the Mage takes ~30 s instead of ~4 min, with the same crop and identical pixels.

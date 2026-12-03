@@ -153,7 +153,8 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   the game is public on Play, open it in AdMob → App settings → **Add store** and link Google Play, or ad
   serving stays limited.
 - **app-ads.txt:** `https://preferansmaster.com/app-ads.txt` already lists this publisher ID. AdMob reads it from
-  the **Website** in the Play listing's contact details (Store settings), so that needs to be on that domain.
+  the **Website** in the Play listing's contact details (Store settings). That is set to
+  `https://preferansmaster.com` (published 2026-12-03).
 - **Ads consent (EEA, UK, Switzerland):** the game asks through Google's UMP SDK (Ads.kt) before any ad loads,
   and Options has "Privacy choices" to change the answer. The form is the AdMob message "Arcane Duel EEA/UK
   consent" (Privacy & messaging → European regulations; English, Russian, Spanish; Consent, Do not consent and

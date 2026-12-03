@@ -812,7 +812,16 @@ public static class AvatarCut {
             var frames = new List<byte[]>();
             Mask = null; ClipBg = null;   // a new clip: its background is measured again
             string[] files = Directory.GetFiles(dir, "frame_*.png").OrderBy(f => f).ToArray();
-            if (ColorToAlpha && di == reviveIndex) {
+            // A clip whose sheet isn't written (-Only) is cut only as far as the crop needs it: its first
+            // frame (and the defeat's last) with -FigureMargin, all of it without, none with -Crop or when it
+            // takes no part in the crop. The same crop as a full run, in a fraction of the time.
+            bool wanted = !string.IsNullOrEmpty(outSheets[di]) || (di == 0 && !string.IsNullOrEmpty(outIdle)) || (di == defeatIndex && !string.IsNullOrEmpty(outDefeated));
+            bool forCrop = CropOverride == Rectangle.Empty && di != reviveIndex && di != idleIndex && Array.IndexOf(noCrop, di) < 0;
+            if (!wanted && files.Length > 0) {
+                if (!forCrop) files = new string[0];
+                else if (figureMargin > 0) files = di == defeatIndex && files.Length > 1 ? new[] { files[0], files[files.Length - 1] } : new[] { files[0] };
+            }
+            if (ColorToAlpha && di == reviveIndex && files.Length > 0) {
                 bool[] both = null;
                 foreach (string f in new[] { files[0], files[files.Length - 1] })
                     using (Bitmap b = new Bitmap(f)) {
@@ -841,7 +850,7 @@ public static class AvatarCut {
             // Frame the figure, not its magic: bounds of each clip's first frame (the pose) and the
             // defeat's last frame, widened by figureMargin of the frame height; effects that reach
             // further (a bolt flying out, a blast filling the frame) are cut at the edges.
-            for (int s = 0; s < casts.Count; s++) if (s != reviveIndex && s != idleIndex && Array.IndexOf(noCrop, s) < 0) Bounds(casts[s][0], W, H, ref x0, ref y0, ref x1, ref y1);
+            for (int s = 0; s < casts.Count; s++) if (s != reviveIndex && s != idleIndex && Array.IndexOf(noCrop, s) < 0 && casts[s].Count > 0) Bounds(casts[s][0], W, H, ref x0, ref y0, ref x1, ref y1);
             if (defeatIndex >= 0) { var d = casts[defeatIndex]; Bounds(d[d.Count - 1], W, H, ref x0, ref y0, ref x1, ref y1); }
             int fm = (int)(H * figureMargin);
             crop = Rectangle.FromLTRB(Math.Max(0, x0 - fm), Math.Max(0, y0 - fm), Math.Min(W, x1 + fm + 1), Math.Min(H, y1 + 2));
@@ -871,7 +880,7 @@ public static class AvatarCut {
                 sheet.Save(outSheets[s], ImageFormat.Png);
             }
         }
-        return String.Format("{0} casts of {1} frames, video {2}x{3}, crop {4}, frame {5}x{6}", casts.Count, casts[0].Count, W, H, crop, fw, height);
+        return String.Format("{0} casts of {1} frames, video {2}x{3}, crop {4}, frame {5}x{6}", casts.Count, casts.Max(c => c.Count), W, H, crop, fw, height);
     }
 }
 "@

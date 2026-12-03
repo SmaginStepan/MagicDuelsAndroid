@@ -68,6 +68,11 @@ object Avatars {
         // over her head, so it's drawn taller.
         tipX = 0.238f, tipY = 0.223f, glow = 0xFFB98CFF.toInt(), scale = 1.16f,
         reviveRes = R.drawable.avatar_sorceress_revive, idleAnimRes = R.drawable.avatar_sorceress_idle, price = Economy.PRICE_NORMAL,
+        fatalityClips = mapOf(
+            "scared" to R.drawable.avatar_sorceress_fatal_scared, "dust" to R.drawable.avatar_sorceress_fatal_dust,
+            "explode" to R.drawable.avatar_sorceress_fatal_explode, "burrow" to R.drawable.avatar_sorceress_fatal_burrow,
+            "happy" to R.drawable.avatar_sorceress_fatal_happy,
+        ),
     )
     val CONJURER = Avatar(
         "conjurer", R.string.avatar_conjurer, R.drawable.avatar_conjurer,
@@ -287,16 +292,46 @@ object EnemyAvatars {
             "scared" to R.drawable.bot_29_fatal_scared, "dust" to R.drawable.bot_29_fatal_dust, "explode" to R.drawable.bot_29_fatal_explode,
             "burrow" to R.drawable.bot_29_fatal_burrow, "happy" to R.drawable.bot_29_fatal_happy,
         )),
-        EnemyAvatar("bot_30", R.drawable.bot_30, R.drawable.bot_30_cast1, R.drawable.bot_30_defeated, 0.26f, 0.20f, 0xFFE5D1B7.toInt(), idleAnimRes = R.drawable.bot_30_idle),
-        EnemyAvatar("bot_31", R.drawable.bot_31, R.drawable.bot_31_cast1, R.drawable.bot_31_defeated, 0.15f, 0.24f, 0xFF23D9D6.toInt(), idleAnimRes = R.drawable.bot_31_idle),
-        EnemyAvatar("bot_32", R.drawable.bot_32, R.drawable.bot_32_cast1, R.drawable.bot_32_defeated, 0.20f, 0.63f, 0xFFFF4040.toInt(), idleAnimRes = R.drawable.bot_32_idle, female = true),
-        EnemyAvatar("bot_33", R.drawable.bot_33, R.drawable.bot_33_cast1, R.drawable.bot_33_defeated, 0.18f, 0.38f, 0xFFF5A030.toInt(), idleAnimRes = R.drawable.bot_33_idle),
-        EnemyAvatar("bot_34", R.drawable.bot_34, R.drawable.bot_34_cast1, R.drawable.bot_34_defeated, 0.15f, 0.24f, 0xFF94E192.toInt(), idleAnimRes = R.drawable.bot_34_idle),
-        EnemyAvatar("bot_35", R.drawable.bot_35, R.drawable.bot_35_cast1, R.drawable.bot_35_defeated, 0.29f, 0.30f, 0xFF9BD8FF.toInt(), idleAnimRes = R.drawable.bot_35_idle, female = true),
-        EnemyAvatar("bot_36", R.drawable.bot_36, R.drawable.bot_36_cast1, R.drawable.bot_36_defeated, 0.25f, 0.20f, 0xFFC060FF.toInt(), idleAnimRes = R.drawable.bot_36_idle),
-        EnemyAvatar("bot_37", R.drawable.bot_37, R.drawable.bot_37_cast1, R.drawable.bot_37_defeated, 0.30f, 0.11f, 0xFFFF3FA8.toInt(), idleAnimRes = R.drawable.bot_37_idle, female = true),
-        EnemyAvatar("bot_38", R.drawable.bot_38, R.drawable.bot_38_cast1, R.drawable.bot_38_defeated, 0.11f, 0.13f, 0xFF3A7BFF.toInt(), idleAnimRes = R.drawable.bot_38_idle),
-        EnemyAvatar("bot_39", R.drawable.bot_39, R.drawable.bot_39_cast1, R.drawable.bot_39_defeated, 0.21f, 0.29f, 0xFFEC7012.toInt(), idleAnimRes = R.drawable.bot_39_idle),
+        EnemyAvatar("bot_30", R.drawable.bot_30, R.drawable.bot_30_cast1, R.drawable.bot_30_defeated, 0.26f, 0.20f, 0xFFE5D1B7.toInt(), idleAnimRes = R.drawable.bot_30_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_30_fatal_scared, "dust" to R.drawable.bot_30_fatal_dust, "explode" to R.drawable.bot_30_fatal_explode,
+            "burrow" to R.drawable.bot_30_fatal_burrow, "happy" to R.drawable.bot_30_fatal_happy,
+        )),
+        EnemyAvatar("bot_31", R.drawable.bot_31, R.drawable.bot_31_cast1, R.drawable.bot_31_defeated, 0.15f, 0.24f, 0xFF23D9D6.toInt(), idleAnimRes = R.drawable.bot_31_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_31_fatal_scared, "dust" to R.drawable.bot_31_fatal_dust, "explode" to R.drawable.bot_31_fatal_explode,
+            "burrow" to R.drawable.bot_31_fatal_burrow, "happy" to R.drawable.bot_31_fatal_happy,
+        )),
+        EnemyAvatar("bot_32", R.drawable.bot_32, R.drawable.bot_32_cast1, R.drawable.bot_32_defeated, 0.20f, 0.63f, 0xFFFF4040.toInt(), idleAnimRes = R.drawable.bot_32_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_32_fatal_scared, "dust" to R.drawable.bot_32_fatal_dust, "explode" to R.drawable.bot_32_fatal_explode,
+            "burrow" to R.drawable.bot_32_fatal_burrow, "happy" to R.drawable.bot_32_fatal_happy,
+        )),
+        EnemyAvatar("bot_33", R.drawable.bot_33, R.drawable.bot_33_cast1, R.drawable.bot_33_defeated, 0.18f, 0.38f, 0xFFF5A030.toInt(), idleAnimRes = R.drawable.bot_33_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_33_fatal_scared, "dust" to R.drawable.bot_33_fatal_dust, "explode" to R.drawable.bot_33_fatal_explode,
+            "burrow" to R.drawable.bot_33_fatal_burrow, "happy" to R.drawable.bot_33_fatal_happy,
+        )),
+        EnemyAvatar("bot_34", R.drawable.bot_34, R.drawable.bot_34_cast1, R.drawable.bot_34_defeated, 0.15f, 0.24f, 0xFF94E192.toInt(), idleAnimRes = R.drawable.bot_34_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_34_fatal_scared, "dust" to R.drawable.bot_34_fatal_dust, "explode" to R.drawable.bot_34_fatal_explode,
+            "burrow" to R.drawable.bot_34_fatal_burrow, "happy" to R.drawable.bot_34_fatal_happy,
+        )),
+        EnemyAvatar("bot_35", R.drawable.bot_35, R.drawable.bot_35_cast1, R.drawable.bot_35_defeated, 0.29f, 0.30f, 0xFF9BD8FF.toInt(), idleAnimRes = R.drawable.bot_35_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_35_fatal_scared, "dust" to R.drawable.bot_35_fatal_dust, "explode" to R.drawable.bot_35_fatal_explode,
+            "burrow" to R.drawable.bot_35_fatal_burrow, "happy" to R.drawable.bot_35_fatal_happy,
+        )),
+        EnemyAvatar("bot_36", R.drawable.bot_36, R.drawable.bot_36_cast1, R.drawable.bot_36_defeated, 0.25f, 0.20f, 0xFFC060FF.toInt(), idleAnimRes = R.drawable.bot_36_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_36_fatal_scared, "dust" to R.drawable.bot_36_fatal_dust, "explode" to R.drawable.bot_36_fatal_explode,
+            "burrow" to R.drawable.bot_36_fatal_burrow, "happy" to R.drawable.bot_36_fatal_happy,
+        )),
+        EnemyAvatar("bot_37", R.drawable.bot_37, R.drawable.bot_37_cast1, R.drawable.bot_37_defeated, 0.30f, 0.11f, 0xFFFF3FA8.toInt(), idleAnimRes = R.drawable.bot_37_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_37_fatal_scared, "dust" to R.drawable.bot_37_fatal_dust, "explode" to R.drawable.bot_37_fatal_explode,
+            "burrow" to R.drawable.bot_37_fatal_burrow, "happy" to R.drawable.bot_37_fatal_happy,
+        )),
+        EnemyAvatar("bot_38", R.drawable.bot_38, R.drawable.bot_38_cast1, R.drawable.bot_38_defeated, 0.11f, 0.13f, 0xFF3A7BFF.toInt(), idleAnimRes = R.drawable.bot_38_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_38_fatal_scared, "dust" to R.drawable.bot_38_fatal_dust, "explode" to R.drawable.bot_38_fatal_explode,
+            "burrow" to R.drawable.bot_38_fatal_burrow, "happy" to R.drawable.bot_38_fatal_happy,
+        )),
+        EnemyAvatar("bot_39", R.drawable.bot_39, R.drawable.bot_39_cast1, R.drawable.bot_39_defeated, 0.21f, 0.29f, 0xFFEC7012.toInt(), idleAnimRes = R.drawable.bot_39_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_39_fatal_scared, "dust" to R.drawable.bot_39_fatal_dust, "explode" to R.drawable.bot_39_fatal_explode,
+            "burrow" to R.drawable.bot_39_fatal_burrow, "happy" to R.drawable.bot_39_fatal_happy,
+        )),
         EnemyAvatar("bot_40", R.drawable.bot_40, R.drawable.bot_40_cast1, R.drawable.bot_40_defeated, 0.88f, 0.16f, 0xFF6CEDCF.toInt(), idleAnimRes = R.drawable.bot_40_idle, female = true),
         EnemyAvatar("bot_41", R.drawable.bot_41, R.drawable.bot_41_cast1, R.drawable.bot_41_defeated, 0.79f, 0.21f, 0xFFF2E2B0.toInt(), idleAnimRes = R.drawable.bot_41_idle),
         EnemyAvatar("bot_42", R.drawable.bot_42, R.drawable.bot_42_cast1, R.drawable.bot_42_defeated, 0.73f, 0.08f, 0xFFFC5861.toInt(), idleAnimRes = R.drawable.bot_42_idle, female = true),
