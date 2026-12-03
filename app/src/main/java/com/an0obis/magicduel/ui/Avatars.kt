@@ -35,6 +35,13 @@ class Avatar(
     val reviveRes: Int? = null,
     /** Its idle loop (a sheet of [Avatars.IDLE_FRAMES] frames, the first the idle pose), or null to stand still. */
     val idleAnimRes: Int? = null,
+    /**
+     * Its part in a fatality when it loses an online duel, like [EnemyAvatar.fatalityClips]: "scared"
+     * (starting from the defeated pose) and the endings that start from the scared clip's last frame
+     * ("dust", "explode", "burrow", "happy"), each [Avatars.FATALITY_ROWS] rows with the avatar's own crop,
+     * facing right like its other sheets (art/avatars/PROMPTS.md). One missing here is drawn in code.
+     */
+    val fatalityClips: Map<String, Int> = emptyMap(),
 ) {
     val paid: Boolean get() = price > 0
 }
@@ -47,6 +54,11 @@ object Avatars {
         // All his clips remade with Google Flow on a plain black background (art/avatars/PROMPTS.md, 2026-11-30).
         tipX = 0.182f, tipY = 0.217f, glow = 0xFFBFE4FF.toInt(), scale = 1.06f,
         reviveRes = R.drawable.avatar_mage_revive, idleAnimRes = R.drawable.avatar_mage_idle,
+        fatalityClips = mapOf(
+            "scared" to R.drawable.avatar_mage_fatal_scared, "dust" to R.drawable.avatar_mage_fatal_dust,
+            "explode" to R.drawable.avatar_mage_fatal_explode, "burrow" to R.drawable.avatar_mage_fatal_burrow,
+            "happy" to R.drawable.avatar_mage_fatal_happy,
+        ),
     )
     val SORCERESS = Avatar(
         "sorceress", R.string.avatar_sorceress, R.drawable.avatar_sorceress,
@@ -190,31 +202,91 @@ object EnemyAvatars {
             "scared" to R.drawable.bot_09_fatal_scared, "dust" to R.drawable.bot_09_fatal_dust, "explode" to R.drawable.bot_09_fatal_explode,
             "burrow" to R.drawable.bot_09_fatal_burrow, "happy" to R.drawable.bot_09_fatal_happy,
         )),
-        EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt(), idleAnimRes = R.drawable.bot_10_idle, female = true),
-        EnemyAvatar("bot_11", R.drawable.bot_11, R.drawable.bot_11_cast1, R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt(), idleAnimRes = R.drawable.bot_11_idle),
-        EnemyAvatar("bot_12", R.drawable.bot_12, R.drawable.bot_12_cast1, R.drawable.bot_12_defeated, 0.87f, 0.36f, 0xFFF4C546.toInt(), idleAnimRes = R.drawable.bot_12_idle),
-        EnemyAvatar("bot_13", R.drawable.bot_13, R.drawable.bot_13_cast1, R.drawable.bot_13_defeated, 0.18f, 0.18f, 0xFF17D19E.toInt(), idleAnimRes = R.drawable.bot_13_idle, female = true),
-        EnemyAvatar("bot_14", R.drawable.bot_14, R.drawable.bot_14_cast1, R.drawable.bot_14_defeated, 0.80f, 0.19f, 0xFFF0532D.toInt(), idleAnimRes = R.drawable.bot_14_idle),
-        EnemyAvatar("bot_15", R.drawable.bot_15, R.drawable.bot_15_cast1, R.drawable.bot_15_defeated, 0.32f, 0.14f, 0xFF2CDDDF.toInt(), idleAnimRes = R.drawable.bot_15_idle, female = true),
-        EnemyAvatar("bot_16", R.drawable.bot_16, R.drawable.bot_16_cast1, R.drawable.bot_16_defeated, 0.18f, 0.71f, 0xFFDD64F7.toInt(), idleAnimRes = R.drawable.bot_16_idle),
-        EnemyAvatar("bot_17", R.drawable.bot_17, R.drawable.bot_17_cast1, R.drawable.bot_17_defeated, 0.83f, 0.30f, 0xFFF5912B.toInt(), idleAnimRes = R.drawable.bot_17_idle),
-        EnemyAvatar("bot_18", R.drawable.bot_18, R.drawable.bot_18_cast1, R.drawable.bot_18_defeated, 0.77f, 0.11f, 0xFF6FE9F6.toInt(), idleAnimRes = R.drawable.bot_18_idle),
+        EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt(), idleAnimRes = R.drawable.bot_10_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_10_fatal_scared, "dust" to R.drawable.bot_10_fatal_dust, "explode" to R.drawable.bot_10_fatal_explode,
+            "burrow" to R.drawable.bot_10_fatal_burrow, "happy" to R.drawable.bot_10_fatal_happy,
+        )),
+        EnemyAvatar("bot_11", R.drawable.bot_11, R.drawable.bot_11_cast1, R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt(), idleAnimRes = R.drawable.bot_11_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_11_fatal_scared, "dust" to R.drawable.bot_11_fatal_dust, "explode" to R.drawable.bot_11_fatal_explode,
+            "burrow" to R.drawable.bot_11_fatal_burrow, "happy" to R.drawable.bot_11_fatal_happy,
+        )),
+        EnemyAvatar("bot_12", R.drawable.bot_12, R.drawable.bot_12_cast1, R.drawable.bot_12_defeated, 0.87f, 0.36f, 0xFFF4C546.toInt(), idleAnimRes = R.drawable.bot_12_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_12_fatal_scared, "dust" to R.drawable.bot_12_fatal_dust, "explode" to R.drawable.bot_12_fatal_explode,
+            "burrow" to R.drawable.bot_12_fatal_burrow, "happy" to R.drawable.bot_12_fatal_happy,
+        )),
+        EnemyAvatar("bot_13", R.drawable.bot_13, R.drawable.bot_13_cast1, R.drawable.bot_13_defeated, 0.18f, 0.18f, 0xFF17D19E.toInt(), idleAnimRes = R.drawable.bot_13_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_13_fatal_scared, "dust" to R.drawable.bot_13_fatal_dust, "explode" to R.drawable.bot_13_fatal_explode,
+            "burrow" to R.drawable.bot_13_fatal_burrow, "happy" to R.drawable.bot_13_fatal_happy,
+        )),
+        EnemyAvatar("bot_14", R.drawable.bot_14, R.drawable.bot_14_cast1, R.drawable.bot_14_defeated, 0.80f, 0.19f, 0xFFF0532D.toInt(), idleAnimRes = R.drawable.bot_14_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_14_fatal_scared, "dust" to R.drawable.bot_14_fatal_dust, "explode" to R.drawable.bot_14_fatal_explode,
+            "burrow" to R.drawable.bot_14_fatal_burrow, "happy" to R.drawable.bot_14_fatal_happy,
+        )),
+        EnemyAvatar("bot_15", R.drawable.bot_15, R.drawable.bot_15_cast1, R.drawable.bot_15_defeated, 0.32f, 0.14f, 0xFF2CDDDF.toInt(), idleAnimRes = R.drawable.bot_15_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_15_fatal_scared, "dust" to R.drawable.bot_15_fatal_dust, "explode" to R.drawable.bot_15_fatal_explode,
+            "burrow" to R.drawable.bot_15_fatal_burrow, "happy" to R.drawable.bot_15_fatal_happy,
+        )),
+        EnemyAvatar("bot_16", R.drawable.bot_16, R.drawable.bot_16_cast1, R.drawable.bot_16_defeated, 0.18f, 0.71f, 0xFFDD64F7.toInt(), idleAnimRes = R.drawable.bot_16_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_16_fatal_scared, "dust" to R.drawable.bot_16_fatal_dust, "explode" to R.drawable.bot_16_fatal_explode,
+            "burrow" to R.drawable.bot_16_fatal_burrow, "happy" to R.drawable.bot_16_fatal_happy,
+        )),
+        EnemyAvatar("bot_17", R.drawable.bot_17, R.drawable.bot_17_cast1, R.drawable.bot_17_defeated, 0.83f, 0.30f, 0xFFF5912B.toInt(), idleAnimRes = R.drawable.bot_17_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_17_fatal_scared, "dust" to R.drawable.bot_17_fatal_dust, "explode" to R.drawable.bot_17_fatal_explode,
+            "burrow" to R.drawable.bot_17_fatal_burrow, "happy" to R.drawable.bot_17_fatal_happy,
+        )),
+        EnemyAvatar("bot_18", R.drawable.bot_18, R.drawable.bot_18_cast1, R.drawable.bot_18_defeated, 0.77f, 0.11f, 0xFF6FE9F6.toInt(), idleAnimRes = R.drawable.bot_18_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_18_fatal_scared, "dust" to R.drawable.bot_18_fatal_dust, "explode" to R.drawable.bot_18_fatal_explode,
+            "burrow" to R.drawable.bot_18_fatal_burrow, "happy" to R.drawable.bot_18_fatal_happy,
+        )),
         // Sorcerers and warlocks (bots 19-28): made in Relax, cut with -BlackBg -Halo 30 and per bot
         // -FrameBg (19, 20, 22, 23, 27, 28), -Close 6 (23, 27, 28) or -Close 3 (21, 24-26), -Haze (27's smoke).
-        EnemyAvatar("bot_19", R.drawable.bot_19, R.drawable.bot_19_cast1, R.drawable.bot_19_defeated, 0.17f, 0.15f, 0xFFF4982E.toInt(), idleAnimRes = R.drawable.bot_19_idle),
-        EnemyAvatar("bot_20", R.drawable.bot_20, R.drawable.bot_20_cast1, R.drawable.bot_20_defeated, 0.32f, 0.26f, 0xFFF2D58A.toInt(), idleAnimRes = R.drawable.bot_20_idle, female = true),
-        EnemyAvatar("bot_21", R.drawable.bot_21, R.drawable.bot_21_cast1, R.drawable.bot_21_defeated, 0.12f, 0.83f, 0xFFFF4A3A.toInt(), idleAnimRes = R.drawable.bot_21_idle),
-        EnemyAvatar("bot_22", R.drawable.bot_22, R.drawable.bot_22_cast1, R.drawable.bot_22_defeated, 0.80f, 0.27f, 0xFF46D9C6.toInt(), idleAnimRes = R.drawable.bot_22_idle, female = true),
-        EnemyAvatar("bot_23", R.drawable.bot_23, R.drawable.bot_23_cast1, R.drawable.bot_23_defeated, 0.16f, 0.42f, 0xFF7CF08C.toInt(), idleAnimRes = R.drawable.bot_23_idle),
-        EnemyAvatar("bot_24", R.drawable.bot_24, R.drawable.bot_24_cast1, R.drawable.bot_24_defeated, 0.61f, 0.13f, 0xFF8FE6FF.toInt(), idleAnimRes = R.drawable.bot_24_idle),
-        EnemyAvatar("bot_25", R.drawable.bot_25, R.drawable.bot_25_cast1, R.drawable.bot_25_defeated, 0.27f, 0.26f, 0xFFE05FDE.toInt(), idleAnimRes = R.drawable.bot_25_idle),
-        EnemyAvatar("bot_26", R.drawable.bot_26, R.drawable.bot_26_cast1, R.drawable.bot_26_defeated, 0.86f, 0.16f, 0xFFFB44EF.toInt(), idleAnimRes = R.drawable.bot_26_idle),
-        EnemyAvatar("bot_27", R.drawable.bot_27, R.drawable.bot_27_cast1, R.drawable.bot_27_defeated, 0.16f, 0.23f, 0xFF06DAF5.toInt(), idleAnimRes = R.drawable.bot_27_idle),
-        EnemyAvatar("bot_28", R.drawable.bot_28, R.drawable.bot_28_cast1, R.drawable.bot_28_defeated, 0.40f, 0.14f, 0xFFF77C23.toInt(), idleAnimRes = R.drawable.bot_28_idle, female = true),
+        EnemyAvatar("bot_19", R.drawable.bot_19, R.drawable.bot_19_cast1, R.drawable.bot_19_defeated, 0.17f, 0.15f, 0xFFF4982E.toInt(), idleAnimRes = R.drawable.bot_19_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_19_fatal_scared, "dust" to R.drawable.bot_19_fatal_dust, "explode" to R.drawable.bot_19_fatal_explode,
+            "burrow" to R.drawable.bot_19_fatal_burrow, "happy" to R.drawable.bot_19_fatal_happy,
+        )),
+        EnemyAvatar("bot_20", R.drawable.bot_20, R.drawable.bot_20_cast1, R.drawable.bot_20_defeated, 0.32f, 0.26f, 0xFFF2D58A.toInt(), idleAnimRes = R.drawable.bot_20_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_20_fatal_scared, "dust" to R.drawable.bot_20_fatal_dust, "explode" to R.drawable.bot_20_fatal_explode,
+            "burrow" to R.drawable.bot_20_fatal_burrow, "happy" to R.drawable.bot_20_fatal_happy,
+        )),
+        EnemyAvatar("bot_21", R.drawable.bot_21, R.drawable.bot_21_cast1, R.drawable.bot_21_defeated, 0.12f, 0.83f, 0xFFFF4A3A.toInt(), idleAnimRes = R.drawable.bot_21_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_21_fatal_scared, "dust" to R.drawable.bot_21_fatal_dust, "explode" to R.drawable.bot_21_fatal_explode,
+            "burrow" to R.drawable.bot_21_fatal_burrow, "happy" to R.drawable.bot_21_fatal_happy,
+        )),
+        EnemyAvatar("bot_22", R.drawable.bot_22, R.drawable.bot_22_cast1, R.drawable.bot_22_defeated, 0.80f, 0.27f, 0xFF46D9C6.toInt(), idleAnimRes = R.drawable.bot_22_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_22_fatal_scared, "dust" to R.drawable.bot_22_fatal_dust, "explode" to R.drawable.bot_22_fatal_explode,
+            "burrow" to R.drawable.bot_22_fatal_burrow, "happy" to R.drawable.bot_22_fatal_happy,
+        )),
+        EnemyAvatar("bot_23", R.drawable.bot_23, R.drawable.bot_23_cast1, R.drawable.bot_23_defeated, 0.16f, 0.42f, 0xFF7CF08C.toInt(), idleAnimRes = R.drawable.bot_23_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_23_fatal_scared, "dust" to R.drawable.bot_23_fatal_dust, "explode" to R.drawable.bot_23_fatal_explode,
+            "burrow" to R.drawable.bot_23_fatal_burrow, "happy" to R.drawable.bot_23_fatal_happy,
+        )),
+        EnemyAvatar("bot_24", R.drawable.bot_24, R.drawable.bot_24_cast1, R.drawable.bot_24_defeated, 0.61f, 0.13f, 0xFF8FE6FF.toInt(), idleAnimRes = R.drawable.bot_24_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_24_fatal_scared, "dust" to R.drawable.bot_24_fatal_dust, "explode" to R.drawable.bot_24_fatal_explode,
+            "burrow" to R.drawable.bot_24_fatal_burrow, "happy" to R.drawable.bot_24_fatal_happy,
+        )),
+        EnemyAvatar("bot_25", R.drawable.bot_25, R.drawable.bot_25_cast1, R.drawable.bot_25_defeated, 0.27f, 0.26f, 0xFFE05FDE.toInt(), idleAnimRes = R.drawable.bot_25_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_25_fatal_scared, "dust" to R.drawable.bot_25_fatal_dust, "explode" to R.drawable.bot_25_fatal_explode,
+            "burrow" to R.drawable.bot_25_fatal_burrow, "happy" to R.drawable.bot_25_fatal_happy,
+        )),
+        EnemyAvatar("bot_26", R.drawable.bot_26, R.drawable.bot_26_cast1, R.drawable.bot_26_defeated, 0.86f, 0.16f, 0xFFFB44EF.toInt(), idleAnimRes = R.drawable.bot_26_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_26_fatal_scared, "dust" to R.drawable.bot_26_fatal_dust, "explode" to R.drawable.bot_26_fatal_explode,
+            "burrow" to R.drawable.bot_26_fatal_burrow, "happy" to R.drawable.bot_26_fatal_happy,
+        )),
+        EnemyAvatar("bot_27", R.drawable.bot_27, R.drawable.bot_27_cast1, R.drawable.bot_27_defeated, 0.16f, 0.23f, 0xFF06DAF5.toInt(), idleAnimRes = R.drawable.bot_27_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_27_fatal_scared, "dust" to R.drawable.bot_27_fatal_dust, "explode" to R.drawable.bot_27_fatal_explode,
+            "burrow" to R.drawable.bot_27_fatal_burrow, "happy" to R.drawable.bot_27_fatal_happy,
+        )),
+        EnemyAvatar("bot_28", R.drawable.bot_28, R.drawable.bot_28_cast1, R.drawable.bot_28_defeated, 0.40f, 0.14f, 0xFFF77C23.toInt(), idleAnimRes = R.drawable.bot_28_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_28_fatal_scared, "dust" to R.drawable.bot_28_fatal_dust, "explode" to R.drawable.bot_28_fatal_explode,
+            "burrow" to R.drawable.bot_28_fatal_burrow, "happy" to R.drawable.bot_28_fatal_happy,
+        )),
         // Warlocks to the final titan (bots 29-50): made in Relax, cut with -BlackBg -Halo 30 -Close 3, plus
         // -FrameBg (34, 35, 39-41, 45), -Shadow (34), -FadeSides 40 (winged 41-45, 50), -Haze (cosmic 46-49);
         // bot_30 uses -Close 18 instead, so its dark back armour stays solid.
-        EnemyAvatar("bot_29", R.drawable.bot_29, R.drawable.bot_29_cast1, R.drawable.bot_29_defeated, 0.28f, 0.18f, 0xFF1ECF91.toInt(), idleAnimRes = R.drawable.bot_29_idle, female = true),
+        EnemyAvatar("bot_29", R.drawable.bot_29, R.drawable.bot_29_cast1, R.drawable.bot_29_defeated, 0.28f, 0.18f, 0xFF1ECF91.toInt(), idleAnimRes = R.drawable.bot_29_idle, female = true, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_29_fatal_scared, "dust" to R.drawable.bot_29_fatal_dust, "explode" to R.drawable.bot_29_fatal_explode,
+            "burrow" to R.drawable.bot_29_fatal_burrow, "happy" to R.drawable.bot_29_fatal_happy,
+        )),
         EnemyAvatar("bot_30", R.drawable.bot_30, R.drawable.bot_30_cast1, R.drawable.bot_30_defeated, 0.26f, 0.20f, 0xFFE5D1B7.toInt(), idleAnimRes = R.drawable.bot_30_idle),
         EnemyAvatar("bot_31", R.drawable.bot_31, R.drawable.bot_31_cast1, R.drawable.bot_31_defeated, 0.15f, 0.24f, 0xFF23D9D6.toInt(), idleAnimRes = R.drawable.bot_31_idle),
         EnemyAvatar("bot_32", R.drawable.bot_32, R.drawable.bot_32_cast1, R.drawable.bot_32_defeated, 0.20f, 0.63f, 0xFFFF4040.toInt(), idleAnimRes = R.drawable.bot_32_idle, female = true),

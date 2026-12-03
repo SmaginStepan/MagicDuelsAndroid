@@ -102,6 +102,14 @@ cut with `-BlackBg -FrameBg -Height 400`.
    submit, and a job sent from Relax can show up in `/api/user-queue` minutes later, so a driver that judges by
    the queue resubmits (duplicates) or logs a job as sent when it was refused. Read the POST
    `/api/submit-jobs` response instead: `success[0].job_id`, or `failure[0].type`.
+
+   **Bots 20–29** were made on Relax by a driver script (one ending at a time, at most two in flight; Relax
+   lists every job as `waiting`, and a job missing from the queue and still 404 on the CDN can render minutes
+   later, so wait before resending). Same prompts with the opponent's short description, "frightened" for
+   dust/explode and "does not move or get up". Where every take stood up (bot_24 dust), resend at Low with
+   `stays kneeling, bent over with his head down, and never stands up or rises at any moment`. Clean the
+   video-compression blocks and black streaks in smoky endings with deplate-black, but not a burrow whose dark
+   mud pit is the point (deplate erases it).
 3. **Frames.** 40 frames each (`#grab` video screenshots at 544×720): scared from 5.2 to 9.0 s into
    `anim/bot_kk/fatal_scared/`, each ending from its start to the end into `anim/bot_kk/fatal_<ending>/`.
 4. **Cut** each with the opponent's own flags plus `-Only fatal_<clip>`; fatality clips take no part in the
@@ -110,6 +118,11 @@ cut with `-BlackBg -FrameBg -Height 400`.
    rectangle), `-FrameBg` where smoke shifts a dark background (else dark boxes are left). On a white
    background (bot_01) run `tools/art/dehaze-white.ps1 -Dir …\fatal_<clip>` on the frames first: Midjourney's
    soft grey haze would otherwise be cut out as an opaque pale disc.
+   On a dark background, an ending whose figure goes (dust, explode, burrow) can reveal a faint glow the figure
+   hid, cut out as an opaque dark blob: run `tools/art/deplate-black.ps1 -Dir …\fatal_<clip> -Hi 80 -Tol 30 -Chroma 12` on the
+   frames first (the last frame is the plate; the colour limit keeps the heap or mud the figure leaves). For dark boxes round a raised torch in a happy clip, add
+   `-Plate frame_00.png -Outside` (only where the figure has a light outline, bot_17: it ate into the dark robes of bots 12, 14 and 16). Cut the clips one opponent at a time or in fresh processes: before the fix
+   in cut-avatar, a `-Crop` stayed set for the next run in the same PowerShell session.
 5. Add them to its `EnemyAvatars` entry: `fatalityClips = mapOf("scared" to R.drawable.bot_kk_fatal_scared, …)`.
    An ending without a clip is drawn in code.
 
@@ -158,9 +171,109 @@ cut with `-BlackBg -FrameBg -Height 400`.
 | bot_09 Druven | explode | 4f14e493-8fe5-4cea-83c7-5390322ae98d | B (1) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop` |
 | bot_09 Druven | burrow | ce28d6e4-78bd-43f8-9955-ffdd21452037 | A (0) | 10.3 s | |
 | bot_09 Druven | happy | 95c16224-5f8a-4f47-89f5-6553fa8edd69 | D (3) | 9.6–12.35 s | |
+| bot_10 Ysolde | scared | 89c8a772-403d-427a-b078-1bad3b768e98 | A (0) | 5.2 s | |
+| bot_10 Ysolde | dust | a72d9f6f-c296-4fa0-9eae-10275977e528 | A (0) | 9.6 s | deplate-black |
+| bot_10 Ysolde | explode | 0155ea3e-7565-4a76-9d47-1654097e154f | C (2) | 9.6 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,4,544,703` |
+| bot_10 Ysolde | burrow | 592d901c-6158-469b-bdd3-745d2e4eef99 | A (0) | 10.3 s | deplate-black |
+| bot_10 Ysolde | happy | d5ac9e67-4a07-4e89-8a76-1f9aaad9c6a9 | D (3) | 9.3 s |  |
+| bot_11 Harrow | scared | 84bc997c-3bef-4aa7-829f-8a9aeb5f4627 | D (3) | 5.2 s | |
+| bot_11 Harrow | dust | ade2c467-26b9-49a7-9a5a-1ee19708acde | A (0) | 10.9 s | deplate-black |
+| bot_11 Harrow | explode | 39dd81c9-ba58-4c49-8d43-a9fbbb507fe2 | C (2) | 10.2 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,720` |
+| bot_11 Harrow | burrow | 5a830b0a-69ea-4b69-be70-6a65640e0ab5 | C (2) | 10.3 s | deplate-black |
+| bot_11 Harrow | happy | 1d456d21-9fd2-4f70-a4c1-8b170a41919f | B (1) | 9.2 s |  |
+| bot_12 Quill | scared | 1c2d0b4d-52e1-4de6-a8f7-c73438bcd8a9 | C (2) | 5.2 s | |
+| bot_12 Quill | dust | 10e9f79b-4734-4f16-801e-873ea2ff7c78 | D (3) | 11.3 s | deplate-black (B, with lightning, left dark boxes) |
+| bot_12 Quill | explode | ecf0d6a6-5041-4966-a77b-661a3cb2d96b | A (0) | 9.4 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,699` |
+| bot_12 Quill | burrow | f729716e-a683-4943-b76e-27225f32e198 | B (1) | 10.6–12.3 s | deplate-black |
+| bot_12 Quill | happy | 868ccd9b-8ca4-4fee-90f2-a75d216ccb18 | D (3) | 9.8 s | (dark boxes round the torches: -Outside ate into the dark robe, so left as cut) |
+| bot_13 Morwen | scared | 2877e3b4-e00a-42b4-9977-e12c9b209c82 | B (1) | 5.2 s | |
+| bot_13 Morwen | dust | 76616a6c-fe07-4e2f-b2b4-1c09a7a4fb9c | C (2) | 10.2 s |  |
+| bot_13 Morwen | explode | e6a8609a-fe49-4e21-b9e7-3b20cbc68b18 | D (3) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,720` |
+| bot_13 Morwen | burrow | 0e761d3c-83f0-48d1-bbc0-bf8fb5a48b84 | D (3) | 11.0 s |  |
+| bot_13 Morwen | happy | e925058f-3188-4cee-8c97-0b8b93540760 | A (0) | 9.2 s |  |
+| bot_14 Kaldrek | scared | 6780a614-00c9-4643-b01a-3025d4a64e74 | C (2) | 5.2 s | |
+| bot_14 Kaldrek | dust | 045fe47d-cda1-42cd-94a3-bbdebe16f529 | A (0) | 10.2 s |  |
+| bot_14 Kaldrek | explode | 27063421-2340-4bd5-ae74-dda9b5536680 | A (0) | 10.1 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,720` |
+| bot_14 Kaldrek | burrow | 6ce8533b-71dc-4962-9013-3335638f5b17 | C (2) | 10.5 s |  |
+| bot_14 Kaldrek | happy | 515c54b8-f1f4-40ab-b645-240d9b974693 | A (0) | 9.4 s | (dark boxes round the torches: -Outside ate into the dark robe, so left as cut) |
+| bot_15 Vaelis | scared | a45010c0-6ce0-4f60-817a-c3499dced296 | B (1) | 5.2 s | |
+| bot_15 Vaelis | dust | 5e8b4a00-8818-4d48-a357-2eaee186b9ad | C (2) | 9.8 s |  |
+| bot_15 Vaelis | explode | cdb25343-d372-4b56-bb6e-3ca0e1cfa487 | C (2) | 9.3 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,703` |
+| bot_15 Vaelis | burrow | f650022a-83ae-4d9f-a5ab-fc3b5f02d1fe | A (0) | 10.2 s |  |
+| bot_15 Vaelis | happy | f5a46336-2b58-48a8-9c0b-3401d7bec0d1 | C (2) | 9.7 s |  |
+| bot_16 Gorran | scared | 151e5d49-2769-4f84-9b5b-0cac2148d915 | A (0) | 5.2 s | |
+| bot_16 Gorran | dust | 2b6c1a2c-8524-40a6-8fce-3381550ce067 | A (0) | 10.7 s |  |
+| bot_16 Gorran | explode | 77342591-b538-4d6d-8598-d6ebcc671cbf | D (3) | 9.8 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,688` |
+| bot_16 Gorran | burrow | 623b7b5f-94e8-46fe-ba73-fb16c76fd61e | C (2) | 10.3 s | deplate-black |
+| bot_16 Gorran | happy | 585cf9cc-5b4d-413e-8d8c-854c486d59d2 | A (0) | 9.3 s | (dark boxes round the torches: -Outside ate into the dark robe, so left as cut) |
+| bot_17 Ashkar | scared | 55e51869-c2bb-4cb7-9d11-527026b3bac9 | A (0) | 5.2 s | |
+| bot_17 Ashkar | dust | 393b67aa-ea29-4ad2-9295-1e29186e1120 | D (3) | 10.8 s |  |
+| bot_17 Ashkar | explode | 36854746-db29-4d5b-8891-e673ac0628f3 | C (2) | 10.3 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,2,544,718` |
+| bot_17 Ashkar | burrow | 00139f52-c959-4dc3-8d87-c2e3541b1178 | D (3) | 10.3 s |  |
+| bot_17 Ashkar | happy | 0819e163-99a9-4df5-8412-2eaa3c89e05d | A (0) | 9.4–11.1 s | deplate-black `-Plate frame_00.png -Outside` |
+| bot_18 Malachar | scared | de5a15ac-b4ad-4d12-b438-27cf1b63c8ed | C (2) | 5.2 s | |
+| bot_18 Malachar | dust | 4023735f-1a8c-43a2-809f-56f53c1c5853 | A (0) | 9.3 s | deplate-black |
+| bot_18 Malachar | explode | a4bdaf98-871f-4970-b754-4f93ca991111 | A (0) | 9.7 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,702` |
+| bot_18 Malachar | burrow | aac97131-d326-48a2-960d-cb1408f05554 | B (1) | 10.7 s | deplate-black |
+| bot_18 Malachar | happy | 06d77060-e510-4775-b88e-1905c8aa5edc | C (2) | 9.8–12.5 s |  |
+| bot_19 Fornak | scared | db943042-005a-447f-810c-bdad447854ef | A (0) | 5.2 s | |
+| bot_19 Fornak | dust | 5f894d30-b79b-45f6-8287-44775851c96e | C (2) | 11.1 s |  |
+| bot_19 Fornak | explode | 6b3ad0a8-5b16-49b9-b64a-f8391f2bf0dd | C (2) | 10.1 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,679` |
+| bot_19 Fornak | burrow | 5b78f920-1af0-4c81-81c2-f960fecc631d | B (1) | 10.7 s | deplate-black |
+| bot_19 Fornak | happy | ce3bd211-8447-48b7-bf12-e489c4009aef | A (0) | 9.3–12.0 s |  |
+| bot_20 Oriel | scared | 6602e11f-74f8-4fab-a473-40c9aa3c30e4 | B (1) | 5.2 s | |
+| bot_20 Oriel | dust | a43f07cc-86fa-41be-9736-a14dab3fe711 | D (3) | 9.6 s |  |
+| bot_20 Oriel | explode | e588ba5b-648d-4042-8d81-4a2a6e1307c0 | B (1) | 9.3 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,709` |
+| bot_20 Oriel | burrow | 2d4b595e-9a4f-4921-b680-7d79f7e5274a | D (3) | 10.2 s |  |
+| bot_20 Oriel | happy | 4ede0f9e-82bd-4ffe-8aff-8a331513bbb1 | C (2) | 9.3 s |  |
+| bot_21 Draxus | scared | 5d4b03e0-5168-4e5f-9388-7282c9f838c8 | B (1) | 5.2 s | |
+| bot_21 Draxus | dust | 33a4672b-54f7-4e2f-886e-36d6c725f54f | D (3) | 10.0 s |  |
+| bot_21 Draxus | explode | 60ca1545-6f95-48b6-a741-7980fba3b3b2 | A (0) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,720` |
+| bot_21 Draxus | burrow | 92d49874-6c7a-483f-b0fc-9a0968df57be | B (1) | 10.0 s |  |
+| bot_21 Draxus | happy | de72b603-90c7-4722-a1c6-364da6090db9 | B (1) | 9.5–12.0 s |  |
+| bot_22 Tessra | scared | e6107967-3713-4914-ac06-8732ad3241be | C (2) | 5.2 s | |
+| bot_22 Tessra | dust | bb8fd57f-8b05-4e5d-898b-30f4ce2ab6d6 | B (1) | 9.6 s | deplate-black |
+| bot_22 Tessra | explode | 9e61b5b1-47bd-44b2-acc4-ccefca3b12e2 | A (0) | 9.6 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,708` |
+| bot_22 Tessra | burrow | b7caba2e-55f6-4ec5-bc18-5b927a0d2e4c | A (0) | 10.0 s | (not deplated: it erased the pit) |
+| bot_22 Tessra | happy | 08a653d8-dc4c-45bd-8136-596e32b3350b | C (2) | 9.5 s | deplate-black |
+| bot_23 Vorm | scared | a63d83e0-ceb4-4819-99c8-711896ffbaa3 | B (1) | 5.2 s | |
+| bot_23 Vorm | dust | 52c28451-a5b0-44be-b967-5cede2d15d23 | D (3) | 9.6 s |  |
+| bot_23 Vorm | explode | 4d14a1ef-81c0-458b-b905-75455d8de064 | B (1) | 9.3 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,692` |
+| bot_23 Vorm | burrow | 48eb7132-7433-4e17-92b9-0096acedc644 | B (1) | 10.2 s |  |
+| bot_23 Vorm | happy | f0a9d8c1-30db-46f8-b293-615562a26464 | C (2) | 9.5 s |  |
+| bot_24 Kestran | scared | 3c858890-f1cc-422d-a017-bb488542f714 | C (2) | 5.2 s | |
+| bot_24 Kestran | dust | 48e126a3-3531-4578-97b7-0548cf3f24ec | B (1) | 10.8 s | deplate-black, `-FrameBg -Crop 0,0,544,720` (resent at Low, "never stands up"; the first job 73c6ac8e stood up in every take) |
+| bot_24 Kestran | explode | cf27463e-8b02-4642-adcd-2df6c64cc82d | B (1) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,720` (A striped in the dark cloud) |
+| bot_24 Kestran | burrow | 123b0ac2-e581-4f03-afe9-db7b4f4f8860 | B (1) | 10.5 s | `-FrameBg -Crop 0,0,544,720` (every take rises; B is back in the scared pose by 10.5 s) |
+| bot_24 Kestran | happy | 1b52999f-6e76-4d83-b6c1-b7ad2e69bb50 | B (1) | 9.2–12.2 s | deplate-black (every take stands up; rising in joy reads fine) |
+| bot_25 Ezariel | scared | 80f6113d-1cfc-4914-b587-a8b5e195adae | D (3) | 5.2 s | |
+| bot_25 Ezariel | dust | 5ae67500-9183-4fdf-8f37-46de529335ee | B (1) | 9.6 s |  |
+| bot_25 Ezariel | explode | f6b581f0-b80a-44ce-8767-54b606c94da3 | D (3) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,693` |
+| bot_25 Ezariel | burrow | e894769f-d460-4b97-beb9-087174aae5fd | A (0) | 9.6 s |  |
+| bot_25 Ezariel | happy | 19296ab1-6efc-4557-807f-dd74f3c91e03 | C (2) | 9.3 s |  |
+| bot_26 Nyxar | scared | db559460-d572-478f-b3bb-207052213a55 | B (1) | 5.2 s | |
+| bot_26 Nyxar | dust | df64591d-250f-45cd-9754-72e8869d759a | C (2) | 9.6 s | deplate-black |
+| bot_26 Nyxar | explode | 3f545ba9-a452-4ba7-891e-647d47bdf2f7 | C (2) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,712` |
+| bot_26 Nyxar | burrow | d60f4c10-cb77-4919-a837-9b32278cda11 | A (0) | 10.0 s | `-FadeSides 70 -Crop 0,0,544,712` (the mud ran to the video's edges) |
+| bot_26 Nyxar | happy | b75b6ec7-807d-4c2f-bcc9-0aca755efac2 | D (3) | 9.8–12.1 s | (the only take that stays kneeling) |
+| bot_27 Brontus | scared | ff8bd659-43b3-4ad3-8462-ac5269ad0095 | A (0) | 5.2 s | |
+| bot_27 Brontus | dust | d443b931-dc61-41ef-bdf4-2f8063e58236 | D (3) | 11.5 s | (every take stands up first and kneels again by 11.3 s) |
+| bot_27 Brontus | explode | f28318b4-fcb4-4893-b80c-40da1ea13bac | C (2) | 9.7 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,697` |
+| bot_27 Brontus | burrow | e346061d-ae76-479e-92d3-d206c1e7d6d2 | B (1) | 10.3 s | deplate-black, `-FadeSides 70 -Crop 0,0,544,697` (brown mud kept) |
+| bot_27 Brontus | happy | 9b390a77-dcb6-48b6-b74e-d6eab8134e7b | A (0) | 9.4–12.2 s | (every take stands up; arms flung high) |
+| bot_28 Cindra | scared | d8aea5a8-9bd8-4d4f-84b2-b2687063cfec | B (1) | 5.2 s | |
+| bot_28 Cindra | dust | ae5b5d6e-d008-4775-8020-4666ca42709c | D (3) | 10.6 s | deplate-black |
+| bot_28 Cindra | explode | 8fbe1e5c-cdd5-4a78-98a8-52dc6f93913f | B (1) | 9.7 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,699` (resent with `she is completely gone, not even her legs or boots remain`: the first job 412863a8 left her whole in three takes and her brass legs standing in the fourth) |
+| bot_28 Cindra | burrow | e85e486b-f138-456f-80d0-9c118083e7e6 | B (1) | 10.3 s | deplate-black |
+| bot_28 Cindra | happy | f8d7539f-2a66-4082-a689-1a5d325d328a | A (0) | 9.6–12.6 s | (straightens up on her knees, arms up) |
+| bot_29 Verdane | scared | d801ed79-5d1d-4612-a14d-e4ce66cba376 | B (1) | 5.2 s | |
+| bot_29 Verdane | dust | 1ab0ab20-df02-4ccd-af9c-1f15be95ef50 | C (2) | 11.2 s | (every take stands up first and crouches again by 11.1 s; C shatters) |
+| bot_29 Verdane | explode | 185ac5d6-1687-435b-8bc3-0aa428465686 | B (1) | 9.8 s | deplate-black, `-FrameBg -FadeSides 70 -FadeTop -Crop 0,0,544,687` |
+| bot_29 Verdane | burrow | 50853817-bcb7-4943-8ccf-cf6275bed18f | C (2) | 11.0 s | `-FadeSides 70 -Crop 0,0,544,687` (stands up first; C crouches again, then sinks) |
+| bot_29 Verdane | happy | 1a7fe813-5f73-444c-b272-62cab47936f8 | C (2) | 9.4–12.0 s | (straightens up on her knees, arms open) |
 
 Each opponent is cut with its own flags (art/enemies/PLAN.md: bot_05 `-BlackBg -Close 18`, bot_06 `-BlackBg -Haze`,
-bots 7–9 `-BlackBg -Halo 30`, bot_03/04 `-BlackBg -FrameBg`, bot_01 none) plus the extras.
+bots 7–29 `-BlackBg -Halo 30` (and per bot `-FrameBg`, `-Close 6`, `-Haze` as in the PLAN.md table), bot_03/04 `-BlackBg -FrameBg`, bot_01 none) plus the extras.
 
 An earlier round (one clip per fatality extending the defeat directly; jobs a60cd2ab, 7e4f51dc, 08f022b9,
 24ef265f, ed115bf9, and the failed polymorph 9641a559) was replaced by this design.
