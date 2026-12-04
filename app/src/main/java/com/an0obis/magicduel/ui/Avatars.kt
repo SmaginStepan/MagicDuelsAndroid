@@ -174,7 +174,10 @@ object EnemyAvatars {
             "burrow" to R.drawable.bot_01_fatal_burrow, "happy" to R.drawable.bot_01_fatal_happy,
         )),
         // Cast made with Google Flow (Veo 3.1 Lite); its frame has room for the fire ring above the head.
-        EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f, idleAnimRes = R.drawable.bot_02_idle, fatalityClips = mapOf("scared" to R.drawable.bot_02_fatal_scared)),
+        EnemyAvatar("bot_02", R.drawable.bot_02, R.drawable.bot_02_cast1, R.drawable.bot_02_defeated, 0.21f, 0.37f, 0xFFFFA63C.toInt(), scale = 1.19f, idleAnimRes = R.drawable.bot_02_idle, fatalityClips = mapOf(
+            "scared" to R.drawable.bot_02_fatal_scared, "dust" to R.drawable.bot_02_fatal_dust, "explode" to R.drawable.bot_02_fatal_explode,
+            "burrow" to R.drawable.bot_02_fatal_burrow, "happy" to R.drawable.bot_02_fatal_happy,
+        )),
         // Made on a black background (cut-avatar.ps1 -BlackBg).
         EnemyAvatar("bot_03", R.drawable.bot_03, R.drawable.bot_03_cast1, R.drawable.bot_03_defeated, 0.75f, 0.12f, 0xFFA66BFF.toInt(), idleAnimRes = R.drawable.bot_03_idle, fatalityClips = mapOf(
             "scared" to R.drawable.bot_03_fatal_scared, "dust" to R.drawable.bot_03_fatal_dust, "explode" to R.drawable.bot_03_fatal_explode,
@@ -186,7 +189,7 @@ object EnemyAvatars {
         )),
         EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = R.drawable.bot_05_idle, fatalityClips = mapOf(
             "scared" to R.drawable.bot_05_fatal_scared, "dust" to R.drawable.bot_05_fatal_dust, "explode" to R.drawable.bot_05_fatal_explode,
-            "burrow" to R.drawable.bot_05_fatal_burrow,
+            "burrow" to R.drawable.bot_05_fatal_burrow, "happy" to R.drawable.bot_05_fatal_happy,
         )),
         // Cut with -Haze: her cast fills the frame with frost dust.
         EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = R.drawable.bot_06_idle, female = true, fatalityClips = mapOf(

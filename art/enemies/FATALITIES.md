@@ -138,6 +138,21 @@ cut with `-BlackBg -FrameBg -Height 400`.
      9+6+25 for two glitches). Check the fine timing on a few frames 0.15 s apart first.
    - The scared clips of bots 42 and 47 start at 7.2 s: every take flares the wings huge or rises in the
      first half, and is crouched again by then.
+
+   **Bot_02's endings and bot_05's happy** (Relax, driver7, 2026-12-04). With these, all 50 opponents have all five clips:
+   - Bot_02's scared take (05ab6bf3 D) stands up before its end, so the endings extend from a new scared job
+     (86ad3e0b, take D: up at 5.7–6.6 s, back down on his hands and knees by 7.1 s). The shipped scared clip
+     stays: it ends in nearly the same crouch.
+   - Describe bot_02 as `lean shaved-head warlock in a rust-red hooded robe`, with no "apprentice", and end
+     every prompt with `same plain pure white background`.
+   - Happy with `throws both hands high above his head` made both of them stand up in every take (8 takes for
+     bot_05). A smaller gesture keeps them kneeling: `raises one fist` (bot_05) or `presses one hand to his
+     chest, his other hand on the ground` (bot_02; his raised fist left the top of the frame). They read as
+     triumph or relief rather than arms thrown up.
+   - A job can finish as "No image" (Midjourney withholds it after rendering: its files are 404 and it is not
+     in the queue). Resend it unchanged (bot_02 explode).
+   - Where an ending clears in well under the clip's 2.8 s, pull its fading part slower (bot_02 explode:
+     11.0–11.6 s over 16 frames) so the clip is not half empty.
 3. **Frames.** 40 frames each (`#grab` video screenshots at 544×720): scared from 5.2 to 9.0 s into
    `anim/bot_kk/fatal_scared/`, each ending from its start to the end into `anim/bot_kk/fatal_<ending>/`.
 4. **Cut** each with the opponent's own flags plus `-Only fatal_<clip>`; fatality clips take no part in the
@@ -173,7 +188,8 @@ cut with `-BlackBg -FrameBg -Height 400`.
      (every channel under `-Max`) transparent inside a rectangle (frame pixels) of frames From..To. For the dark
      backdrop the cut leaves as a blob where the opponent knelt once it is gone (bot_45): deplate-black and
      despeckle leave it, as a faint haze joins it to a large area. Keep the rectangle off the opponent's own
-     dark parts until it is gone (bot_45's wings, bot_49's iron).
+     dark parts until it is gone (bot_45's wings, bot_49's iron). `-MaxAlpha 64` also clears faint pixels of
+     any colour there (`-Max 0` for those alone): a glow ring round a floating ember (bot_05 happy).
    - `tools/art/mergesheet.ps1 -Sheet bot_kk_fatal_<clip> -First <earlier cut>.webp -From 18`: frames From..To
      from the current cut, the rest from an earlier cut saved aside. For `-Close 18` while the opponent is whole
      and `-Close 6` once it breaks up (bots 42 and 49 dust), or `-FrameBg` for part of a clip (bot_44 explode).
@@ -185,6 +201,9 @@ cut with `-BlackBg -FrameBg -Height 400`.
    - A clip whose heap is small and dark takes the default despeckle 800/100 where the opponent's own larger
      limit would take the heap too (bot_45 explode and burrow).
    - No `-Haze` for bot_49: it cut his black iron ghostly see-through.
+
+   **Bot_02** is cut from 544×844 frames (its Flow-era cast canvas): dehaze-white, then draw each 544×720
+   video frame at y=124 on white, then `-Shadow -Crop 0,20,544,776` (210×300 frames, like its scared clip).
 5. Add them to its `EnemyAvatars` entry: `fatalityClips = mapOf("scared" to R.drawable.bot_kk_fatal_scared, …)`.
    An ending without a clip is drawn in code.
 
@@ -197,7 +216,11 @@ cut with `-BlackBg -FrameBg -Height 400`.
 | bot_01 Cogwin | explode | 0f396cb3-6a6e-4bd9-a33a-05d6be2839dc | D (3) | 9.2 s | dehaze-white |
 | bot_01 Cogwin | burrow | 21adbd67-ff09-4181-839c-c2b62500f106 | B (1) | 10.3 s | dehaze-white |
 | bot_01 Cogwin | happy | 32386cab-e80c-43c4-ad49-0e6e93192e34 | A (0) | 9.3 s | |
-| bot_02 Rustjaw | scared | 05ab6bf3-… | D (3) | 5.2–8.1 s | `-Shadow -Crop 0,20,544,776` (frames fitted to 544×844); endings drawn in code |
+| bot_02 Rustjaw | scared | 05ab6bf3-… | D (3) | 5.2–8.1 s | `-Shadow -Crop 0,20,544,776` (frames fitted to 544×844); the endings extend 86ad3e0b-742e-49a5-bf91-9ffc740f3936 D (3), whose scared take is back down by 7.1 s |
+| bot_02 Rustjaw | dust | e79671e3-17dd-4c15-aa1d-9d2057e59524 | C (2) | 9.0–9.6 s + 11.6 s–end | dehaze-white, padded to 544×844 (spliced 8+32 past him standing; the only take that turns grey; it crumbles into a heap of robe that stays) |
+| bot_02 Rustjaw | explode | b9cc9aeb-93fb-4538-a301-6274da02ce92 | A (0) | 9.6–10.55 s + 11.0–11.6 s + 11.7 s–end | dehaze-white, padded (spliced 16+16+8 past him flying up out of the cloud; the fade pulled at 0.6× speed; resent: cba2a037 finished as "No image") |
+| bot_02 Rustjaw | burrow | 2a527821-7686-4452-a3b0-ada0079d6ca1 | C (2) | 10.4 s | dehaze-white, padded (sinks on hands and knees into a dark mud pool) |
+| bot_02 Rustjaw | happy | 46dd3aee-54b8-4624-9c08-4b8b2a9710e9 | B (1) | 9.2 s | padded (rises to one knee with a hand on his chest; 926e55a9: every take stood up) |
 | bot_03 Ozrin | scared | 5f13f706-… | B (1) | 5.2 s | |
 | bot_03 Ozrin | dust | f650666e-… | B (1) | 10.5 s | |
 | bot_03 Ozrin | explode | 6244ba02-… | A (0) | 10.3 s | |
@@ -212,7 +235,7 @@ cut with `-BlackBg -FrameBg -Height 400`.
 | bot_05 Brannoc | dust | 03177ca3-a561-4ba3-9fd1-648c75d93e00 | D (3) | 10.85 s | `-FrameBg` |
 | bot_05 Brannoc | explode | 91585355-ec37-4c25-a578-d8cbf626b34a | A (0) | 9.6 s | `-FrameBg -FadeSides 70 -FadeTop` |
 | bot_05 Brannoc | burrow | ccf57570-9712-4306-b0a1-9ae97be4f21e | D (3) | 10.3 s | |
-| bot_05 Brannoc | happy | (b24b6287-…, 0960081a-…: he stands up in every take) | | | drawn in code |
+| bot_05 Brannoc | happy | 5b8efe3a-8f25-4516-bbb4-b9991ea5c1b1 | A (0) | 9.2–12.4 s | cleardark `-Rect 0,0,110,90 -Max 70`, then `-Rect 0,0,110,78 -Max 0 -MaxAlpha 64`, on every frame (an ember's dark glow disc, then its faint ring). He rises to one knee and holds up his fist; b24b6287, 0960081a, c17a1f2a and 177fcb0b stood up in every take |
 | bot_06 Rimeya | scared | abd59dfe-9d5e-47ba-a86a-2c27249c118a | A (0) | 5.2 s | |
 | bot_06 Rimeya | dust | 3a849ebd-4a6a-4269-a258-1f34d754e2ae | D (3) | 9.8 s | |
 | bot_06 Rimeya | explode | 0cadbc55-eadd-4940-a458-96705c73d0ca | B (1) | 9.6 s | `-FadeSides 70 -FadeTop` |
