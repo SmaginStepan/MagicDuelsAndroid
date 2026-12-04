@@ -162,8 +162,9 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
 - **Privacy policy:** live at `https://scores.preferansmaster.com/privacy` (and `/pvp/privacy`); the game opens
   it from Options → Privacy policy.
 - **Version:** versionCode 1 / 0.1.0 was the first closed-test upload (Dec 2), versionCode 2 / 0.1.1 the second
-  (Dec 3); versionCode 3 / 0.2.0 adds the essence packs (app/build.gradle.kts). Every upload needs a higher
-  versionCode.
+  (Dec 3); versionCode 3 / 0.2.0 adds the essence packs (app/build.gradle.kts); versionCode 4 / 0.2.1 (Dec 4)
+  has every rival's fatality clips and moves the animations of rivals 11–50 into the `enemyanims` asset pack
+  (art/enemies/PLAN.md). Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -220,5 +221,22 @@ Ya hay paquetes de esencia en la tienda: compra 10, 30 o 100 de esencia en Googl
 </es-ES>
 <es-419>
 Ya hay paquetes de esencia en la tienda: compra 10, 30 o 100 de esencia en Google Play para desbloquear antes avatares, elementos y fatalities.
+</es-419>
+```
+
+- Release notes for 0.2.1 (versionCode 4):
+
+```
+<en-US>
+Every rival mage now has its own animated fatalities. The app is much smaller to download: the animations of later rivals arrive in the background right after you install it.
+</en-US>
+<ru-RU>
+Теперь у каждого мага-соперника свои анимированные фаталити. Приложение стало намного меньше: анимации поздних соперников загружаются в фоне сразу после установки.
+</ru-RU>
+<es-ES>
+Ahora cada mago rival tiene sus propias fatalities animadas. La descarga es mucho más pequeña: las animaciones de los rivales más avanzados llegan en segundo plano justo después de instalar el juego.
+</es-ES>
+<es-419>
+Ahora cada mago rival tiene sus propias fatalities animadas. La descarga es mucho más pequeña: las animaciones de los rivales más avanzados llegan en segundo plano justo después de instalar el juego.
 </es-419>
 ```
