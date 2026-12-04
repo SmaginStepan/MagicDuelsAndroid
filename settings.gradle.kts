@@ -21,3 +21,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "MagicDuel"
 include(":app")
+// The animations of bots 11 and up: a Play asset pack downloaded after install (enemyanims/build.gradle.kts).
+include(":enemyanims")

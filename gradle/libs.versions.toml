@@ -5,6 +5,7 @@ playServicesAds = "24.4.0"
 userMessagingPlatform = "3.2.0"
 billing = "9.1.0"
 okhttp = "4.12.0"
+assetDelivery = "2.3.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -12,6 +13,8 @@ play-services-ads = { group = "com.google.android.gms", name = "play-services-ad
 user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessagingPlatform" }
 billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+play-asset-delivery = { group = "com.google.android.play", name = "asset-delivery", version.ref = "assetDelivery" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-asset-pack = { id = "com.android.asset-pack", version.ref = "agp" }

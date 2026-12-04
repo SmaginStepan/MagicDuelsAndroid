@@ -150,6 +150,17 @@ The standard sequence for the next opponent (mage k, `bot_kk`), with the user ch
    rim light can't be cut from black at all: remake the image with a strong rim light instead (bot_07). If Midjourney drew a
    ground shadow anyway (bot_02), add `-Shadow`: it clears the pale, nearly colourless band under the
    feet. Check the result on a dark background for leftover white specks (`-PocketMin`).
+
+   **Where the files go.** The still pictures (`bot_kk.webp`, `bot_kk_defeated.webp`) always go to the
+   app's `res/drawable-nodpi`. From bot_11 on, the animation sheets (cast, idle loop, fatality clips) go
+   to the `enemyanims` asset pack instead, `enemyanims/src/main/assets/anim/` (2026-12-04, to keep the
+   app's download small): Google Play downloads that pack right after install, and until it's there those
+   bots stand still and their fatality endings are drawn in code. `tools/art/sheet-dir.ps1` picks the
+   folder, so cut-avatar and the sheet fixes (cleardark, despeckle, mergesheet, blendsheet, dupframe)
+   find the files either way. In `Avatars.kt` a sheet in the pack is `PackArt.id("bot_kk_cast1")` instead
+   of `R.drawable.bot_kk_cast1`. Debug builds carry the pack's files in the APK, so an adb install has
+   every animation; to test the download itself, see `enemyanims/build.gradle.kts` and the `-PpackTest`
+   note in `app/build.gradle.kts`.
 5. **Add it.** Add it to `EnemyAvatars.all` in `ui/Avatars.kt` with its crystal position (`tipX`,
    `tipY`, measured on the idle frame) and glow colour, and its name as item k of `mage_names` in
    `res/values`, `values-ru` and `values-es` and in `Opponents.names` (there are 50 names, one per bot; past
@@ -161,7 +172,7 @@ The standard sequence for the next opponent (mage k, `bot_kk`), with the user ch
    variation that stays calm (no turning round, no arm raised), pull 32 frames evenly over the loop into
    `anim/bot_kk/idle/` and cut with the bot's usual flags plus `-IdleOnly`: it writes only
    `bot_kk_idle.webp` (8×4 sheet, same crop), leaving the other files as they are. Give the avatar
-   `idleAnimRes = R.drawable.bot_kk_idle`.
+   `idleAnimRes = R.drawable.bot_kk_idle` (`PackArt.id("bot_kk_idle")` from bot_11 on).
 
 ## Idle loops (2026-11-30, Fast)
 

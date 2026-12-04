@@ -72,6 +72,23 @@ android {
         buildConfig = true
     }
 
+    // The casts, idle loops and fatality clips of bots 11 and up ship in the enemyanims asset pack, which
+    // Play downloads right after install (enemyanims/build.gradle.kts, PackArt.kt), so the app's own
+    // download stays small. Debug builds carry the pack's files in the APK itself, so a build installed
+    // with adb has every animation. -PpackTest leaves them out, to test the pack's download with a debug
+    // bundle and bundletool --local-testing (enemyanims/build.gradle.kts); that build is
+    // com.an0obis.magicduel.packtest, so it installs next to any other build of the game.
+    assetPacks += listOf(":enemyanims")
+    if (project.hasProperty("packTest")) {
+        buildTypes.getByName("debug").applicationIdSuffix = ".packtest"
+    } else {
+        sourceSets {
+            getByName("debug") {
+                assets.directories.add("../enemyanims/src/main/assets")
+            }
+        }
+    }
+
     signingConfigs {
         if (keystoreProps.getProperty("storeFile") != null) {
             create("upload") {
@@ -106,5 +123,7 @@ dependencies {
     implementation(libs.okhttp)
     // Google Play Billing: the essence packs in the shop (Billing.kt).
     implementation(libs.billing)
+    // Play Asset Delivery: fetching the enemyanims pack and finding its files (PackArt.kt).
+    implementation(libs.play.asset.delivery)
     testImplementation(libs.junit)
 }

@@ -533,24 +533,32 @@ class Art(private val res: Resources, private val packageName: String) {
         sheets.keys.retainAll(keep)
     }
 
+    /** Sheets of the enemyanims pack that failed to decode though the pack is there: not tried again. */
+    private val packSheetsMissing = ConcurrentHashMap.newKeySet<Int>()
+
     /**
      * Starts decoding sheet [id] in the background (see [sheetIfReady]): [Avatars.CAST_COLS] frames
-     * across and [rows] down (48 frames for casts, fewer for idle loops).
+     * across and [rows] down (48 frames for casts, fewer for idle loops). [id] is a drawable's, or a
+     * stand-in for a sheet of the enemyanims asset pack ([PackArt]); while that pack isn't downloaded yet
+     * nothing starts, and a later call tries again.
      */
     fun prepareSheet(id: Int, rows: Int = Avatars.CAST_ROWS) {
-        if (sheets.containsKey(id) || !sheetsLoading.add(id)) return
+        if (sheets.containsKey(id)) return
+        val packed = PackArt.isPacked(id)
+        if (packed && (packSheetsMissing.contains(id) || !PackArt.ready())) return
+        if (!sheetsLoading.add(id)) return
         Thread {
             val opts = BitmapFactory.Options().apply {
                 inScaled = false
                 if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
             }
-            val sheet = BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows)
+            val sheet = if (packed) PackArt.decode(id, opts) else BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
+            if (sheet != null) sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows) else packSheetsMissing.add(id)
             sheetsLoading.remove(id)
         }.apply { isDaemon = true }.start()
     }
 
-    /** The sheet [id] once decoded (it starts decoding if needed), else null. */
+    /** The sheet [id] once decoded (it starts decoding if needed), else null (also while its asset pack is missing). */
     fun sheetIfReady(id: Int, rows: Int = Avatars.CAST_ROWS): Anim? = sheets[id] ?: run { prepareSheet(id, rows); null }
 
     /** A still image (an idle or defeated pose), decoded once. */

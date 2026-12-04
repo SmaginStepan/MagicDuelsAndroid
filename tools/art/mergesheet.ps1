@@ -4,7 +4,7 @@ param([string]$Sheet, [string]$First, [int]$From, [int]$To = 999, [int]$Cols = 8
 # Both sheets must have the same size (same crop).
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$root = Split-Path (Split-Path $PSScriptRoot); $res = "$root\app\src\main\res\drawable-nodpi"
+$root = Split-Path (Split-Path $PSScriptRoot); . "$PSScriptRoot\sheet-dir.ps1"; $res = Get-SheetDir $root $Sheet
 $ta = "$env:TEMP\merge_a_$Sheet.png"; $tb = "$env:TEMP\merge_b_$Sheet.png"
 & "$root\tools\art\bin\dwebp.exe" -quiet $First -o $ta; & "$root\tools\art\bin\dwebp.exe" -quiet "$res\$Sheet.webp" -o $tb
 $a = [System.Drawing.Bitmap]::FromFile($ta); $b = [System.Drawing.Bitmap]::FromFile($tb)

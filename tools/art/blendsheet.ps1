@@ -5,7 +5,7 @@ param([string]$Sheet, [string]$First, [int]$From, [int]$To, [int]$Cols = 8, [int
 # Re-encodes with to-webp -Quality 75 -AlphaQ 85 like cut-avatar. Both sheets must have the same size.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$root = Split-Path (Split-Path $PSScriptRoot); $res = "$root\app\src\main\res\drawable-nodpi"
+$root = Split-Path (Split-Path $PSScriptRoot); . "$PSScriptRoot\sheet-dir.ps1"; $res = Get-SheetDir $root $Sheet
 $ta = "$env:TEMP\blend_a_$Sheet.png"; $tb = "$env:TEMP\blend_b_$Sheet.png"
 & "$root\tools\art\bin\dwebp.exe" -quiet $First -o $ta; & "$root\tools\art\bin\dwebp.exe" -quiet "$res\$Sheet.webp" -o $tb
 function Read-Argb($path) { $s = [System.Drawing.Bitmap]::FromFile($path)

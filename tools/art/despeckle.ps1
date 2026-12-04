@@ -36,7 +36,7 @@ public static class Despeckle {
   }
 }
 '@ }
-$root = Split-Path (Split-Path $PSScriptRoot); $res = "$root\app\src\main\res\drawable-nodpi"
+$root = Split-Path (Split-Path $PSScriptRoot); . "$PSScriptRoot\sheet-dir.ps1"; $res = Get-SheetDir $root $Sheet
 $tmp = "$env:TEMP\desp_$Sheet.png"; & "$root\tools\art\bin\dwebp.exe" -quiet "$res\$Sheet.webp" -o $tmp
 $n = [Despeckle]::Run($tmp, "$res\$Sheet.png", $Cols, $FrameH, $MinArea, $DarkMax); Remove-Item $tmp
 & "$root\tools\art\to-webp.ps1" -Files "$res\$Sheet.png" -Quality 75 -AlphaQ 85 | Out-Null

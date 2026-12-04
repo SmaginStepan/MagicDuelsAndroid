@@ -1,7 +1,7 @@
 param([string]$Sheet, [int]$Dst, [int]$Src, [int]$Cols = 8, [int]$FrameH = 300)
 # Replaces frame $Dst of the app's res\<Sheet>.webp with a copy of frame $Src (a one-frame cut fault), re-encoding like cut-avatar.
 $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Drawing
-$root = Split-Path (Split-Path $PSScriptRoot); $res = "$root\app\src\main\res\drawable-nodpi"; $t = "$env:TEMP\dup_$Sheet.png"
+$root = Split-Path (Split-Path $PSScriptRoot); . "$PSScriptRoot\sheet-dir.ps1"; $res = Get-SheetDir $root $Sheet; $t = "$env:TEMP\dup_$Sheet.png"
 & "$root\tools\art\bin\dwebp.exe" -quiet "$res\$Sheet.webp" -o $t
 $a = [System.Drawing.Bitmap]::FromFile($t); $W = $a.Width; $H = $a.Height; $fw = [int]($W / $Cols)
 $o = New-Object System.Drawing.Bitmap $W, $H, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb); $g = [System.Drawing.Graphics]::FromImage($o); $g.CompositingMode = 'SourceCopy'

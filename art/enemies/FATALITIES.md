@@ -205,7 +205,9 @@ cut with `-BlackBg -FrameBg -Height 400`.
    **Bot_02** is cut from 544×844 frames (its Flow-era cast canvas): dehaze-white, then draw each 544×720
    video frame at y=124 on white, then `-Shadow -Crop 0,20,544,776` (210×300 frames, like its scared clip).
 5. Add them to its `EnemyAvatars` entry: `fatalityClips = mapOf("scared" to R.drawable.bot_kk_fatal_scared, …)`.
-   An ending without a clip is drawn in code.
+   An ending without a clip is drawn in code. From bot_11 on, the sheets are in the `enemyanims` asset pack
+   (`enemyanims/src/main/assets/anim/`; art/enemies/PLAN.md, step 4) and the entry uses
+   `PackArt.id("bot_kk_fatal_scared")`; the cut and the sheet fixes find them there on their own.
 
 ## Made so far
 

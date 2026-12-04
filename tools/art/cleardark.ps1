@@ -5,7 +5,7 @@ param([string]$Sheet, [int]$From, [int]$To = 39, [string]$Rect, [int]$Max = 80, 
 # Re-encodes with to-webp -Quality 75 -AlphaQ 85 like cut-avatar.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$root = Split-Path (Split-Path $PSScriptRoot); $res = "$root\app\src\main\res\drawable-nodpi"
+$root = Split-Path (Split-Path $PSScriptRoot); . "$PSScriptRoot\sheet-dir.ps1"; $res = Get-SheetDir $root $Sheet
 $t = "$env:TEMP\cleardark_$Sheet.png"
 & "$root\tools\art\bin\dwebp.exe" -quiet "$res\$Sheet.webp" -o $t
 $src = [System.Drawing.Bitmap]::FromFile($t)

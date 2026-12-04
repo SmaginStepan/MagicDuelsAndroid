@@ -9,6 +9,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.window.OnBackInvokedDispatcher
 import com.an0obis.magicduel.ui.GameView
+import com.an0obis.magicduel.ui.PackArt
 
 class MainActivity : Activity() {
     private lateinit var game: GameView
@@ -21,6 +22,8 @@ class MainActivity : Activity() {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
+        // The animations of bots 11 and up: the enemyanims asset pack, asked for from Play if it's missing.
+        PackArt.start(this)
         game = GameView(this)
         setContentView(game)
         // The interstitial after "Skip (watch ad)" on the victory card, after the consent form where one

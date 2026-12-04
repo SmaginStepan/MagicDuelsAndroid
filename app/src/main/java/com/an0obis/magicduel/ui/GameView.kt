@@ -1,6 +1,7 @@
 package com.an0obis.magicduel.ui
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
@@ -674,6 +675,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         art.retainSheets(setOfNotNull(botCast) + idles)
         botCast?.let { art.prepareSheet(it) }
         idles.forEach { art.prepareSheet(it, Avatars.IDLE_ROWS) }
+        // A bot from the enemyanims asset pack whose download Play holds back until the player agrees.
+        if (botCast != null && PackArt.isPacked(botCast)) (context as? Activity)?.let { a -> post { PackArt.askIfWaiting(a) } }
     }
 
     /**
