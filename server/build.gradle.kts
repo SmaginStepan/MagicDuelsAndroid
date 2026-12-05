@@ -53,3 +53,10 @@ distributions {
         }
     }
 }
+
+// testdata/pvp: golden random numbers and duels for the iOS app's Swift duel engine (GoldenData.kt).
+val goldenData by tasks.registering(JavaExec::class) {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.an0obis.magicduel.server.GoldenDataKt")
+    args(rootDir.resolve("../testdata/pvp").canonicalPath)
+}

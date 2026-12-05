@@ -124,6 +124,11 @@ running duels without rating changes.
 `server/` also has a test client (`TestBot`) that joins the queue and plays random taps, for testing
 against one phone.
 
+**Golden data for iOS.** The iOS app (`ios/`) is a Swift rewrite, so its duel engine is tested against
+`testdata/pvp/`: `kotlin.random.Random` outputs and five whole duels with the state hash after every tick,
+made by these rules (`server/src/test/.../GoldenData.kt`). After a change to the duel rules, run
+`.\gradlew.bat -p server goldenData` and tell the iOS port; until then `GoldenDataTest` fails.
+
 **Deploying** (aac-vps, as the user `stepan`, who is in the `docker` group):
 
 ```
