@@ -81,6 +81,11 @@ object Avatars {
         // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); room for magic over his head.
         tipX = 0.856f, tipY = 0.222f, glow = 0xFFFFB347.toInt(), scale = 1.09f,
         reviveRes = R.drawable.avatar_conjurer_revive, idleAnimRes = R.drawable.avatar_conjurer_idle, price = Economy.PRICE_NORMAL,
+        fatalityClips = mapOf(
+            "scared" to R.drawable.avatar_conjurer_fatal_scared, "dust" to R.drawable.avatar_conjurer_fatal_dust,
+            "explode" to R.drawable.avatar_conjurer_fatal_explode, "burrow" to R.drawable.avatar_conjurer_fatal_burrow,
+            "happy" to R.drawable.avatar_conjurer_fatal_happy,
+        ),
     )
 
     val SKELETON = Avatar(
@@ -91,6 +96,11 @@ object Avatars {
         // (art/avatars/PROMPTS.md, 2026-11-30). Its figure fills less of its frame, so it's drawn taller.
         tipX = 0.731f, tipY = 0.245f, glow = 0xFF6CF07A.toInt(), scale = 1.20f,
         reviveRes = R.drawable.avatar_skeleton_revive, idleAnimRes = R.drawable.avatar_skeleton_idle, price = Economy.PRICE_PREMIUM,
+        fatalityClips = mapOf(
+            "scared" to R.drawable.avatar_skeleton_fatal_scared, "dust" to R.drawable.avatar_skeleton_fatal_dust,
+            "explode" to R.drawable.avatar_skeleton_fatal_explode, "burrow" to R.drawable.avatar_skeleton_fatal_burrow,
+            "happy" to R.drawable.avatar_skeleton_fatal_happy,
+        ),
     )
 
     val DWARF = Avatar(
@@ -101,6 +111,11 @@ object Avatars {
         // (art/avatars/PROMPTS.md, 2026-11-30). Drawn as tall as the Lich (his figure fills as little of its frame).
         tipX = 0.186f, tipY = 0.232f, glow = 0xFFFFA43C.toInt(), scale = 1.20f,
         reviveRes = R.drawable.avatar_dwarf_revive, idleAnimRes = R.drawable.avatar_dwarf_idle, price = Economy.PRICE_PREMIUM,
+        fatalityClips = mapOf(
+            "scared" to R.drawable.avatar_dwarf_fatal_scared, "dust" to R.drawable.avatar_dwarf_fatal_dust,
+            "explode" to R.drawable.avatar_dwarf_fatal_explode, "burrow" to R.drawable.avatar_dwarf_fatal_burrow,
+            "happy" to R.drawable.avatar_dwarf_fatal_happy,
+        ),
     )
 
     val WITCH = Avatar(
@@ -111,6 +126,11 @@ object Avatars {
         // ghostly teal magic (art/avatars/PROMPTS.md, 2026-12-01). Drawn as tall as the Lich and the Dwarf.
         tipX = 0.724f, tipY = 0.268f, glow = 0xFF3FE8D8.toInt(), scale = 1.05f,
         reviveRes = R.drawable.avatar_witch_revive, idleAnimRes = R.drawable.avatar_witch_idle, price = Economy.PRICE_PREMIUM,
+        fatalityClips = mapOf(
+            "scared" to R.drawable.avatar_witch_fatal_scared, "dust" to R.drawable.avatar_witch_fatal_dust,
+            "explode" to R.drawable.avatar_witch_fatal_explode, "burrow" to R.drawable.avatar_witch_fatal_burrow,
+            "happy" to R.drawable.avatar_witch_fatal_happy,
+        ),
     )
 
     /** Every avatar, the free one first (it is the default): the Archmage; then the paid ones. */

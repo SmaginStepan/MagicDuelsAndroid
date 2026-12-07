@@ -438,6 +438,26 @@ fatality clips take no part in the crop, so its other sheets stay as they are.
 | sorceress | explode | Sorceress pops into red smoke (`31bd3043`) | 0–7.88 s | white-hot burst, red cloud rings, empty |
 | sorceress | burrow | Sorceress sinking into dark mud (`250b266e`) | 0–7.88 s | a mud floor spreads across the whole frame and she sinks into it; the mud band stays (straight sides, softened by `-FadeSides`) |
 | sorceress | happy | Sorceress smiling and raising hands (`a743f5ea`) | 0–7.88 s | looks up, smiles, both hands raised |
+| conjurer | scared | Conjurer cowering in fear (`d3a095d1`) | 0–7.88 s | kneels up, lifts his head, a hand up, then cowers on all fours (the start frame for the endings); the scared prompt says he "kneels hunched over on the ground, head bowed, one hand on his knee" (no staff in his defeated frame) |
+| conjurer | dust | Conjurer turns to stone dust (`06409c94`) | 0–7.88 s | turns to a (muscular again) stone statue, crumbles, a sand heap in a dust cloud that thins out to nothing |
+| conjurer | explode | Conjurer vanishes in red smoke (`e2dfa526`) | 0–7.95 s | a white burst hits him from the right (cut off at the frame's right side), red cloud, empty |
+| conjurer | burrow | Conjurer sinking into dark mud (`61031ced`) | 0–7.88 s | a mud floor across the frame, he sinks with splashes; the mud band is faded out after he's gone |
+| conjurer | happy | Conjurer kneeling and smiling wi… (`05796952`) | 0–7.95 s | kneels up, a wide grin (teeth showing), both hands raised |
+| skeleton | scared | Skeleton cowering in terror (`2398b669`) | 0–7.88 s | rises to his knees, eye sockets flare green, grey shards burst round him, a hand to his skull, cowers back down low (the start frame for the endings) |
+| skeleton | dust | Skeleton turns to stone dust (`719ddb2f`) | 0–5.8 s | his robe falls away, the bare skeleton turns to stone, crumbles to a sand heap in a settling dust cloud; from ~6 s wind streaks blow the heap away, so it ends on the heap like the Mage's |
+| skeleton | explode | Skeleton hit by spell (`de87ec63`) | 0–7.88 s | a red beam from the right, a red cloud fills the frame, fades to empty (the first take failed and was refunded; the retry used the same prompt) |
+| skeleton | burrow | Skeleton sinking into mud (`1cdedfab`) | 0–7.88 s | a black mud pool with white ripples; he rises to his knees in it, then sinks, gone by ~7 s |
+| skeleton | happy | Skeleton kneeling and raising hands (`617fca7c`) | 0–7.88 s | kneels up, eye sockets glowing, both bony hands raised, jaw closed |
+| dwarf | scared | Dwarf mechanic cowering in terror (`1ddf7604`) | 0–7.88 s | lifts his head, sweat drops, then throws his gauntlet up before his face; at ~4.6 s his staff vanishes in a few sparks (a dark blob in frame 23), so the endings start without it |
+| dwarf | dust | Dwarf mechanic turning to sand (`3a9c7bdb`) | 0–6.0 s | turns to stone (the gauntlet last), crumbles to a sand heap in a dust cloud; from 6.26 s wind streaks, so it ends on the heap |
+| dwarf | explode | Dwarf mechanic hit by spell (`7d730b29`) | 0–7.88 s | a red ring round him, a white-hot burst, a red cloud, empty |
+| dwarf | burrow | Dwarf sinking into mud (`a4b49733`) | 0–7.88 s | an opaque orange-lit mud floor across the lower frame, he sinks; the mud is faded out over frames 31–36 once he's gone |
+| dwarf | happy | Dwarf mechanic smiling with joy (`4d8a592a`) | 0–7.88 s | lowers the gauntlet, then both hands up, a wide grin (teeth showing) |
+| witch | scared | Witch doctor cowers in terror (`b8df191d`) | 0–7.88 s | kneels up, eyes wide, a hand raised, then cowers back down over her staff (the start frame for the endings) |
+| witch | dust | Witch doctor crumbles to sand (`bed18d8c`) | 0–7.88 s | turns to stone, crumbles, a sand heap in a dust cloud that thins out; no wind streaks, so the whole clip is used |
+| witch | explode | Witch doctor pops into smoke (`e5868dee`) | 0–7.88 s | red lightning from the left, a white-hot burst, a red cloud, empty; her staff stays lying on the ground |
+| witch | burrow | Witch doctor sinks into mud (`2c373829`) | 0–7.88 s | an opaque brown mud floor across the lower frame, she sinks (the staff too); faded out over frames 31–35 |
+| witch | happy | Woman kneeling smiling in joy (`3850677b`) | 0–7.88 s | kneels up, a wide grin (teeth showing), both hands raised high |
 
 **The Sorceress's fatality cut** (2026-12-03). Her other sheets were cut on white, so her fatality clips are cut
 on their own with her crop, `-Crop 0,0,720,1090` (what her usual flags work out: 198×300 frames). Her dark crimson
@@ -452,6 +472,68 @@ frames 18–39 are first deplated against a pure black plate (`deplate-black.ps1
 <black 720×1280 png>`), and even so the cloud's brighter rim encloses its dim inside, so after the cut frames 22–39
 get a fade: a grey pixel (channels spread < 24) darker than 70 keeps alpha × (max/70)², its colour un-blended from
 black. The haze then thins out, and the stones and the sand heap stay.
+
+**The Conjurer's fatality cut** (2026-12-04). Like the Sorceress: his usual flags give `-Crop 0,64,720,1035`
+(209×300 frames), and his dark green robe needs her body flags, `-BlackBg -Close 30 -Round -BareMin 5000
+-FadeSides 60` (happy `-Close 45`); scared and happy are that cut alone. The cloud cut is again `-BlackBg -Halo 80
+-Haze -Close 18 -FadeSides 60` (`-FadeTop` for explode). Put together cell by cell in the PNG sheets:
+- dust: body cut for frames 0–19, cloud cut from 20; frames 18–39 deplated against a black plate first, and the
+  haze fade (grey, spread < 24, darker than 70: alpha × (max/70)², un-blended from black) on frames 22–39;
+- explode: in frames 4–12 the body cut leaves a black slab round the sparks and the cloud cut holes in his robe,
+  so those frames take the body cut inside his outline in frame 3 (alpha > 128, eroded 1 px; he holds still
+  until the burst covers him) and the cloud cut outside it; the cloud cut from frame 13;
+- burrow: the cloud cut holes his robe, so it's the body cut alone, and the opaque mud band (about 24,21,12) left
+  once he's gone is faded with the same haze fade ramping in over frames 25–32 (full from 32), so only the light
+  ripples stay and then the band is gone.
+
+**The Skeleton's fatality clips** (2026-12-05). Start frame `.playwright-mcp/flow/skeleton_defeated_black.png` (his
+defeat's last frame, already on black). He has no lips, so the prompts say `Silent, his jaw closed the whole time, no
+talking, no jaw movement`; `{who}` is `hooded skeleton lich with a bare skull, glowing green eye sockets and a
+tattered deep violet robe`. The scared prompt starts `The defeated {who} is down on his bony hands and knees on the
+ground, hunched forward, skull bowed low` and has `the green glow in his eye sockets flares wide with fear` and `raises
+one bony hand`; the endings start `The terrified {who} crouches low on his knees`, dust says `his whole figure, bones
+and robe, quickly turns to grey stone`, burrow `his body and then his skull`, and happy is `the green glow in his eye
+sockets shines bright with joy, he lifts his skull happily, his jaw stays closed, and he raises both bony hands in
+delight and gratitude, still kneeling in the same place.` **Cut** with his own flags, no `-Crop` (all his sheets are on
+black): `-DefeatSheet -BlackBg -Haze -Close 40 -Round -BareMin 60000 -FigureMargin 0.12 -FadeSides 60 -Only
+fatal_<clip>` (`-FadeTop` for explode); scared, explode, burrow and happy are that cut alone. Dust is two cuts like
+the Conjurer's: frames 18–39 deplated against a black plate first, his cut for frames 0–19, the cloud cut
+(`-DefeatSheet -BlackBg -Halo 80 -Haze -Close 18 -FigureMargin 0.12 -FadeSides 60`) from 20, and the haze fade on
+frames 22–39. Left as they are: the grey shards round him in scared frames ~16–22 come out black, and explode's red
+cloud is cut off with straight sides at the frame's edges for a few frames.
+
+**The Dwarf's fatality clips** (2026-12-06). Start frame `.playwright-mcp/flow/dwarf_defeated_black.png`; `{who}` is
+`stout dwarf mechanic mage with a thick braided copper-red beard, brass goggles on his forehead, a dark blue work coat
+and a big brass mechanical gauntlet on one hand`; the scared prompt has him `kneels hunched over on the ground, head
+bowed, his heavy brass wrench-staff dropped on the ground in front of him`; happy adds `under his beard` to the closed
+lips. **Cut** with his own flags, `-DefeatSheet -BlackBg -Close 40 -Round -BareMin 60000 -FigureMargin 0.12 -FadeSides
+60 -Only fatal_<clip>` (no `-Haze`: it takes his copper and brass for glow). They work out the crop `0,0,720,1275`
+(169×300 frames). Fixes on the PNG sheets:
+- the wide close bridges his black boots to the cell's left edge, leaving a black bar along the floor; it's cleared
+  by a flood fill from each cell's left edge through near-black pixels (brightest channel < 24), limited to the
+  bottom 28% of the cell and its left 34% (unlimited, it ate his black coat);
+- dust and explode are two cuts put together, his for the figure and the cloud cut `-BlackBg -Halo 80 -Haze -Close
+  18 -FadeSides 60 -Crop 0,0,720,1275` (`-FadeTop` for explode). The cloud cut needs his crop passed (left to itself
+  it picks 170 px frames) and then **without** `-DefeatSheet -FigureMargin`, which crash `cut-avatar.ps1` together
+  with `-Crop`. Dust: frames 20–39 deplated first (as the Skeleton's), cloud cut from frame 22, haze fade ramping in
+  over 23–26. Explode: cloud cut from frame 17, haze fade over 30–33, which also clears thin dark lines the video's
+  dim noise leaves in the empty end frames;
+- burrow fades whole cells out over frames 31–36 (empty after), since the mud floor never goes.
+
+**The Witch's fatality clips** (2026-12-07, the last of the six). Start frame
+`.playwright-mcp/flow/witch_defeated_black.png`; `{who}` is `old witch doctor woman with long grey braids, a dark
+brown patched robe and shell and bone necklaces`, with she/her throughout; the scared prompt has her `kneels hunched
+over on the ground, head bowed, her gnarled staff with the glowing golden eye dropped on the ground in front of her`.
+**Cut** with her own flags, `-DefeatSheet -BlackBg -Haze -HazeCool -Close 18 -Round -BareMin 60000 -FigureMargin
+0.12 -FadeSides 60 -Only fatal_<clip>` (`-FadeTop` for explode), crop `0,0,720,1136` (190×300 frames); scared and
+happy are that cut alone. Fixes on the PNG sheets:
+- dust: frames 18–39 deplated against a black plate, the cloud cut `-BlackBg -Halo 80 -Haze -Close 18 -FadeSides 60
+  -Crop 0,0,720,1136` from frame 18, and the haze fade ramping in over 18–20, early enough to clear the black gaps
+  between the crumbling stones too (the stones' dark shading thins a little with it);
+- explode: in frames 4–15 her cut inside her outline in frame 3 (alpha > 128, eroded 1 px) and the cloud cut
+  (`-FadeTop` too) outside it, so neither the black slab round the lightning nor holes in her robe; the cloud cut
+  from frame 16, haze fade over 30–33;
+- burrow: whole cells faded out over frames 31–35 (empty after), since the mud floor never goes.
 
 `cut-avatar.ps1 -Only` now cuts only the frames the crop needs from the clips it doesn't write (2026-12-02): a
 fatality clip of the Mage takes ~30 s instead of ~4 min, with the same crop and identical pixels.
