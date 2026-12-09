@@ -14,6 +14,7 @@
     <string name="options">Options</string>
     <string name="soon">soon</string>
     <string name="first_name_title">Welcome, mage! What is your name?</string>
+    <string name="leaderboard_name_title">What name should the leaderboard show?</string>
     <string name="lb_player">Player</string>
     <string name="lb_level">Level</string>
     <string name="lb_loading">Loading the leaderboard…</string>

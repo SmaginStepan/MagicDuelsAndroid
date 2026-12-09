@@ -526,7 +526,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     fun askNameIfNew() {
         if (!prefs.getBoolean(KEY_NAME_ASKED, false) && playerName.isBlank()) {
             prefs.edit().putBoolean(KEY_NAME_ASKED, true).apply()
-            post { editName(first = true) } // after the first layout: the dialog's padding uses u
+            post { editName(R.string.first_name_title) } // after the first layout: the dialog's padding uses u
         }
     }
 
@@ -1700,10 +1700,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 }
                 screen = Screen.BATTLE
             }
-            "leaderboard" -> {
-                dialog = Dialog.LEADERBOARD
-                leaderboard.open(displayName())
-            }
+            "leaderboard" -> openLeaderboard()
             "pvp" -> openPvp()
             "options" -> dialog = Dialog.OPTIONS
             "shop" -> dialog = Dialog.SHOP
@@ -3355,22 +3352,53 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         save()
     }
 
-    /** Your name, typed on the phone's keyboard in a small system dialog ([first]: the welcome question on first launch). */
-    private fun editName(first: Boolean = false) {
+    /**
+     * Opens the leaderboard. While you haven't chosen a name, it asks for one first, every time, so the
+     * board isn't full of players called "You"; Save or Cancel, the board opens after (PrimeTestLab M-03).
+     */
+    private fun openLeaderboard() {
+        fun show() {
+            dialog = Dialog.LEADERBOARD
+            leaderboard.open(displayName())
+        }
+        if (playerName.isBlank()) editName(R.string.leaderboard_name_title) { show() } else show()
+    }
+
+    /**
+     * Your name, typed on the phone's keyboard in a small system dialog under the title [title] (the
+     * welcome question on first launch, the leaderboard's question, or just "Your name"). A counter
+     * under the box shows how many of the [NAME_MAX] letters are used. [then] runs once the dialog
+     * closes, however it closes.
+     */
+    private fun editName(title: Int = R.string.your_name, then: (() -> Unit)? = null) {
+        val counter = android.widget.TextView(context).apply {
+            gravity = android.view.Gravity.END
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+            alpha = 0.6f
+        }
         val input = EditText(context).apply {
-            setText(playerName)
             setSingleLine()
             filters = arrayOf(InputFilter.LengthFilter(NAME_MAX))
             hint = s(R.string.name_hint)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(t: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(t: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(t: android.text.Editable?) {
+                    counter.text = "${t?.length ?: 0}/$NAME_MAX"
+                }
+            })
+            setText(playerName)
             setSelection(text.length)
         }
-        val box = android.widget.FrameLayout(context).apply {
+        val box = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
             val m = (0.25f * u).toInt()
             setPadding(m, m / 2, m, 0)
             addView(input)
+            addView(counter)
         }
         val d = AlertDialog.Builder(context)
-            .setTitle(s(if (first) R.string.first_name_title else R.string.your_name))
+            .setTitle(s(title))
             .setView(box)
             .setPositiveButton(s(R.string.save)) { _, _ ->
                 playerName = input.text.toString().trim().take(NAME_MAX)
@@ -3378,6 +3406,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 leaderboard.sync(displayName()) // the leaderboard shows the new name
             }
             .setNegativeButton(s(R.string.cancel), null)
+            .setOnDismissListener { then?.invoke() }
             .create()
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         d.show()

@@ -55,8 +55,8 @@ android {
         applicationId = "com.an0obis.magicduel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.1"
+        versionCode = 5
+        versionName = "0.2.2"
 
         buildConfigField("String", "SCORE_URL", scoreProp("score.url"))
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
@@ -70,6 +70,15 @@ android {
 
     buildFeatures {
         buildConfig = true
+    }
+
+    // Options switches the game's language itself, so every phone needs every language's texts. By
+    // default Play installs only the languages the phone is set to, and Русский or Español then fell
+    // back to English (PrimeTestLab report M-01).
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     // The casts, idle loops and fatality clips of bots 11 and up ship in the enemyanims asset pack, which

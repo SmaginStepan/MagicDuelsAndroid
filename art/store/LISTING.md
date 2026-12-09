@@ -164,7 +164,9 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
 - **Version:** versionCode 1 / 0.1.0 was the first closed-test upload (Dec 2), versionCode 2 / 0.1.1 the second
   (Dec 3); versionCode 3 / 0.2.0 adds the essence packs (app/build.gradle.kts); versionCode 4 / 0.2.1 (Dec 4)
   has every rival's fatality clips and moves the animations of rivals 11–50 into the `enemyanims` asset pack
-  (art/enemies/PLAN.md). Every upload needs a higher versionCode.
+  (art/enemies/PLAN.md); versionCode 5 / 0.2.2 (Dec 9) fixes PrimeTestLab's report: every language ships to
+  every phone (no language splits), the name box counts letters, and the Leaderboard asks for a name while none
+  is set. Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -238,5 +240,22 @@ Ahora cada mago rival tiene sus propias fatalities animadas. La descarga es much
 </es-ES>
 <es-419>
 Ahora cada mago rival tiene sus propias fatalities animadas. La descarga es mucho más pequeña: las animaciones de los rivales más avanzados llegan en segundo plano justo después de instalar el juego.
+</es-419>
+```
+
+- Release notes for 0.2.2 (versionCode 5):
+
+```
+<en-US>
+Choosing a language in Options now works: the whole game switches to it. The name box shows how many of its 14 letters you have used, and the Leaderboard asks for your name before it opens, so you appear there under your own name.
+</en-US>
+<ru-RU>
+Выбор языка в настройках теперь работает: вся игра переключается на выбранный язык. В поле имени виден счётчик букв (до 14), а рейтинг перед открытием спрашивает ваше имя, чтобы вы были в нём под своим именем.
+</ru-RU>
+<es-ES>
+Elegir el idioma en Opciones ya funciona: todo el juego cambia al idioma elegido. La casilla del nombre muestra cuántas de sus 14 letras usas, y la Clasificación te pide tu nombre antes de abrirse, para que aparezcas con tu propio nombre.
+</es-ES>
+<es-419>
+Elegir el idioma en Opciones ya funciona: todo el juego cambia al idioma elegido. La casilla del nombre muestra cuántas de sus 14 letras usas, y la Clasificación te pide tu nombre antes de abrirse, para que aparezcas con tu propio nombre.
 </es-419>
 ```

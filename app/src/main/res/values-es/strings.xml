@@ -13,6 +13,7 @@
     <string name="options">Opciones</string>
     <string name="soon">pronto</string>
     <string name="first_name_title">¡Bienvenido, mago! ¿Cómo te llamas?</string>
+    <string name="leaderboard_name_title">¿Qué nombre mostramos en la clasificación?</string>
     <string name="lb_player">Jugador</string>
     <string name="lb_level">Nivel</string>
     <string name="lb_loading">Cargando la clasificación…</string>

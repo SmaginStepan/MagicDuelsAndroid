@@ -13,6 +13,7 @@
     <string name="options">Настройки</string>
     <string name="soon">скоро</string>
     <string name="first_name_title">Добро пожаловать, маг! Как вас зовут?</string>
+    <string name="leaderboard_name_title">Какое имя показать в рейтинге?</string>
     <string name="lb_player">Игрок</string>
     <string name="lb_level">Уровень</string>
     <string name="lb_loading">Загрузка таблицы лидеров…</string>
