@@ -15,7 +15,9 @@
 # runs off the video's sides (the flowers, the water's pool) ends softly instead of in a straight line.
 # -AltHi 140 -AltFrom 18 -AltTo 24 uses another -Hi for those frames (the sheep: its pink smoke, darker as it fades, goes
 # see-through there, while the sheep's dark legs stay solid in the other frames).
-param([string]$Name, [string]$Art = 'art\fatalities', [int]$Lo = 8, [int]$Hi = 255, [switch]$Solid, [int]$Height = 300, [int]$Cols = 8, [double]$FadeSides = 0, [int]$AltHi = 0, [int]$AltFrom = -1, [int]$AltTo = -1)
+# -Image cuts one picture instead of a clip, scaled to -Height and saved as <Name>.webp (a fatality's shop card):
+#   cut-glow.ps1 -Name fatality_thunder -Image art/fatalities/originals/thunder.png
+param([string]$Name, [string]$Art = 'art\fatalities', [int]$Lo = 8, [int]$Hi = 255, [switch]$Solid, [int]$Height = 300, [int]$Cols = 8, [double]$FadeSides = 0, [int]$AltHi = 0, [int]$AltFrom = -1, [int]$AltTo = -1, [string]$Image)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -66,8 +68,22 @@ public static class GlowCut {
 }
 "@
 $root = Join-Path $PSScriptRoot '..\..'
-$dir = (Resolve-Path (Join-Path $root "$Art\anim\$Name\cast1")).Path
 $res = (Resolve-Path (Join-Path $root 'app\src\main\res\drawable-nodpi')).Path
+if ($Image) {
+    $src = New-Object System.Drawing.Bitmap (Resolve-Path $Image).Path
+    $cut = [GlowCut]::Cut($src, $Lo, $Hi, $Solid.IsPresent, $FadeSides); $src.Dispose()
+    $w = [int][math]::Round($Height * $cut.Width / $cut.Height)
+    $pic = New-Object System.Drawing.Bitmap $w, $Height, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($pic); $g.CompositingMode = 'SourceCopy'; $g.InterpolationMode = 'HighQualityBicubic'
+    $g.DrawImage($cut, 0, 0, $w, $Height); $g.Dispose(); $cut.Dispose()
+    $png = Join-Path $res "$Name.png"
+    Remove-Item (Join-Path $res "$Name.webp") -ErrorAction SilentlyContinue
+    $pic.Save($png, [System.Drawing.Imaging.ImageFormat]::Png); $pic.Dispose()
+    & (Join-Path $PSScriptRoot 'to-webp.ps1') -Files $png
+    "{0}: {1}x{2}" -f $Name, $w, $Height
+    return
+}
+$dir = (Resolve-Path (Join-Path $root "$Art\anim\$Name\cast1")).Path
 $files = @(Get-ChildItem $dir -Filter 'frame_*.png' | Sort-Object Name)
 $first = [System.Drawing.Image]::FromFile($files[0].FullName); $fw = [int][math]::Round($Height * $first.Width / $first.Height); $first.Dispose()
 $rows = [int][math]::Ceiling($files.Count / $Cols)

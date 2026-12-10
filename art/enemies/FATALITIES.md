@@ -64,6 +64,18 @@ stay opaque) with their soft edge un-blended; `-FadeSides` softens effects that 
 The sheep picture is Midjourney job fdb002b1-7de4-4a1f-ad90-0e5c86a141ff, image 3 (`art/fatalities/originals/sheep.png`),
 cut with `-BlackBg -FrameBg -Height 400`.
 
+The shop cards for Thunderstrike, Falling Rocks, Drowning and Friendship show only the effect, with no opponent
+behind it (2026-12-10). They are Midjourney V8.2 pictures on black, `--ar 3:4`, with `--no person, people, figure,
+character, …`. The originals are in `art/fatalities/originals/`. Each is cut by
+`tools/art/cut-glow.ps1 -Name fatality_<id> -Image <original>` to 226×300:
+
+| Card | Midjourney job (image) | Cut |
+|---|---|---|
+| thunder | 22c28c62-24ca-4021-824d-dbdd985da24c (1) | glow |
+| rocks | 6c171829-017c-468f-8e71-56404dd83f40 (2) | `-Solid -Lo 30 -Hi 80` (the dim haze around the rocks goes fully clear) |
+| water | e10cae22-e210-4e3e-9ed2-f79a92ec9084 (0) | glow, `-FadeSides 0.05` |
+| friendship | 55a903d6-37db-48c5-b079-49df247dcd56 (2) | glow, `-Hi 170 -FadeSides 0.05` |
+
 ## Making an opponent's clips (Midjourney, Fast)
 
 1. **Scared.** Open its defeat job (art/enemies/PLAN.md, the picked index), *Extend video → Extend
