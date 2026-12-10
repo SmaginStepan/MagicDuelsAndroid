@@ -166,7 +166,8 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   has every rival's fatality clips and moves the animations of rivals 11–50 into the `enemyanims` asset pack
   (art/enemies/PLAN.md); versionCode 5 / 0.2.2 (Dec 9) fixes PrimeTestLab's report: every language ships to
   every phone (no language splits), the name box counts letters, and the Leaderboard asks for a name while none
-  is set. Every upload needs a higher versionCode.
+  is set; versionCode 6 / 0.2.3 (Dec 10) frees its images while in the background (Google Play's memory
+  limits from February 2027) and has new shop cards for five fatalities. Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -257,5 +258,22 @@ Elegir el idioma en Opciones ya funciona: todo el juego cambia al idioma elegido
 </es-ES>
 <es-419>
 Elegir el idioma en Opciones ya funciona: todo el juego cambia al idioma elegido. La casilla del nombre muestra cuántas de sus 14 letras usas, y la Clasificación te pide tu nombre antes de abrirse, para que aparezcas con tu propio nombre.
+</es-419>
+```
+
+- Release notes for 0.2.3 (versionCode 6):
+
+```
+<en-US>
+New pictures in the shop for the Immolation, Thunderstrike, Falling Rocks, Drowning and Friendship fatalities. The game now frees its memory while it is in the background, so your phone runs smoother when you switch to other apps.
+</en-US>
+<ru-RU>
+Новые картинки в магазине для фаталити «Сожжение», «Удар грома», «Камнепад», «Утопление» и «Дружба». Игра теперь освобождает память, пока она в фоне, и телефон работает плавнее, когда вы переключаетесь на другие приложения.
+</ru-RU>
+<es-ES>
+Nuevas imágenes en la tienda para las fatalities Inmolación, Golpe de trueno, Lluvia de rocas, Ahogamiento y Amistad. El juego ahora libera memoria mientras está en segundo plano, para que tu teléfono vaya más fluido al cambiar a otras apps.
+</es-ES>
+<es-419>
+Nuevas imágenes en la tienda para las fatalities Inmolación, Golpe de trueno, Lluvia de rocas, Ahogamiento y Amistad. El juego ahora libera memoria mientras está en segundo plano, para que tu teléfono vaya más fluido al cambiar a otras apps.
 </es-419>
 ```

@@ -64,13 +64,14 @@ stay opaque) with their soft edge un-blended; `-FadeSides` softens effects that 
 The sheep picture is Midjourney job fdb002b1-7de4-4a1f-ad90-0e5c86a141ff, image 3 (`art/fatalities/originals/sheep.png`),
 cut with `-BlackBg -FrameBg -Height 400`.
 
-The shop cards for Thunderstrike, Falling Rocks, Drowning and Friendship show only the effect, with no opponent
-behind it (2026-12-10). They are Midjourney V8.2 pictures on black, `--ar 3:4`, with `--no person, people, figure,
+The shop cards for Immolation, Thunderstrike, Falling Rocks, Drowning and Friendship show only the effect, with
+no opponent behind it (2026-12-10). They are Midjourney V8.2 pictures on black, `--ar 3:4`, with `--no person, people, figure,
 character, …`. The originals are in `art/fatalities/originals/`. Each is cut by
 `tools/art/cut-glow.ps1 -Name fatality_<id> -Image <original>` to 226×300:
 
 | Card | Midjourney job (image) | Cut |
 |---|---|---|
+| fire | f4d3effd-443b-4932-9abe-a31974d35abb (1) | glow, `-FadeSides 0.05` |
 | thunder | 22c28c62-24ca-4021-824d-dbdd985da24c (1) | glow |
 | rocks | 6c171829-017c-468f-8e71-56404dd83f40 (2) | `-Solid -Lo 30 -Hi 80` (the dim haze around the rocks goes fully clear) |
 | water | e10cae22-e210-4e3e-9ed2-f79a92ec9084 (0) | glow, `-FadeSides 0.05` |
