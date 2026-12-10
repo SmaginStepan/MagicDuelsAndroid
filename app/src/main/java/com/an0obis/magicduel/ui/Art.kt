@@ -268,6 +268,36 @@ class Art(private val res: Resources, private val packageName: String) {
     @Volatile
     var hardwareBitmaps = false
 
+    /** Goes up at each [release]: a background decode started before it throws its result away. */
+    @Volatile
+    private var generation = 0
+
+    /**
+     * Frees every decoded image (call it on the UI thread). Google Play limits the bitmap memory an
+     * app keeps while out of sight (200 MB, from February 2027), and one duel's sheets come close to
+     * that. Each image decodes again when it is next needed; GameView starts the duel's in the
+     * background as the game comes back.
+     */
+    fun release() {
+        generation++
+        rings.fill(null)
+        sources.clear()
+        scaled.clear()
+        anims.clear()
+        auras.clear()
+        wallButtons.clear()
+        wallBlocks.clear()
+        wallBlockSources.clear()
+        previewWalls.clear()
+        refreshButtons.clear()
+        wallBreaks.clear()
+        avatarIdles.clear()
+        avatarCastKey = null
+        avatarCastAnim = null
+        sheets.clear()
+        images.clear()
+    }
+
     private val variantCounts = ConcurrentHashMap<String, Int>()
     private val anims = ConcurrentHashMap<String, Any>()
     private val noSheet = Any()
@@ -359,13 +389,18 @@ class Art(private val res: Resources, private val packageName: String) {
      * ready yet is decoded when it is first drawn; elements not in play are never loaded.
      */
     fun preload(elements: List<Element>) {
+        val gen = generation
         Thread {
+            // Stops once [release] has freed everything (the game went out of sight).
+            fun load(kind: Kind, e: Element, v: Int, prefix: String) {
+                if (gen == generation) anim(kind, e, v, prefix)
+            }
             for (e in elements) {
                 // The classic look (the bot's and the starting globes) and, with a pack, yours.
-                for (prefix in setOf("", prefixFor(Kind.GLOBE, e))) for (v in 0 until MAX_VARIANTS) anim(Kind.GLOBE, e, v, prefix)
-                for (prefix in setOf("", prefixFor(Kind.PROJECTILE, e))) for (v in 0 until MAX_VARIANTS) anim(Kind.PROJECTILE, e, v, prefix)
-                anim(Kind.FREEZE, e, 0, "")
-                anim(Kind.HIT, e, 0)
+                for (prefix in setOf("", prefixFor(Kind.GLOBE, e))) for (v in 0 until MAX_VARIANTS) load(Kind.GLOBE, e, v, prefix)
+                for (prefix in setOf("", prefixFor(Kind.PROJECTILE, e))) for (v in 0 until MAX_VARIANTS) load(Kind.PROJECTILE, e, v, prefix)
+                load(Kind.FREEZE, e, 0, "")
+                load(Kind.HIT, e, 0, prefixFor(Kind.HIT, e))
             }
         }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
@@ -376,7 +411,6 @@ class Art(private val res: Resources, private val packageName: String) {
     }
 
     // Walls (art/walls/PROMPTS.md): the button above each field column, and the block on the field.
-    private val wallButtonSource: Bitmap by lazy { decode(R.drawable.wall_button) }
     private val wallButtons = HashMap<Int, Bitmap>()
     private val wallBlocks = HashMap<Long, Bitmap>()
 
@@ -415,13 +449,16 @@ class Art(private val res: Resources, private val packageName: String) {
     }
 
     /** The square stone wall button, [size] pixels, with rounded transparent corners. */
-    fun wallButton(size: Int): Bitmap = wallButtons.getOrPut(size) { Bitmap.createScaledBitmap(wallButtonSource, size, size, true) }
+    fun wallButton(size: Int): Bitmap = wallButtons.getOrPut(size) {
+        Bitmap.createScaledBitmap(image(R.drawable.wall_button), size, size, true)
+    }
 
     // The Refresh all button (art/buttons/PROMPTS.md), a tile like the wall button.
-    private val refreshButtonSource: Bitmap by lazy { decode(R.drawable.refresh_button) }
     private val refreshButtons = HashMap<Int, Bitmap>()
 
-    fun refreshButton(size: Int): Bitmap = refreshButtons.getOrPut(size) { Bitmap.createScaledBitmap(refreshButtonSource, size, size, true) }
+    fun refreshButton(size: Int): Bitmap = refreshButtons.getOrPut(size) {
+        Bitmap.createScaledBitmap(image(R.drawable.refresh_button), size, size, true)
+    }
 
     // Walls breaking: the crystal wall's clip `wall_break`, and each element pack's own,
     // `<prefix>wall_break` (art/packs/PROMPTS.md), by resource name.
@@ -435,13 +472,15 @@ class Art(private val res: Resources, private val packageName: String) {
     private fun prepareWallBreak(prefix: String) {
         val id = wallBreakId(prefix)
         if (id == 0 || wallBreaks.containsKey(prefix) || !wallBreaksLoading.add(prefix)) return
+        val gen = generation
         Thread {
             val opts = BitmapFactory.Options().apply {
                 inScaled = false
                 if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
             }
             val sheet = BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            wallBreaks[prefix] = Anim(sheet, FREEZE_COLS, FREEZE_ROWS)
+            if (gen == generation) wallBreaks[prefix] = Anim(sheet, FREEZE_COLS, FREEZE_ROWS)
+            wallBreaksLoading.remove(prefix) // after a release, the next wallBreak() decodes it again
         }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
@@ -547,13 +586,15 @@ class Art(private val res: Resources, private val packageName: String) {
         val packed = PackArt.isPacked(id)
         if (packed && (packSheetsMissing.contains(id) || !PackArt.ready())) return
         if (!sheetsLoading.add(id)) return
+        val gen = generation
         Thread {
             val opts = BitmapFactory.Options().apply {
                 inScaled = false
                 if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
             }
             val sheet = if (packed) PackArt.decode(id, opts) else BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            if (sheet != null) sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows) else packSheetsMissing.add(id)
+            if (sheet == null) packSheetsMissing.add(id)
+            else if (gen == generation) sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows)
             sheetsLoading.remove(id)
         }.apply { isDaemon = true }.start()
     }
@@ -725,11 +766,11 @@ class Art(private val res: Resources, private val packageName: String) {
     // the hit reaction in a DUMMY_HIT_COLS-wide grid, same size and framing as the idle pose
     // (made with tools/art/cut-sprite.ps1, see art/dummy/README.md).
 
-    private val dummyIdle: Bitmap by lazy { decode(R.drawable.dummy_idle) }
-    private val dummyHit: Bitmap by lazy { decode(R.drawable.dummy_hit) }
+    private val dummyIdle: Bitmap get() = image(R.drawable.dummy_idle)
+    private val dummyHit: Bitmap get() = image(R.drawable.dummy_hit)
 
     // dummy_idle_anim: its idle loop (Avatars.IDLE_FRAMES frames, 8 across), same size and framing.
-    private val dummyLoop: Bitmap by lazy { decode(R.drawable.dummy_idle_anim) }
+    private val dummyLoop: Bitmap get() = image(R.drawable.dummy_idle_anim)
     private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val spriteSrc = Rect()
     private val spriteDst = RectF()

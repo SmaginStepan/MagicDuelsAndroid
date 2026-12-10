@@ -78,6 +78,12 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    override fun onStop() {
+        // Out of sight: free the decoded images (Play limits bitmap memory in the background).
+        game.releaseArt()
+        super.onStop()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) hideSystemBars()

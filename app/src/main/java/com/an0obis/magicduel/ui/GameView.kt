@@ -538,6 +538,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         sounds.resume()
         checkDailyGift() // the first time the app comes up on a new day
         lastFrameNanos = 0L
+        if (artReleased) {
+            artReleased = false
+            prepareDuelArt()
+        }
         Choreographer.getInstance().postFrameCallback(this)
         // Back on the PvP screen or in an online duel: connect again (a duel rebuilds from the server's log).
         if (screen == Screen.PVP || pvpDuel != null) pvp.open()
@@ -549,6 +553,23 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         Choreographer.getInstance().removeFrameCallback(this)
         // In the background the app is offline: a duel pauses for the other player (20 s at most).
         pvp.close()
+    }
+
+    /** Set by [releaseArt]: [resume] starts decoding the duel's art again. */
+    private var artReleased = false
+
+    /**
+     * Frees the decoded images while the game is out of sight (MainActivity.onStop): Google Play
+     * limits the bitmap memory an app keeps in the background (see Art.release).
+     */
+    fun releaseArt() {
+        art.release()
+        lastCastAnim = null
+        enemyLastCastAnim = null
+        artReleased = true
+        // The memory goes only when the garbage collector next runs, which in the background took 10
+        // to 30 seconds. One collection, once the hidden window has let go of its last frame, frees it.
+        postDelayed({ if (artReleased) Thread { Runtime.getRuntime().gc() }.start() }, 2000)
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -664,6 +685,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
+     * Starts decoding the duel's art in the background: the sheets of its elements, the wall break
+     * (bots with walls, and online), your next cast and both avatars' sprites.
+     */
+    private fun prepareDuelArt() {
+        art.preload(battle.elements)
+        if (pvpDuel != null || battle.opponent.walls) art.prepareWallBreak()
+        art.prepareAvatarCast(avatar, castAnim)
+        prepareSprites()
+    }
+
+    /**
      * Frees the sprite sheets of earlier duels and starts decoding the bot's cast and both idle loops.
      * Your collapse is decoded only once you're losing (see update), since most duels don't need it.
      */
@@ -732,10 +764,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** A fresh duel at the current level; level 1 runs the tutorial until it has been beaten once. */
     private fun startBattle() {
         ladder = Battle(Opponents.forLevel(level))
-        art.preload(battle.elements)
-        if (battle.opponent.walls) art.prepareWallBreak()
-        art.prepareAvatarCast(avatar, castAnim)
-        prepareSprites()
+        prepareDuelArt()
         tutorial = when {
             level == 0 && !tutorialDone -> Tutorial()
             level == 1 && !wallTutorialDone -> WallTutorial()
@@ -1039,10 +1068,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         screen = Screen.BATTLE
         lastCastAnim = null
         enemyLastCastAnim = null
-        art.preload(battle.elements)
-        art.prepareWallBreak()
-        art.prepareAvatarCast(avatar, castAnim)
-        prepareSprites()
+        prepareDuelArt()
         resetEffects()
     }
 
