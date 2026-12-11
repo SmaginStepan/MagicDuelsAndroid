@@ -14,49 +14,80 @@
 </head>
 <body>
 <h1>Arcane Duel: Clash of Elements — Privacy Policy</h1>
-<p class="muted">Last updated: December 3, 2026</p>
+<p class="muted">Last updated: December 11, 2026</p>
 
-<p>This policy explains what information the Android game <strong>Arcane Duel: Clash of Elements</strong>
-("the game", package <code>com.an0obis.magicduel</code>) collects, why, and what choices you have.
+<p>This policy explains what information the game <strong>Arcane Duel: Clash of Elements</strong> ("the game") for
+Android and iOS (<code>com.an0obis.magicduel</code> on Google Play and the App Store) collects, why, and what choices you have.
+It applies to both versions, except where it names one of them.
 The game does not require an account and does not ask for your real name, email, contacts, photos or precise location.</p>
 
 <h2>Information the game itself uses</h2>
 <ul>
-  <li><strong>A random player ID</strong> created on your device the first time you play. It is not linked to your identity.</li>
-  <li><strong>The display name you choose</strong> in Options. It is shown publicly on the leaderboard and to your opponents in online duels. Please don't use your real name or personal details as your display name.</li>
-  <li><strong>Game progress</strong>: your highest level (for the leaderboard), and your online duel results and rating.</li>
-  <li><strong>Online duel data</strong>: the moves you make during an online duel are sent to the duel server to run the match.</li>
+  <li><strong>A leaderboard player ID</strong>: a random ID created on your device when you first start the game. It is sent to the leaderboard server with your display name and highest level.</li>
+  <li><strong>An online duel (PvP) player ID</strong>: a separate random ID that the duel server creates when you first open online duels, with a secret key that lets your device use it. The server keeps only a scrambled (hashed) form of the key. The two IDs are created separately, and neither is linked to your real identity.</li>
+  <li><strong>The display name you choose</strong> in the game. It is shown publicly on the leaderboard and to your opponents in online duels. Please don't use your real name or personal details as your display name.</li>
+  <li><strong>Leaderboard data</strong>: your highest level, and a log of the scores your device sent and when.</li>
+  <li><strong>Online duel data</strong>: your rating, league, numbers of games, wins, losses and draws, and when you first and last connected. Your opponents see your display name, avatar, element pack, rating and league.</li>
+  <li><strong>Match records</strong>: the moves you make during an online duel are sent to the duel server to run the match. For each match the server keeps both players' duel IDs, the start and end times, the result, the rating changes and the moves made.</li>
 </ul>
-<p>Your game progress, settings and essence are otherwise stored only on your device.
-The leaderboard and duel servers also see your IP address as part of every internet connection; it is used only to deliver the service and to prevent abuse.
-All connections are encrypted (HTTPS / secure WebSocket).</p>
+<p>Your other game progress, settings and essence are stored only on your device (and in its backups, if you have them turned on).</p>
+<p>The leaderboard and duel servers also see your IP address as part of every internet connection; it is used only to deliver the service
+and to prevent abuse. The leaderboard server keeps the IP address with each score it receives for up to 90 days, and the web server's
+logs, which include IP addresses, are kept for about two weeks.
+All connections to our servers are encrypted (HTTPS / secure WebSocket).</p>
 
 <h2>Advertising (Google AdMob)</h2>
-<p>The game can show an optional full-screen ad, when you choose "Skip (watch ad)" after a victory. Ads are provided by
-Google AdMob, which may collect and process your device's advertising ID, approximate location derived from your IP address,
-device and app information, and interactions with ads, to show and measure ads and to prevent fraud.
+<p>On Android and iOS, the game can show an optional full-screen ad, when you choose "Skip (watch ad)" after a victory.
+Ads are provided by Google AdMob, which may collect and process:</p>
+<ul>
+  <li>your device's advertising ID (on iOS, only if you allow tracking) and other device or app identifiers;</li>
+  <li>your IP address, and the approximate location derived from it;</li>
+  <li>device and app information, and interactions with the app and with ads;</li>
+  <li>diagnostic data, such as crash logs, app launch time, hang rate and energy usage.</li>
+</ul>
+<p>Google uses this to show and measure ads, for analytics, to improve its services and to prevent fraud.
+The game contains no other analytics or crash-reporting tools.
 See <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from apps that use its services</a>
-and <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.
-You can reset or delete your advertising ID, or opt out of personalised ads, in your device's settings (Settings → Google → Ads, or Settings → Privacy → Ads).</p>
+and <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</p>
 
-<h2>Purchases (Google Play)</h2>
-<p>You can buy packs of essence in the shop. Payments are handled entirely by Google Play, under
-<a href="https://policies.google.com/privacy">Google's Privacy Policy</a>; the game never sees your payment details.
-It receives only Google Play's confirmation of each purchase, which it checks and keeps on your device so that the
-essence is added exactly once. Purchases are not sent to our servers.</p>
+<h3>Your choices about ads</h3>
+<ul>
+  <li><strong>Consent (Android and iOS)</strong>: where the law requires it (for example in the European Economic Area, the UK,
+  Switzerland and some US states), Google's consent form (User Messaging Platform) asks for your choices before any ad is requested.
+  If it applies to you, you can change your answer at any time in the game under <strong>Options &gt; Privacy choices</strong>.</li>
+  <li><strong>Tracking (iOS)</strong>: before the first ad is requested, iOS asks whether the game may track you across other companies' apps and
+  websites (App Tracking Transparency). If you decline, the game and Google AdMob cannot use your device's advertising identifier;
+  you can still see ads, but they may be less relevant. You can change this at any time in the iOS
+  <strong>Settings &gt; Privacy &amp; Security &gt; Tracking</strong>.</li>
+  <li><strong>Advertising ID (Android)</strong>: you can reset or delete your advertising ID, or opt out of personalised ads, in your device's
+  settings (Settings &gt; Google &gt; Ads, or Settings &gt; Privacy &gt; Ads).</li>
+</ul>
+
+<h2>Purchases (Google Play and the App Store)</h2>
+<p>You can buy packs of essence in the shop. Payments are handled entirely by the store, and the game never sees your payment details:</p>
+<ul>
+  <li><strong>Android</strong>: Google Play Billing, under <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>;</li>
+  <li><strong>iOS</strong>: Apple's In-App Purchase (StoreKit 2), under <a href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</a>.</li>
+</ul>
+<p>The game receives only the store's signed confirmation of each purchase. It is verified on your device, which also keeps the purchase's
+identifier so that the essence is added exactly once. Purchases are not sent to our servers.</p>
 
 <h2>How the information is used</h2>
 <ul>
   <li>to run the leaderboard and online duels (matchmaking, ratings, leagues);</li>
   <li>to show ads (by Google AdMob, as described above);</li>
+  <li>to add the essence you buy (on your device only);</li>
   <li>to keep the services working and to prevent cheating and abuse.</li>
 </ul>
-<p>The information is not sold. Apart from Google AdMob, it is not shared with third parties, except where required by law.</p>
+<p>The information is not sold. Apart from Google AdMob, and what other players see as described above, it is not shared with third parties,
+except where required by law.</p>
 
 <h2>Retention and deletion</h2>
-<p>Leaderboard entries and duel ratings are kept while the game's online services run. You can ask for your leaderboard entry and
-duel records to be deleted by writing to the contact address below with your display name (and, if you can, the approximate date you last played).
-Uninstalling the game deletes all data stored on your device.</p>
+<p>Leaderboard entries, duel ratings and match records are kept on our servers while the game's online services run.</p>
+<p><strong>Uninstalling the game does not delete this server-side data.</strong> It deletes only the data the game stored on your device,
+including both player IDs; if you have device backups turned on (Google or iCloud), a copy may remain in them.</p>
+<p>You can ask for your leaderboard entry and duel records to be deleted, whether or not the game is still installed, by writing to the
+contact address below with your display name (and, if you can, whether you play on Android or iOS and the approximate date you last played).</p>
 
 <h2>Children</h2>
 <p>The game is not directed at children under 13, and does not knowingly collect personal information from them.
