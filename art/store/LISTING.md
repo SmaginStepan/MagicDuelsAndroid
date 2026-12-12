@@ -167,7 +167,9 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   (art/enemies/PLAN.md); versionCode 5 / 0.2.2 (Dec 9) fixes PrimeTestLab's report: every language ships to
   every phone (no language splits), the name box counts letters, and the Leaderboard asks for a name while none
   is set; versionCode 6 / 0.2.3 (Dec 10) frees its images while in the background (Google Play's memory
-  limits from February 2027) and has new shop cards for five fatalities. Every upload needs a higher versionCode.
+  limits from February 2027) and has new shop cards for five fatalities; versionCode 7 / 0.2.4 (Dec 12) fixes
+  PrimeTestLab's second report: a player without a name gets a random mage name instead of "You", and long
+  avatar and pack names shrink to fit their cards. Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -275,5 +277,22 @@ Nuevas imágenes en la tienda para las fatalities Inmolación, Golpe de trueno, 
 </es-ES>
 <es-419>
 Nuevas imágenes en la tienda para las fatalities Inmolación, Golpe de trueno, Lluvia de rocas, Ahogamiento y Amistad. El juego ahora libera memoria mientras está en segundo plano, para que tu teléfono vaya más fluido al cambiar a otras apps.
+</es-419>
+```
+
+- Release notes for 0.2.4 (versionCode 7):
+
+```
+<en-US>
+Every mage now has a name: if you haven't chosen one, the game gives you a random mage name, so the leaderboard no longer shows players called "You". You can change it any time in Options. Long avatar names, such as Dwarf Mechanic, now fit on their shop cards.
+</en-US>
+<ru-RU>
+Теперь у каждого мага есть имя: если вы его не выбрали, игра даст вам случайное имя мага, и в рейтинге больше не будет игроков по имени «Вы». Сменить имя можно в любой момент в настройках. Длинные имена аватаров, например «Гном-механик», теперь помещаются на карточках в магазине.
+</ru-RU>
+<es-ES>
+Ahora cada mago tiene nombre: si no has elegido uno, el juego te da un nombre de mago al azar, así que en la clasificación ya no aparecen jugadores llamados «Tú». Puedes cambiarlo cuando quieras en Opciones. Los nombres largos de avatares, como Mecánico enano, ahora caben en sus tarjetas de la tienda.
+</es-ES>
+<es-419>
+Ahora cada mago tiene nombre: si no has elegido uno, el juego te da un nombre de mago al azar, así que en la clasificación ya no aparecen jugadores llamados «Tú». Puedes cambiarlo cuando quieras en Opciones. Los nombres largos de avatares, como Mecánico enano, ahora caben en sus tarjetas de la tienda.
 </es-419>
 ```

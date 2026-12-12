@@ -185,7 +185,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private var language = prefs.getString(KEY_LANGUAGE, null)
         ?: Locale.getDefault().language.takeIf { it in LANGUAGES.map { l -> l.first } } ?: "en"
     private var soundOn = prefs.getBoolean(KEY_SOUND, true)
-    private var playerName = prefs.getString(KEY_NAME, "") ?: ""
+    /** Your name. A player who hasn't chosen one gets a random mage name, so nobody is "You" on the leaderboard. */
+    private var playerName = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
+        ?: MageNames.random(language).also { prefs.edit().putString(KEY_NAME, it).putBoolean(KEY_NAME_RANDOM, true).apply() }
+
+    /** True while your name is still the random one: the first launch and the leaderboard ask you to choose. */
+    private var nameIsRandom = prefs.getBoolean(KEY_NAME_RANDOM, false)
 
     /** The paid avatars you have unlocked (by id); the free one is always yours. */
     private val ownedAvatars: MutableSet<String> = HashSet(prefs.getStringSet(KEY_OWNED_AVATARS, null) ?: emptySet())
@@ -352,7 +357,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         return total
     }
 
-    /** Your name as shown in the duel: what you typed in Options, or "You". */
+    /** Your name as shown in the duel: what you typed in Options or your random mage name ("You" only as a fallback). */
     private fun displayName(): String = playerName.ifBlank { s(R.string.default_name) }
 
     // ---- screens: the start menu (with small dialogs), the PvP screen and the duel ----
@@ -520,11 +525,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * The first time the app opens, it asks your name (once, and only if you haven't set one; you can
-     * change it in Options). The activity calls this once the ads consent form is out of the way.
+     * The first time the app opens, it asks your name (once, and only if you haven't chosen one; the box
+     * holds your random mage name, and you can change it in Options). The activity calls this once the
+     * ads consent form is out of the way.
      */
     fun askNameIfNew() {
-        if (!prefs.getBoolean(KEY_NAME_ASKED, false) && playerName.isBlank()) {
+        if (!prefs.getBoolean(KEY_NAME_ASKED, false) && nameIsRandom) {
             prefs.edit().putBoolean(KEY_NAME_ASKED, true).apply()
             post { editName(R.string.first_name_title) } // after the first layout: the dialog's padding uses u
         }
@@ -793,6 +799,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .putString(KEY_LANGUAGE, language)
             .putBoolean(KEY_SOUND, soundOn)
             .putString(KEY_NAME, playerName)
+            .putBoolean(KEY_NAME_RANDOM, nameIsRandom)
             .putString(KEY_AVATAR, avatar.id)
             .putInt(KEY_ESSENCE, economy.essence)
             .putLong(KEY_LAST_CLAIM_DAY, economy.lastClaimDay)
@@ -1821,6 +1828,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         text.color = withAlpha(color, (255 * alpha.coerceIn(0f, 1f)).toInt())
         text.textAlign = align
         c.drawText(s, x, y, text)
+    }
+
+    /** [label] at [size], shrunk if needed so it is no wider than [maxWidth] (a long name on a card). */
+    private fun fitLabel(c: Canvas, s: String, x: Float, y: Float, size: Float, maxWidth: Float, color: Int, align: Paint.Align) {
+        text.textSize = size
+        label(c, s, x, y, size * min(1f, maxWidth / max(1f, text.measureText(s))), color, align)
     }
 
     private fun drawStars(c: Canvas) {
@@ -3211,7 +3224,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         bitmapPaint.alpha = if (owned) 255 else 150
         c.drawBitmap(art.avatarIdle(a), src, RectF(r.centerX() - iw / 2f, iy, r.centerX() + iw / 2f, iy + ih), bitmapPaint)
         bitmapPaint.alpha = 255
-        label(c, s(a.nameRes), r.centerX(), r.bottom - 0.58f * u, 0.26f * u, Pal.TEXT, Paint.Align.CENTER)
+        // A long name (Dwarf Mechanic) shrinks to keep a margin inside the card (PrimeTestLab 12375 M-02).
+        fitLabel(c, s(a.nameRes), r.centerX(), r.bottom - 0.58f * u, 0.26f * u, r.width() - 0.3f * u, Pal.TEXT, Paint.Align.CENTER)
         val chosen = a.id == avatar.id
         when {
             chosen -> label(c, s(R.string.avatar_chosen), r.centerX(), r.bottom - 0.18f * u, 0.24f * u, GOLD, Paint.Align.CENTER)
@@ -3248,7 +3262,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             art.packGlobe(p, e)?.draw(c, animFrame(e.ordinal * 5), RectF(gx, gy, gx + gs, gy + gs), bitmapPaint)
         }
         bitmapPaint.alpha = 255
-        label(c, s(p.nameRes), r.centerX(), r.bottom - 0.58f * u * k, ts, Pal.TEXT, Paint.Align.CENTER)
+        fitLabel(c, s(p.nameRes), r.centerX(), r.bottom - 0.58f * u * k, ts, r.width() - 0.3f * u * k, Pal.TEXT, Paint.Align.CENTER)
         val chosen = p.id == pack.id
         when {
             chosen -> label(c, s(R.string.avatar_chosen), r.centerX(), r.bottom - 0.18f * u * k, ts, GOLD, Paint.Align.CENTER)
@@ -3379,22 +3393,24 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Opens the leaderboard. While you haven't chosen a name, it asks for one first, every time, so the
-     * board isn't full of players called "You"; Save or Cancel, the board opens after (PrimeTestLab M-03).
+     * Opens the leaderboard. While your name is still the random one, it asks you to choose first, every
+     * time; Save or Cancel, the board opens after, and a skipped question leaves your random mage name,
+     * never "You" (PrimeTestLab reports 12026 M-03 and 12375 M-01).
      */
     private fun openLeaderboard() {
         fun show() {
             dialog = Dialog.LEADERBOARD
             leaderboard.open(displayName())
         }
-        if (playerName.isBlank()) editName(R.string.leaderboard_name_title) { show() } else show()
+        if (nameIsRandom) editName(R.string.leaderboard_name_title) { show() } else show()
     }
 
     /**
      * Your name, typed on the phone's keyboard in a small system dialog under the title [title] (the
      * welcome question on first launch, the leaderboard's question, or just "Your name"). A counter
-     * under the box shows how many of the [NAME_MAX] letters are used. [then] runs once the dialog
-     * closes, however it closes.
+     * under the box shows how many of the [NAME_MAX] letters are used. The box starts with your current
+     * name; Save keeps it as your chosen name, and Save with an empty box keeps the name you had. [then]
+     * runs once the dialog closes, however it closes.
      */
     private fun editName(title: Int = R.string.your_name, then: (() -> Unit)? = null) {
         val counter = android.widget.TextView(context).apply {
@@ -3427,7 +3443,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .setTitle(s(title))
             .setView(box)
             .setPositiveButton(s(R.string.save)) { _, _ ->
-                playerName = input.text.toString().trim().take(NAME_MAX)
+                val typed = input.text.toString().trim().take(NAME_MAX)
+                if (typed.isNotEmpty()) {
+                    playerName = typed
+                    nameIsRandom = false
+                }
                 save()
                 leaderboard.sync(displayName()) // the leaderboard shows the new name
             }
@@ -3623,7 +3643,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             bitmapPaint.alpha = if (owned) 255 else 150
             c.drawBitmap(img, src, rect, bitmapPaint)
             bitmapPaint.alpha = 255
-            label(c, s(a.nameRes), r.centerX(), r.bottom - 0.3f * u, 0.3f * u, Pal.TEXT, Paint.Align.CENTER)
+            fitLabel(c, s(a.nameRes), r.centerX(), r.bottom - 0.3f * u, 0.3f * u, r.width() - 0.3f * u, Pal.TEXT, Paint.Align.CENTER)
             when {
                 !a.paid -> label(c, s(R.string.avatar_free), r.right - 0.15f * u, r.top + 0.35f * u, 0.22f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
                 !owned -> drawAmount(c, "${a.price}", r.right - 0.15f * u, r.top + 0.42f * u, 0.3f * u, GOLD, Paint.Align.RIGHT)
@@ -5092,6 +5112,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_NAME = "playerName"
         const val KEY_AVATAR = "avatar"
         const val KEY_NAME_ASKED = "nameAsked"
+        const val KEY_NAME_RANDOM = "nameRandom"
         const val KEY_ESSENCE = "essence"
         const val KEY_PURCHASES = "grantedPurchases"
         const val KEY_LAST_CLAIM_DAY = "lastClaimDay"

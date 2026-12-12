@@ -55,8 +55,8 @@ android {
         applicationId = "com.an0obis.magicduel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.2.3"
+        versionCode = 7
+        versionName = "0.2.4"
 
         buildConfigField("String", "SCORE_URL", scoreProp("score.url"))
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
