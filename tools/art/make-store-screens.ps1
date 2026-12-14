@@ -11,12 +11,19 @@ if (-not $Raw) { $Raw = "$root\art\store\screenshots\raw" }
 if (-not $Out) { $Out = "$root\art\store\screenshots" }
 
 # Frames: raw file names; Crop: the part of each raw shot to show (x, y, width, height), the whole screen if absent.
+# The gameplay shots come from a debug build started with `--ez storeShots true` (MainActivity), which plays
+# every shot and match in slow motion so `adb exec-out screencap` catches the effects mid-flight.
+# $field: the rival, the field and your health bar, without the spell grid, so the effects show bigger.
+$field = @(0, 0, 1080, 1556)
 $shots = @(
-    @{ Name = '1-duel';     Title = 'Duel rival mages';      Sub = 'Hurl fire, water, earth and air';      Frames = @('duel') },
-    @{ Name = '2-match';    Title = 'Match three to strike'; Sub = 'Chain explosions for double damage';   Frames = @('shot') },
-    @{ Name = '3-victory';  Title = 'Climb the ladder';      Sub = 'Every rival faster and tougher';        Frames = @('victory') },
-    @{ Name = '4-fatality'; Title = 'Finish them in style';  Sub = 'Burn, drown, or turn them into a sheep'; Frames = @('fatality1', 'fatality2'); Crop = @(0, 480, 1080, 1080) },
-    @{ Name = '5-shop';     Title = 'Unlock new powers';     Sub = 'Avatars, element packs and fatalities'; Frames = @('shop') }
+    @{ Name = '1-duel';      Title = 'Duel rival mages';      Sub = 'Hurl fire, water, earth and air';       Frames = @('shoot') },
+    @{ Name = '2-match';     Title = 'Match three to strike'; Sub = 'Line up three globes and they explode'; Frames = @('blast') },
+    @{ Name = '3-strike';    Title = 'Strike your rival';     Sub = 'Every explosion hits the enemy mage';   Frames = @('lightning'); Crop = $field },
+    @{ Name = '4-chain';     Title = 'Chain reactions';       Sub = 'Chain explosions for double damage';    Frames = @('chain'); Crop = $field },
+    @{ Name = '5-elements';  Title = 'Four elements';         Sub = 'Soak, scorch, crush and shock';         Frames = @('splash'); Crop = $field },
+    @{ Name = '6-outsmart';  Title = 'Outsmart every mage';   Sub = 'Set up the blast before they do';       Frames = @('rocks') },
+    @{ Name = '7-victory';   Title = 'Climb the ladder';      Sub = 'Every rival faster and tougher';        Frames = @('victory') },
+    @{ Name = '8-shop';      Title = 'Unlock new powers';     Sub = 'Avatars, element packs and fatalities'; Frames = @('shop') }
 )
 
 $CW = 1080; $CH = 1920; $top = 280; $bottom = 40; $gap = 40

@@ -3,9 +3,10 @@
 Store art in this folder (made by `tools/art/make-store-art.ps1`):
 - `icon-512.png` — app icon, 512×512 PNG
 - `feature-graphic.png` — feature graphic, 1024×500 PNG
-- `screenshots/1-duel.png` … `5-shop.png` — phone screenshots, 1080×1920 (Play Console takes only 16:9 or 9:16), captioned;
+- `screenshots/1-duel.png` … `8-shop.png` — phone screenshots, 1080×1920 (Play Console takes only 16:9 or 9:16), captioned;
   made by `tools/art/make-store-screens.ps1` from the raw emulator shots in `screenshots/raw/` (1080×2400).
-  Upload them in this order under Phone screenshots. Tablet screenshots are optional (only needed to be featured for tablets).
+  Upload them in this order under Phone screenshots (Play takes 2–8). Tablet screenshots are optional (only needed to be featured for tablets).
+  Since 2026-12-14 the first six show the duel itself (shots, matches, chains, hits on the rival), and the fatality slide is gone.
 
 ## Main store listing
 

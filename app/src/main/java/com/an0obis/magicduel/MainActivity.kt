@@ -25,6 +25,9 @@ class MainActivity : Activity() {
         // The animations of bots 11 and up: the enemyanims asset pack, asked for from Play if it's missing.
         PackArt.start(this)
         game = GameView(this)
+        // Debug builds only: `adb shell am start -n com.an0obis.magicduel/.MainActivity --ez storeShots true`
+        // plays matches and shots in slow motion, to take the store screenshots.
+        if (BuildConfig.DEBUG) game.storeShots = intent.getBooleanExtra("storeShots", false)
         setContentView(game)
         // The interstitial after "Skip (watch ad)" on the victory card, after the consent form where one
         // is needed; the first-launch name question waits for that form, so the two don't pile up.

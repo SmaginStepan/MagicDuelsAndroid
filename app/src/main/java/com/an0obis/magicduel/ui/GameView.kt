@@ -423,6 +423,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     private var running = false
     private var lastFrameNanos = 0L
+
+    /**
+     * Debug builds only, for the store screenshots (MainActivity's `storeShots` launch extra): every
+     * match and every shot plays in slow motion, so `adb exec-out screencap` can catch the bursts and
+     * the bolts in flight. [slowMo] is the game time still to play slowed.
+     */
+    var storeShots = false
+    private var slowMo = 0f
     private var clock = 0f
     private var endTimer = 0f
 
@@ -580,8 +588,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!running) return
-        val dt = if (lastFrameNanos == 0L) 0f else ((frameTimeNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+        var dt = if (lastFrameNanos == 0L) 0f else ((frameTimeNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
         lastFrameNanos = frameTimeNanos
+        if (slowMo > 0f) {
+            dt *= STORE_SLOW
+            slowMo -= dt
+        }
         step(dt)
         invalidate()
         Choreographer.getInstance().postFrameCallback(this)
@@ -1361,6 +1373,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 afterglow[e.side.ordinal] = 1f
                 lastCastColor[e.side.ordinal] = art.color(e.element)
                 sounds.launch(e.element, 0.55f)
+                if (storeShots) slowMo = max(slowMo, STORE_SLOW_SHOT)
             }
             // Elements with a freeze clip show the shot freezing (drawFreeze); the others get a frost ring.
             is BattleEvent.Landed -> {
@@ -1380,6 +1393,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             is BattleEvent.Matched -> {
                 spawnMatch(e)
                 sounds.play(Sounds.Fx.POP, 0.8f)
+                if (storeShots) slowMo = max(slowMo, STORE_SLOW_MATCH)
             }
             // The grown symbols pop into buttons; the cast spell's own tile is swapped at once.
             is BattleEvent.SpellsRefilled -> e.cells.forEach {
@@ -5232,6 +5246,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** How long air (and lightning) magic takes to zap from a burst globe to its target. */
         const val ZAP_TIME = 0.14f
+
+        /** [storeShots]: how much slower time runs, and for how many game seconds after a shot or a match. */
+        const val STORE_SLOW = 0.04f
+        const val STORE_SLOW_SHOT = 0.6f
+        const val STORE_SLOW_MATCH = 2f
 
         /** After the end card starts fading in, how long until a tap continues. */
         const val TAP_DELAY = 0.8f
