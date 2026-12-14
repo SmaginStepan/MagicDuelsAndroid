@@ -7,6 +7,10 @@ Store art in this folder (made by `tools/art/make-store-art.ps1`):
   made by `tools/art/make-store-screens.ps1` from the raw emulator shots in `screenshots/raw/` (1080×2400).
   Upload them in this order under Phone screenshots (Play takes 2–8). Tablet screenshots are optional (only needed to be featured for tablets).
   Since 2026-12-14 the first six show the duel itself (shots, matches, chains, hits on the rival), and the fatality slide is gone.
+- `appstore/1-duel.png` … `8-shop.png`: the same eight slides for the App Store, at 1206×2622 (iPhone with Dynamic Island, medium
+  screen) and showing the whole screen. To make them: `make-store-screens.ps1 -Width 1206 -Height 2622 -Full -Out art\store\appstore`.
+  They are uploaded only to the English (US) iPhone set; Spanish (Spain), Spanish (Mexico) and Russian have none of their own
+  and use the English ones. The app is iPhone-only, so there is no iPad set. In App Store Connect since 1.0.4 (2026-12-14).
 
 ## Main store listing
 
