@@ -11,6 +11,28 @@ Store art in this folder (made by `tools/art/make-store-art.ps1`):
   screen) and showing the whole screen. To make them: `make-store-screens.ps1 -Width 1206 -Height 2622 -Full -Out art\store\appstore`.
   They are uploaded only to the English (US) iPhone set; Spanish (Spain), Spanish (Mexico) and Russian have none of their own
   and use the English ones. The app is iPhone-only, so there is no iPad set. In App Store Connect since 1.0.4 (2026-12-14).
+- `video/appstore-preview.mp4` (886×1920, 30 fps) and `video/googleplay-video.mp4` (1080×1920, 60 fps): the same gameplay video for the
+  two stores, made by `tools/art/make-store-video.ps1`. See "Store video" below.
+
+## Store video
+Real duels played by the game itself, on fields set up for the video (debug builds only: `StoreVideoActivity.kt`), with the game's own
+sounds. There is no music, as the game has none. The end card credits leohpaz for the launch sounds (CC BY 4.0), so keep it.
+
+- **App Store:** App Store Connect → the version → iPhone 6.3" → drop `appstore-preview.mp4` before the screenshots. The version must be editable
+  (a live version's media is locked), and the cover (poster frame) can't be changed once approved.
+  Uploaded 2026-12-23 to the draft of iOS 1.0.5, English (US), as a 9.3 MB copy (two-pass, 2.75 Mbps); cover at about 2.1 s, the fireballs hitting.
+  It was rendered from the Android build; Apple asks for footage of the app on the device, so an iOS capture is the safer choice if review objects.
+- **Google Play:** upload `googleplay-video.mp4` to YouTube, then paste its link into Main store listing → Video. Not done yet (2026-12-23).
+  The video must be public or unlisted, embeddable, without ads (monetization off) and not age-restricted.
+
+**YouTube title:** `Arcane Duel: Clash of Elements – Gameplay`
+
+**YouTube description:**
+Arcane Duel: Clash of Elements is a match-3 duel of spells. Hurl fire, water, earth and air into the shared field, set off chain explosions, block your rival's shots with magic walls and climb a ladder of ever tougher mages.
+
+Some avatars and element packs shown are unlocked with essence, from the daily gift or in-app purchases.
+
+Spell launch sounds: "8 Magic Attacks" by leohpaz, https://opengameart.org/content/8-magic-attacks, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), pitch and volume adjusted.
 
 ## Main store listing
 

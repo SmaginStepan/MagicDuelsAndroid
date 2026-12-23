@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug builds only: records the store video (StoreVideoActivity.kt, tools/art/make-store-video.ps1). -->
+    <application>
+        <activity
+            android:name=".StoreVideoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:screenOrientation="portrait" />
+    </application>
+
+</manifest>

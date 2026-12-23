@@ -17,6 +17,12 @@ class Sounds(context: Context) {
 
     var enabled = true
 
+    /**
+     * Debug builds only, for the store video (StoreVideoActivity): told of every sound played (which
+     * effect, which of its variants, the volume and the pitch), to mix the same sounds into the video.
+     */
+    var onPlay: ((fx: Fx, variant: Int, volume: Float, rate: Float) -> Unit)? = null
+
     private val pool = SoundPool.Builder()
         .setMaxStreams(10)
         .setAudioAttributes(
@@ -58,9 +64,11 @@ class Sounds(context: Context) {
     fun play(fx: Fx, volume: Float = 1f) {
         if (!enabled) return
         val variants = ids[fx] ?: return
-        val id = variants[Random.nextInt(variants.size)]
+        val variant = Random.nextInt(variants.size)
         val v = volume.coerceIn(0f, 1f)
-        pool.play(id, v, v, 1, 0, 0.94f + Random.nextFloat() * 0.12f)
+        val rate = 0.94f + Random.nextFloat() * 0.12f
+        onPlay?.invoke(fx, variant, v, rate)
+        pool.play(variants[variant], v, v, 1, 0, rate)
     }
 
     /** A shot of [e] is launched: each element has its own sound; shadow keeps the shared one. */
