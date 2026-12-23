@@ -20,8 +20,9 @@ sounds. There is no music, as the game has none. The end card credits leohpaz fo
 
 - **App Store:** App Store Connect → the version → iPhone 6.3" → drop `appstore-preview.mp4` before the screenshots. The version must be editable
   (a live version's media is locked), and the cover (poster frame) can't be changed once approved.
-  Uploaded 2026-12-23 to the draft of iOS 1.0.5, English (US), as a 9.3 MB copy (two-pass, 2.75 Mbps); cover at about 2.1 s, the fireballs hitting.
-  It was rendered from the Android build; Apple asks for footage of the app on the device, so an iOS capture is the safer choice if review objects.
+  On 2026-12-23 it went into the draft of iOS 1.0.5, English (US), and was replaced the same day by a video of the same scenes captured from
+  the iOS app (made by the iOS session), because Apple asks for footage of the app on the device. This one, rendered from the Android build,
+  is only in the media library now.
 - **Google Play:** upload `googleplay-video.mp4` to YouTube, then paste its link into Main store listing → Video. Not done yet (2026-12-23).
   The video must be public or unlisted, embeddable, without ads (monetization off) and not age-restricted.
 
