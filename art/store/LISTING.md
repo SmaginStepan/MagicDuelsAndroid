@@ -23,7 +23,9 @@ sounds. There is no music, as the game has none. The end card credits leohpaz fo
   On 2026-12-23 it went into the draft of iOS 1.0.5, English (US), and was replaced the same day by a video of the same scenes captured from
   the iOS app (made by the iOS session), because Apple asks for footage of the app on the device. This one, rendered from the Android build,
   is only in the media library now.
-- **Google Play:** upload `googleplay-video.mp4` to YouTube, then paste its link into Main store listing → Video. Not done yet (2026-12-23).
+- **Google Play:** upload `googleplay-video.mp4` to YouTube, then paste its link into Main store listing → Video.
+  On YouTube since 2026-12-23, unlisted: https://www.youtube.com/watch?v=jdm_c8Q0Jlc (Play wants this form, not the /shorts/ link).
+  In the English (US) listing and live on the store page since the same day.
   The video must be public or unlisted, embeddable, without ads (monetization off) and not age-restricted.
 
 **YouTube title:** `Arcane Duel: Clash of Elements – Gameplay`
