@@ -135,8 +135,7 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
     shared, not ephemeral, required, purpose Analytics only. Google's SDK records in-app purchases by itself.
     App interactions, Device or other IDs and Approximate location already had the purpose **Analytics** (AdMob).
     All of it stays "required": Play allows "optional" only if every player everywhere can refuse, and outside
-    the EEA, the UK and Switzerland there is no consent form. Saved as a draft on Dec 25; on the form's last
-    page press **Save**, then send it for review in Publishing overview together with 0.2.5.
+    the EEA, the UK and Switzerland there is no consent form. Sent for review on Dec 25 together with 0.2.5.
   - Shared with third parties: the advertising ID, approximate location, app interactions and diagnostics go
     to Google AdMob (advertising). Nothing is sold.
   - Encrypted in transit: Yes (HTTPS/WSS). Can users request deletion: Yes, by email (the privacy policy says how).
