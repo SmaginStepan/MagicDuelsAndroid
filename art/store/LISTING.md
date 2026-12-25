@@ -207,8 +207,8 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   PrimeTestLab's second report: a player without a name gets a random mage name instead of "You", and long
   avatar and pack names shrink to fit their cards; versionCode 8 / 0.2.5 (Dec 25) adds practice duels against
   AI while waiting for a PvP opponent, Firebase Analytics (update the Data safety form and put the new privacy
-  policy online with it) and the test of asking for a name after the first win. Every upload needs a higher
-  versionCode.
+  policy online with it), the test of asking for a name after the first win, and the tutorial's pointing hand
+  and prepared first field. Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -341,14 +341,18 @@ Ahora cada mago tiene nombre: si no has elegido uno, el juego te da un nombre de
 ```
 <en-US>
 No more idle waiting in PvP: tap "Practise against AI" and duel an AI mage while the game looks for an opponent. As soon as one is found, the real duel begins. Practice duels never change your rating.
+New players: in the first duel a hand now shows the best spell to cast.
 </en-US>
 <ru-RU>
 Больше не нужно скучать в ожидании PvP: нажмите «Тренировка с ИИ» и сражайтесь с магом-ИИ, пока игра ищет соперника. Как только он найдётся, начнётся настоящая дуэль. Тренировки не меняют ваш рейтинг.
+Новичкам: в первой дуэли рука теперь показывает лучшее заклинание.
 </ru-RU>
 <es-ES>
 Ya no tienes que esperar sin hacer nada en los duelos PvP: toca «Practicar contra la IA» y lucha contra un mago controlado por la IA mientras el juego busca un rival. En cuanto lo encuentra, empieza el duelo de verdad. Las prácticas no cambian tu puntuación.
+Para quienes empiezan: en el primer duelo una mano señala el mejor hechizo.
 </es-ES>
 <es-419>
 Ya no tienes que esperar sin hacer nada en los duelos PvP: toca «Practicar contra la IA» y lucha contra un mago controlado por la IA mientras el juego busca un rival. En cuanto lo encuentra, empieza el duelo de verdad. Las prácticas no cambian tu puntuación.
+Para quienes empiezan: en el primer duelo una mano señala el mejor hechizo.
 </es-419>
 ```

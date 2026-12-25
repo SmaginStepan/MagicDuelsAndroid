@@ -112,7 +112,7 @@
     <string name="tap_continue">Tap to continue</string>
 
     <!-- Tutorial hints (keys come from game/Tutorial.kt) -->
-    <string name="tut_tap_spell">Tap a spell below to cast it. Its row number (1–5) is the lane it flies along.</string>
+    <string name="tut_tap_spell">Tap the spell the hand points to. Its row number (1–5) is the lane it flies along.</string>
     <string name="tut_watch_shot">Casting takes a moment. Then your spell flies down its lane and pushes that row to the far side.</string>
     <string name="tut_make_line">Line up 3 or more of the same element in a row or a column. They explode and hit your opponent.</string>
     <string name="tut_damage">Each exploded globe deals 5 damage. Falling globes can set off chain explosions: ×2, ×3…</string>

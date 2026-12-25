@@ -12,21 +12,78 @@ class TutorialTest {
     fun hintsFollowWhatThePlayerDoes() {
         val t = Tutorial()
         assertEquals(Tutorial.TAP_SPELL, t.hint)
-        assertTrue(t.pointsAtSpells)
-
         t.onEvent(BattleEvent.CastStarted(Side.PLAYER, Element.FIRE, 2))
         assertEquals(Tutorial.WATCH_SHOT, t.hint)
-        assertFalse(t.pointsAtSpells)
 
+        // The first shot explodes: the line hint says why, and stays to be read.
         t.onEvent(BattleEvent.Landed(Side.PLAYER, Element.FIRE, 2, 4))
         assertEquals(Tutorial.MAKE_LINE, t.hint)
-
-        t.onEvent(BattleEvent.Matched(listOf(Cell(4, 0)), listOf(Element.FIRE), Side.ENEMY, 15, 1))
+        t.onEvent(explosion(chain = 1))
+        t.onEvent(explosion(chain = 2))
+        assertEquals(Tutorial.MAKE_LINE, t.hint)
+        t.update(Tutorial.LINE_HINT_TIME + 0.1f)
         assertEquals(Tutorial.DAMAGE, t.hint)
 
         t.update(Tutorial.DAMAGE_HINT_TIME + 0.1f)
         assertEquals(Tutorial.Step.DONE, t.step)
         assertNull(t.hint)
+    }
+
+    private fun explosion(chain: Int = 1) =
+        BattleEvent.Matched(listOf(Cell(4, 0)), listOf(Element.FIRE), Side.ENEMY, 15 * chain, chain)
+
+    @Test
+    fun theHandStaysUntilTheDuelEnds() {
+        val t = Tutorial()
+        assertTrue(t.pointsAtBestCast)
+        t.onEvent(BattleEvent.CastStarted(Side.PLAYER, Element.FIRE, 2))
+        t.onEvent(BattleEvent.Landed(Side.PLAYER, Element.FIRE, 2, 4))
+        t.onEvent(explosion())
+        t.update(Tutorial.LINE_HINT_TIME + 0.1f)
+        t.update(Tutorial.DAMAGE_HINT_TIME + 0.1f)
+        assertTrue(t.done)
+        assertTrue(t.pointsAtBestCast)
+        t.onEvent(BattleEvent.GameOver(Side.PLAYER))
+        assertFalse(t.pointsAtBestCast)
+        assertFalse(WallTutorial().pointsAtBestCast)
+    }
+
+    @Test
+    fun whicheverSpellIsCastFirstItExplodesALineOfItsOwn() {
+        for (row in 0 until Rules.GRID_ROWS) for (col in 0 until Rules.GRID_COLS) {
+            val b = Tutorial.battle(seed = 1)
+            assertTrue(b.board.findMatches().isEmpty())
+            assertFalse(b.board.copy().applyGravity())
+            while (!b.started) b.update(0.05f)
+            val element = b.spells[row, col]
+            assertTrue(b.tryCast(row, col))
+            val events = ArrayList<BattleEvent>()
+            while (b.player.isCasting || !b.still) {
+                b.update(0.05f)
+                events += b.drainEvents()
+            }
+            val first = events.filterIsInstance<BattleEvent.Matched>().first()
+            assertTrue("$row $col", first.elements.count { it == element } >= 3)
+            assertEquals("$row $col", 40 - 15, b.enemy.hp)
+        }
+    }
+
+    @Test
+    fun followingTheHandBeatsTheDummyInAFewCasts() {
+        for (seed in 1L..60L) {
+            val b = Tutorial.battle(seed)
+            var casts = 0
+            while (!b.over) {
+                b.update(0.05f)
+                assertFalse(b.drainEvents().any { it is BattleEvent.Backfired })
+                if (!b.still) continue
+                val cell = Aim.bestCast(b) ?: continue
+                assertTrue(b.tryCast(cell.row, cell.col))
+                casts++
+            }
+            assertEquals(Side.PLAYER, b.winner)
+            assertTrue("seed $seed took $casts", casts in 3..4)
+        }
     }
 
     @Test
@@ -55,8 +112,11 @@ class TutorialTest {
     }
 
     @Test
-    fun aMatchBeforeTheLineHintStillTeachesDamage() {
+    fun aLaterExplosionMovesOnToDamage() {
         val t = Tutorial()
+        t.onEvent(BattleEvent.CastStarted(Side.PLAYER, Element.EARTH, 4))
+        t.onEvent(BattleEvent.Landed(Side.PLAYER, Element.EARTH, 4, 0))
+        assertEquals(Tutorial.MAKE_LINE, t.hint)
         t.onEvent(BattleEvent.CastStarted(Side.PLAYER, Element.EARTH, 4))
         t.onEvent(BattleEvent.Landed(Side.PLAYER, Element.EARTH, 4, 0))
         t.onEvent(BattleEvent.Matched(listOf(Cell(4, 0)), listOf(Element.EARTH), Side.ENEMY, 15, 1))

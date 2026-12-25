@@ -180,8 +180,17 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   further down, your row follows after a "⋯" gap, between your neighbours. While loading it says so;
   if the server can't be reached there's a Retry button.
 - Level 1 (target dummy) is the tutorial: short hints that follow what you do — tap a spell, watch it fly
-  and push, line up 3+, how damage and chains work, and a note if a shot backfires. Beating the dummy
-  ends the tutorial for good (until Restart game).
+  and push, line up 3+ (as your first line explodes), how damage and chains work, and a note if a shot
+  backfires. Beating the dummy ends the tutorial for good (until Restart game).
+- The tutorial starts from a **prepared field and spell grid**: whichever of the 15 spells you cast first
+  completes a line of three of its own element and does 15 damage, so the dummy (40 HP) is still
+  standing for more; following the hand beats it in 3 or 4 casts. The new spells after the first cast are
+  random, as in any duel.
+- All through the tutorial a **hand taps the best spell to cast** (a gold frame marks it) whenever you can
+  cast and the field is still. The best is the most damage at once, chains included and never past the
+  dummy's last HP; if nothing would explode, the spell that sets up the most damage for the next cast. Of
+  equals it is the lowest lane, which casts quickest, and never a spell that would backfire. You are free to
+  cast any other. From level 2 on there is no hand.
 - Every hint has a **×** in its corner: tapping it closes that hint for the rest of the duel (the lesson
   goes on, and the next hint shows as usual).
 - Level 2 (oak dummy) unlocks walls and teaches them: a hint points at the wall buttons until you cast

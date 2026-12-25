@@ -59,9 +59,9 @@ class PracticeDuelTest {
     fun aCarefulPlayerUsuallyWins() {
         val won = (1..100).count { seed ->
             run(seed) { b, _ ->
-                (0 until Rules.GRID_ROWS).filterNot { PracticeDuel.backfires(b.board, it) }
+                (0 until Rules.GRID_ROWS).filterNot { Aim.backfires(b.board, it) }
                     .flatMap { row -> (0 until Rules.GRID_COLS).map { Cell(row, it) } }
-                    .maxByOrNull { (1 + PracticeDuel.damageOf(copy(b.board), it.row, b.spells[it.row, it.col])) / b.player.castTimeOf(Spell(b.spells[it.row, it.col], it.row)) }
+                    .maxByOrNull { (1 + Aim.damageOf(copy(b.board), it.row, b.spells[it.row, it.col])) / b.player.castTimeOf(Spell(b.spells[it.row, it.col], it.row)) }
             }.winner == Side.PLAYER
         }
         assertTrue("won $won of 100", won in 60..90)
@@ -80,18 +80,18 @@ class PracticeDuelTest {
     @Test
     fun damageCountsChainsAndWalls() {
         // A line of three in the bottom row.
-        assertEquals(15, PracticeDuel.damageOf(Board.parse(".....", ".....", ".....", ".....", "...FF"), 4, Element.FIRE))
-        assertEquals(0, PracticeDuel.damageOf(Board.parse(".....", ".....", ".....", ".....", "...FF"), 4, Element.WATER))
+        assertEquals(15, Aim.damageOf(Board.parse(".....", ".....", ".....", ".....", "...FF"), 4, Element.FIRE))
+        assertEquals(0, Aim.damageOf(Board.parse(".....", ".....", ".....", ".....", "...FF"), 4, Element.WATER))
         // The W on top of the exploding F falls onto two more W: a chain reaction, twice the damage.
-        assertEquals(15 + 30, PracticeDuel.damageOf(Board.parse(".....", "....W", "...FF", "..EAW", "..AEW"), 2, Element.FIRE))
+        assertEquals(15 + 30, Aim.damageOf(Board.parse(".....", "....W", "...FF", "..EAW", "..AEW"), 2, Element.FIRE))
         // A full stretch in front of a wall: the shot pushes on and breaks the wall.
-        assertEquals(15, PracticeDuel.damageOf(Board.parse(".....", ".....", ".....", ".....", "FFE#A"), 4, Element.FIRE))
+        assertEquals(15, Aim.damageOf(Board.parse(".....", ".....", ".....", ".....", "FFE#A"), 4, Element.FIRE))
     }
 
     @Test
     fun aFullRowBackfiresUnlessAWallIsInIt() {
-        assertTrue(PracticeDuel.backfires(Board.parse(".....", ".....", ".....", ".....", "FWEAF"), 4))
-        assertFalse(PracticeDuel.backfires(Board.parse(".....", ".....", ".....", ".....", "FW#AF"), 4))
-        assertFalse(PracticeDuel.backfires(Board.parse(".....", ".....", ".....", ".....", "FWEA."), 4))
+        assertTrue(Aim.backfires(Board.parse(".....", ".....", ".....", ".....", "FWEAF"), 4))
+        assertFalse(Aim.backfires(Board.parse(".....", ".....", ".....", ".....", "FW#AF"), 4))
+        assertFalse(Aim.backfires(Board.parse(".....", ".....", ".....", ".....", "FWEA."), 4))
     }
 }

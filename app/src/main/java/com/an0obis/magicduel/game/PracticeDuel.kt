@@ -42,11 +42,11 @@ class PracticeDuel(
         val grid = battle.enemySpells ?: return null
         // Seen from its own side the AI shoots from the left, as the player does.
         val field = battle.board.mirrored()
-        val safe = (0 until grid.rows).filterNot { backfires(field, it) }
+        val safe = (0 until grid.rows).filterNot { Aim.backfires(field, it) }
             .flatMap { row -> (0 until grid.cols).map { Cell(row, it) } }
         if (safe.isEmpty()) return null
         val seen = safe.shuffled(random).take(LOOKS)
-        val best = seen.maxByOrNull { damageOf(battle.board.mirrored(), it.row, grid[it.row, it.col]) } ?: return null
+        val best = seen.maxByOrNull { Aim.damageOf(battle.board.mirrored(), it.row, grid[it.row, it.col]) } ?: return null
         return PvpInput.Cast(best.row, best.col)
     }
 
@@ -59,35 +59,5 @@ class PracticeDuel(
         private const val MAX_PAUSE = 5f
 
         private const val WALL_CHANCE = 0.08f
-
-        /** True if a shot from the left into [lane] of [field] would bounce back at its caster. */
-        internal fun backfires(field: Board, lane: Int): Boolean =
-            !field.canInsert(lane, fromLeft = true) && field.firstWall(lane, fromLeft = true) < 0
-
-        /**
-         * The damage a shot of [element] from the left into [lane] would do with the field as it stands,
-         * chain reactions included. Plays it out on [field].
-         */
-        internal fun damageOf(field: Board, lane: Int, element: Element): Int {
-            val shot = Globe(element)
-            val wall = field.firstWall(lane, fromLeft = true)
-            if (field.canInsert(lane, fromLeft = true)) {
-                if (field.insert(lane, fromLeft = true, shot) == wall) field.removeWall(lane, wall)
-            } else {
-                field.pushThroughWall(lane, fromLeft = true, shot)
-                field.removeWall(lane, wall)
-            }
-            var damage = 0
-            var chain = 0
-            while (true) {
-                field.applyGravity()
-                val matches = field.findMatches()
-                if (matches.isEmpty()) return damage
-                chain++
-                damage += Rules.matchDamage(matches.size, chain)
-                field.remove(matches)
-                field.breakWallsAround(matches)
-            }
-        }
     }
 }

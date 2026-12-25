@@ -31,10 +31,12 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import com.an0obis.magicduel.game.Aim
 import com.an0obis.magicduel.game.AvatarKind
 import com.an0obis.magicduel.game.Battle
 import com.an0obis.magicduel.game.BattleEvent
 import com.an0obis.magicduel.game.Caster
+import com.an0obis.magicduel.game.Cell
 import com.an0obis.magicduel.game.Economy
 import com.an0obis.magicduel.game.Element
 import com.an0obis.magicduel.game.Globe
@@ -190,6 +192,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** The ladder's lesson, put aside while an online or practice duel is on. */
     private var ladderTutorial: Lesson? = null
+
+    /** The spell the tutorial's hand is on (null while it is hidden), and how long it has been there. */
+    private var handCell: Cell? = null
+    private var handT = 0f
+    private val hand = PointingHand()
 
     /** Ticks of the online duel due to run now (see stepOnline). */
     private var tickBudget = 0f
@@ -835,10 +842,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** A fresh duel at the current level; level 1 runs the tutorial until it has been beaten once. */
     private fun startBattle() {
-        ladder = Battle(Opponents.forLevel(level))
+        val firstDuel = level == 0 && !tutorialDone
+        ladder = if (firstDuel) Tutorial.battle() else Battle(Opponents.forLevel(level))
         prepareDuelArt()
         tutorial = when {
-            level == 0 && !tutorialDone -> Tutorial()
+            firstDuel -> Tutorial()
             level == 1 && !wallTutorialDone -> WallTutorial()
             battle.refreshUnlocked && !refreshTutorialDone -> WallTutorial(walls = false)
             else -> null
@@ -1299,6 +1307,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
         }
         tutorial?.update(dt)
+        updateHand(dt)
         (tutorial as? WallTutorial)?.let { t ->
             // The walls lesson is seen once it ends; the Refresh all part once a refresh was done in it
             // (if the duel ends first, the next duel teaches just Refresh all, once).
@@ -1957,6 +1966,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         drawSparks(c)
         drawHitBursts(c)
         drawTexts(c)
+        drawHand(c)
         drawTutorial(c)
         drawBanner(c)
         when {
@@ -2853,14 +2863,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val hint = str.getString(str.getIdentifier(key, "string", context.packageName))
         if (!battle.started || battle.winner != null || battle.playerDown) return
         val pulse = 0.5f + 0.5f * sin(clock * 5f)
-        if (t.pointsAtSpells) {
-            val gw = 3 * tile + 2 * tileGap
-            val gh = 5 * tile + 4 * tileGap
-            rect.set(gridLeft - 0.12f * u, gridTop - 0.12f * u, gridLeft + gw + 0.12f * u, gridTop + gh + 0.12f * u)
-            stroke.color = withAlpha(GOLD, (90 + 140 * pulse).toInt())
-            stroke.strokeWidth = 0.06f * u
-            c.drawRoundRect(rect, 0.3f * u, 0.3f * u, stroke)
-        }
         if (t.pointsAtRefresh && refreshShow > 0.5f) {
             stroke.color = withAlpha(GOLD, (90 + 140 * pulse).toInt())
             stroke.strokeWidth = 0.06f * u
@@ -2901,6 +2903,39 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         c.drawLine(cx - arm, cy - arm, cx + arm, cy + arm, stroke)
         c.drawLine(cx - arm, cy + arm, cx + arm, cy - arm, stroke)
         hintCloseButton.set(cx - 0.4f * u, cy - 0.4f * u, cx + 0.4f * u, cy + 0.4f * u)
+    }
+
+    /**
+     * Keeps the tutorial's hand on the best spell to cast. It shows only while you can cast and the field
+     * is still: nothing changes the field then, so the spell is worked out once each time.
+     */
+    private fun updateHand(dt: Float) {
+        if (tutorial?.pointsAtBestCast != true || !battle.still || battle.player.isCasting) {
+            handCell = null
+            return
+        }
+        if (handCell == null) {
+            handCell = Aim.bestCast(battle)
+            handT = 0f
+        }
+        handT += dt
+    }
+
+    /** The tutorial's hand tapping the best spell to cast, with a gold frame around that spell. */
+    private fun drawHand(c: Canvas) {
+        val cell = handCell ?: return
+        val show = smooth01(handT / HAND_FADE)
+        rect.set(0f, 0f, tile, tile)
+        rect.offset(gridLeft + cell.col * (tile + tileGap), gridTop + cell.row * (tile + tileGap))
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        rect.inset(-0.05f * u, -0.05f * u)
+        stroke.color = withAlpha(GOLD, (show * (170 + 80 * sin(clock * 5f))).toInt())
+        stroke.strokeWidth = 0.08f * u
+        c.drawRoundRect(rect, 0.24f * u, 0.24f * u, stroke)
+        // On the right column it comes from the left, so the screen's edge doesn't cut it off.
+        val side = if (cell.col == Rules.GRID_COLS - 1) -1f else 1f
+        hand.draw(c, cx + side * 0.1f * u, cy + 0.12f * u, HAND_SIZE * u, side, handT, show)
     }
 
     /** Closes the hint on screen: it stays closed for the rest of this duel. */
@@ -5392,6 +5427,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** Room kept for the × on a tutorial hint, in layout units. */
         const val HINT_CLOSE = 0.45f
+
+        /** The tutorial's pointing hand: its length in layout units, and how long it takes to appear. */
+        const val HAND_SIZE = 1.4f
+        const val HAND_FADE = 0.3f
 
         /** A wall on the field, as a share of the field cell (globes are 0.9). */
         const val WALL_TILE = 0.94f

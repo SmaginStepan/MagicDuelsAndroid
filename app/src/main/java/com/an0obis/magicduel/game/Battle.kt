@@ -307,6 +307,9 @@ class Battle(
     var drawn = false
         private set
 
+    /** True while nothing moves on the field and nothing is on its way to it. */
+    val still: Boolean get() = phase == Phase.IDLE && flying.isEmpty() && pendingWalls.isEmpty()
+
     /** True once the duel is decided: someone won, or (online) it was drawn. */
     val over: Boolean get() = winner != null || drawn
 
@@ -576,8 +579,7 @@ class Battle(
      * the field is still and every shot has landed or bounced, so their damage counts first.
      */
     private fun stalemate(): Boolean =
-        phase == Phase.IDLE && flying.isEmpty() && pendingWalls.isEmpty() &&
-            Side.entries.all { side -> (0 until board.rows).all { lane -> backfires(side, lane) } } &&
+        still && Side.entries.all { side -> (0 until board.rows).all { lane -> backfires(side, lane) } } &&
             Rules.WALL_COLUMNS.none(::canRaiseWall)
 
     /** True if a shot by [side] into [lane] would bounce back at it now (as [resolveImpact] decides). */

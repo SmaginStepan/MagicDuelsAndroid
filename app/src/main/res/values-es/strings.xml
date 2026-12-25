@@ -105,7 +105,7 @@
     <string name="wins_fmt">%1$s gana esta vez</string>
     <string name="tap_continue">Toca para continuar</string>
 
-    <string name="tut_tap_spell">Toca un hechizo de abajo para lanzarlo. Su número de fila (1–5) es el carril por el que vuela.</string>
+    <string name="tut_tap_spell">Toca el hechizo que señala la mano. Su número de fila (1–5) es el carril por el que vuela.</string>
     <string name="tut_watch_shot">Lanzar un hechizo lleva un momento. Luego vuela por su carril y empuja esa fila hacia el otro lado.</string>
     <string name="tut_make_line">Alinea 3 o más esferas del mismo elemento en una fila o columna. Explotan y golpean a tu rival.</string>
     <string name="tut_damage">Cada esfera que explota hace 5 de daño. Las esferas que caen pueden provocar explosiones en cadena: ×2, ×3…</string>

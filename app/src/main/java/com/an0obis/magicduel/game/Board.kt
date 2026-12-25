@@ -317,6 +317,9 @@ class Board(val rows: Int = Rules.ROWS, val cols: Int = Rules.COLS) {
         return b
     }
 
+    /** A copy to try things out on; this field stays as it is. */
+    fun copy(): Board = mirrored().mirrored()
+
     /** Rows as text such as "F.W#E", # a wall (used by tests and for debugging). */
     fun describe(): List<String> = (0 until rows).map { r ->
         (0 until cols).joinToString("") { c ->
@@ -333,6 +336,7 @@ class Board(val rows: Int = Rules.ROWS, val cols: Int = Rules.COLS) {
         )
 
         fun code(e: Element): Char = codes.entries.first { it.value == e }.key
+        fun element(code: Char): Element = codes.getValue(code)
 
         /** Builds a board from rows of text, e.g. parse(".....", "..F#.", ...), # a wall. */
         fun parse(vararg lines: String): Board {

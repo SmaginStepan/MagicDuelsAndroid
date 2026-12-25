@@ -8,8 +8,8 @@ interface Lesson {
     /** The hint to show right now (a string resource name), or null when there is nothing to say. */
     val hint: String?
 
-    /** True while the hint is about the spell grid, so the screen can point at it. */
-    val pointsAtSpells: Boolean get() = false
+    /** True while the screen should point a hand at the best spell to cast ([Aim.bestCast]). */
+    val pointsAtBestCast: Boolean get() = false
 
     /** True while the hint is about the wall buttons, so the screen can point at them. */
     val pointsAtWalls: Boolean get() = false
@@ -98,7 +98,8 @@ class WallTutorial(walls: Boolean = true) : Lesson {
 
 /**
  * A light tutorial for the first duel (the target dummy): a few short hints that follow what the
- * player actually does.
+ * player actually does, and a hand on the best spell to cast all through the duel. The duel starts from
+ * a prepared field ([battle]), where the first cast explodes whichever spell the player taps.
  */
 class Tutorial : Lesson {
     enum class Step { TAP_SPELL, WATCH_SHOT, MAKE_LINE, DAMAGE, DONE }
@@ -107,6 +108,10 @@ class Tutorial : Lesson {
         private set
     private var stepTime = 0f
     private var backfireTime = 0f
+
+    /** How many shots of the player's have landed, and whether one has exploded anything yet. */
+    private var landed = 0
+    private var exploded = false
 
     /** The hint to show right now (a string resource name), or null when there is nothing to say. */
     override val hint: String?
@@ -119,14 +124,18 @@ class Tutorial : Lesson {
             else -> null
         }
 
-    /** True while the hint is about the spell grid, so the screen can point at it. */
-    override val pointsAtSpells: Boolean get() = step == Step.TAP_SPELL && backfireTime <= 0f
+    /** Until the duel ends, also once every hint has been shown. */
+    override var pointsAtBestCast = true
+        private set
     override val done: Boolean get() = step == Step.DONE
 
     override fun update(dt: Float) {
         stepTime += dt
         if (backfireTime > 0f) backfireTime = (backfireTime - dt).coerceAtLeast(0f)
-        if (step == Step.DAMAGE && stepTime >= DAMAGE_HINT_TIME) advance(Step.DONE)
+        when {
+            step == Step.MAKE_LINE && exploded && stepTime >= LINE_HINT_TIME -> advance(Step.DAMAGE)
+            step == Step.DAMAGE && stepTime >= DAMAGE_HINT_TIME -> advance(Step.DONE)
+        }
     }
 
     override fun onEvent(e: BattleEvent) {
@@ -135,16 +144,22 @@ class Tutorial : Lesson {
                 if (e.side == Side.PLAYER && step == Step.TAP_SPELL) advance(Step.WATCH_SHOT)
             is BattleEvent.CastCancelled ->
                 if (e.side == Side.PLAYER && step == Step.WATCH_SHOT) advance(Step.TAP_SPELL)
-            is BattleEvent.Landed ->
-                if (e.side == Side.PLAYER && step == Step.WATCH_SHOT) advance(Step.MAKE_LINE)
+            is BattleEvent.Landed -> if (e.side == Side.PLAYER) {
+                landed++
+                if (step == Step.WATCH_SHOT) advance(Step.MAKE_LINE)
+            }
             is BattleEvent.Backfired -> if (e.side == Side.PLAYER) {
                 backfireTime = BACKFIRE_HINT_TIME
                 if (step == Step.WATCH_SHOT) advance(Step.MAKE_LINE)
             }
-            is BattleEvent.Matched ->
-                if (e.target == Side.ENEMY && step < Step.DAMAGE) advance(Step.DAMAGE)
+            is BattleEvent.Matched -> if (e.target == Side.ENEMY) {
+                exploded = true
+                // The first shot explodes right as the line hint appears, which says why: that one stays a while.
+                if (landed > 1 && step < Step.DAMAGE) advance(Step.DAMAGE)
+            }
             is BattleEvent.GameOver -> {
                 backfireTime = 0f
+                pointsAtBestCast = false
                 advance(Step.DONE)
             }
             else -> Unit
@@ -157,6 +172,8 @@ class Tutorial : Lesson {
     }
 
     companion object {
+        /** How long the line hint stays once a first line has exploded (a second explosion ends it sooner). */
+        const val LINE_HINT_TIME = 7f
         const val DAMAGE_HINT_TIME = 7f
         const val BACKFIRE_HINT_TIME = 4f
 
@@ -166,5 +183,24 @@ class Tutorial : Lesson {
         const val MAKE_LINE = "tut_make_line"
         const val DAMAGE = "tut_damage"
         const val BACKFIRE = "tut_backfire"
+
+        /**
+         * The first duel, prepared so that every spell of the grid completes a line of three of its own
+         * element at once. Each of those lines does 15 damage, so the dummy lasts for more casts. The new
+         * spells that come after a cast are random, as in any duel.
+         */
+        fun battle(seed: Long = System.nanoTime()): Battle {
+            val field = Board.parse(
+                ".....",
+                ".....",
+                "F...W",
+                "F...W",
+                "AA.EE",
+            )
+            val grid = listOf("WWW", "WWW", "EAE", "AAE", "AFF")
+            return Battle(Opponents.forLevel(0), seed, startBoard = field).apply {
+                grid.forEachIndexed { r, line -> line.forEachIndexed { c, code -> spells[r, c] = Board.element(code) } }
+            }
+        }
     }
 }
