@@ -131,6 +131,9 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
     player id the game creates: app functionality); **Personal info → Other info**: the player-chosen display
     name (app functionality, shown publicly on the leaderboard). **Location → Approximate location**: by AdMob
     from the IP address (advertising).
+  - From the version with Firebase Analytics on (Analytics.kt), also tick the purpose **Analytics** for App
+    interactions, Device or other IDs and Approximate location, and mark App interactions as optional where
+    asked (players can refuse in the consent form). Update the form together with that release.
   - Shared with third parties: the advertising ID, approximate location, app interactions and diagnostics go
     to Google AdMob (advertising). Nothing is sold.
   - Encrypted in transit: Yes (HTTPS/WSS). Can users request deletion: Yes, by email (the privacy policy says how).

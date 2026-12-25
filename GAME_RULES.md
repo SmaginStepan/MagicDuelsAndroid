@@ -110,7 +110,9 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   your element pack and **Restart game**, which asks first and then goes back to level 1 with the
   tutorial; it keeps your essence, streak and unlocked avatars and packs). In a duel, the **Menu**
   button or Android Back returns to the menu (the duel pauses); Back on the menu closes the app.
-- The first time the app opens, it asks your name (once, if none is set; Options can change it).
+- A new player is asked for a name once (Options can change it): half of them the first time the app opens,
+  the other half after their first win, before the second duel begins. This is a test of which keeps more
+  players (see Analytics); each phone draws its half on the first launch. Until then you have a random mage name.
 
 ## Essence, revives and the shop (`Economy.kt`)
 - **Essence** (the glowing crystal) is collected from the daily gift and the shop, and unlocks paid
@@ -216,9 +218,17 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
 ## PvP duels (`Pvp.kt`, `PvpSession.kt`, `net/PvpClient.kt`, `server/`; design in PVP.md)
 - **PvP duel** in the menu opens the PvP screen: your league crest, league, rating, wins / losses /
   draws and a bar to the next league. At the bottom: **Play** with "Opponents online: n"; while you
-  search, "Searching for an opponent…" with the time and **Cancel**; with nobody else on the PvP
-  screen, "Too few players are online right now. Invite your friends and have fun playing together!"
-  and **Invite friends** (the phone's share sheet with the game's store link). Back returns to the menu.
+  search, "Searching for an opponent…" with the time, **Practise against AI** and **Cancel**; with nobody
+  else on the PvP screen, "Too few players are online right now. Tap Play and practise against AI while you
+  wait, or invite your friends!" over **Play** and **Invite friends** (the phone's share sheet with the
+  game's store link). Back returns to the menu.
+- **Practice** (`PracticeDuel.kt`): a duel by the PvP rules below against the "AI mage" (a random avatar),
+  while the search goes on (its time shows under the AI's HP bar). The AI plays from a spell grid of its own,
+  waits 2–5 s between casts, casts the more damaging of 2 random spells and never into a full row; now and
+  then it raises walls. A careful player beats it about three times in four, as they do the level 11 bot.
+  When an opponent is found it ends at once: "Opponent found!", and 2 s later the real duel begins. Its result
+  card offers **Practise again** or **Leave** (the PvP screen, still searching). Rating and essence don't
+  change. It waits while the app is in the background.
 - **Rating**: a hidden Elo (starts at 1200, K 48 for the first 15 games, then 24) finds opponents; the
   **shown rating** starts at 0, moves with the Elo and a win also adds 30% of the gap to it, so a new
   player climbs to their real level in about 15–20 games. **Leagues** on the shown rating: Bronze
@@ -244,6 +254,26 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
   the rating counting from before to after, and "Promoted: …" or "Down to …" when your league changed.
   A tap goes back to the PvP screen. Rewards are rating and league only.
 - The server's address is `pvp.url` in local.properties; without it PvP duel says online duels are coming soon.
+
+## Analytics (`Analytics.kt`)
+- Firebase Analytics, to see how far new players get. The game reports only these events:
+
+| Event | When |
+|---|---|
+| `first_duel_started` | a new player's first tap on Start game (once) |
+| `tutorial_complete` | the first win, over the target dummy (once) |
+| `level_2_reached` | going on from that victory card (once) |
+| `pvp_attempted` | Play on the PvP screen, each time, with `others_online` |
+| `pvp_practice_started` | a practice duel begins, each time |
+| `next_day_return` | the game is opened on the day after the first day (once, by the phone's date) |
+| `name_chosen` | the random name was replaced by a chosen one (once) |
+
+- The user property `name_prompt` is the player's half of the name test: `first_launch` or
+  `after_first_win`. Players from before the test have none, and what they passed long ago isn't reported.
+- Nothing is sent until the player may be measured (`Ads.kt`): where the law asks for consent, only after a
+  yes to storage and to improving services in the consent form; a no in "Privacy choices" stops it again.
+- The settings come from `app/google-services.json` (not in git, see `app/build.gradle.kts`); without the
+  file nothing is sent. Debug builds send nothing, but write each event to the log (tag `Analytics`).
 
 ## Not built yet
 Player levelling up / unlocking elements, buying essence (Google Play billing), Google sign-in for the

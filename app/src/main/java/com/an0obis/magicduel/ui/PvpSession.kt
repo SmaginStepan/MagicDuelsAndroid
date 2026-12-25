@@ -1,6 +1,8 @@
 package com.an0obis.magicduel.ui
 
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.an0obis.magicduel.game.Pvp
 import com.an0obis.magicduel.game.PvpDuel
@@ -41,6 +43,12 @@ class PvpSession(
     /** A duel was found: [GameView] shows it (the duel's copy is new). */
     var onDuelFound: ((PvpDuel) -> Unit)? = null
 
+    /**
+     * How long (ms) after a duel was found this phone says it's ready, so a player who is practising sees
+     * what is coming before it begins. The server waits 15 s for both players.
+     */
+    var readyDelay = 0L
+
     /** The duel's copy was rebuilt from the server's log after a reconnect: its old battle is gone. */
     var onDuelRebuilt: (() -> Unit)? = null
 
@@ -79,6 +87,7 @@ class PvpSession(
     /** Back after a drop in a running duel: the server's log of taps is on its way. */
     private var waitingLog = false
 
+    private val main = Handler(Looper.getMainLooper())
     private var opponentAwayUntil = 0L
     private var sent: PvpInput? = null
     private var sentAt = 0L
@@ -278,7 +287,9 @@ class PvpSession(
         opponentAwayUntil = 0L
         ratingBefore = me?.rating ?: savedRating.coerceAtLeast(0)
         onDuelFound?.invoke(d)
-        client.send(ready)
+        // By then it may be another duel, or none (called off).
+        if (readyDelay > 0L) main.postDelayed({ if (matchId == id && result == null) client.send(ready) }, readyDelay)
+        else client.send(ready)
     }
 
     private fun now(): Long = SystemClock.elapsedRealtime()

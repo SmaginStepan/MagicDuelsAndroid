@@ -12,7 +12,8 @@ and five leagues. This file is the agreed design; `GAME_RULES.md` describes what
 | Identity | Server-issued player id + secret token, kept on the phone. Leaderboard ids are public, so they are not used. Reinstalling loses the rating (Google sign-in can come later). |
 | Rating | Hidden Elo + a shown rating that catches up (below). Matchmaking uses the hidden Elo. |
 | Leagues | On the shown rating: Bronze 0–999, Silver 1000–1199, Gold 1200–1399, Platinum 1400–1599, Diamond 1600+. |
-| Nobody online | Instead of Play: "Too few players are online right now. Invite your friends and have fun playing together!" with an **Invite friends** button (Android share sheet). No bot fallback. |
+| Nobody online | Instead of Play: "Too few players are online right now. Invite your friends and have fun playing together!" with an **Invite friends** button (Android share sheet). Changed 2026-12-25: Play is always there, so a player can wait in the queue, and the message suggests practising meanwhile (next row). Bots still never stand in for a player: the AI is always named as AI, and nothing against it counts. |
+| Waiting | Added 2026-12-25: while the search goes on, **Practise against AI** starts a duel by the PvP rules on the phone alone (`PracticeDuel.kt`). The phone stays in the queue; a real opponent ends the practice at once ("Opponent found!", then the duel 2 s later). No rating, no reward. |
 | Disconnects | A dropped connection (or the app going to the background) pauses the duel for both, up to 20 s; not back in time = a loss. Back in a duel asks, then surrenders (a loss). |
 | Time cap | 5 minutes of duel time; then the higher HP wins, equal HP is a draw. |
 | Stalemate | Added 2026-12-02: when neither player can cast without it backfiring (the field is full of globes, no walls), the duel ends at once in a draw. |
@@ -35,13 +36,15 @@ and five leagues. This file is the agreed design; `GAME_RULES.md` describes what
 ## Matchmaking
 
 - The PvP screen keeps a WebSocket open. The server counts the players on that screen (idle or
-  searching, not those in a duel); a player sees **Play** only when at least one other player is
-  there, otherwise the message above. The count is pushed live, so Play appears as soon as someone
-  else opens the screen.
+  searching, not those in a duel); with nobody else there the message above stands over **Play**. The
+  count is pushed live.
 - **Play** joins the queue. Twice a second the server pairs searching players, closest hidden Elo
   first: two players pair when their Elo gap is within `100 + 50 × seconds the longer one waited`, so
   after about 30 s anyone pairs with anyone. With few players online that means at once.
-- Searching shows "Searching for an opponent…" with a Cancel button.
+- Searching shows "Searching for an opponent…" with **Practise against AI** and Cancel. The server knows
+  nothing of a practice duel: the phone is just searching. If the connection drops meanwhile (or the app
+  goes to the background), the phone joins the queue again once it is back.
+- A phone that was practising answers `ready` 2 s after `match`, so its player sees what is coming.
 
 ## How a networked duel runs
 

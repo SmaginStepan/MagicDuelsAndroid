@@ -39,6 +39,7 @@ import com.an0obis.magicduel.game.Economy
 import com.an0obis.magicduel.game.Element
 import com.an0obis.magicduel.game.Globe
 import com.an0obis.magicduel.game.Lesson
+import com.an0obis.magicduel.Analytics
 import com.an0obis.magicduel.Billing
 import com.an0obis.magicduel.BuildConfig
 import com.an0obis.magicduel.R
@@ -46,6 +47,7 @@ import com.an0obis.magicduel.net.PvpClient
 import com.an0obis.magicduel.net.ScoreClient
 import com.an0obis.magicduel.game.Opponent
 import com.an0obis.magicduel.game.Opponents
+import com.an0obis.magicduel.game.PracticeDuel
 import com.an0obis.magicduel.game.Projectile
 import com.an0obis.magicduel.game.Pvp
 import com.an0obis.magicduel.game.PvpDuel
@@ -146,8 +148,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** The ladder's duel (it waits as it was while an online duel is on). */
     private var ladder = Battle(Opponents.forLevel(level))
 
-    /** The duel on screen: the online one while it's up, else the ladder's. */
-    private val battle: Battle get() = pvpDuel?.battle ?: ladder
+    /** The duel on screen: the online or the practice one while it's up, else the ladder's. */
+    private val battle: Battle get() = pvpDuel?.battle ?: practice?.battle ?: ladder
     private var tutorial: Lesson? = null
     private val art = Art(context.resources, context.packageName)
     private val sounds = Sounds(context)
@@ -170,7 +172,23 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private var pvpDuel: PvpDuel? = null
     private var pvpAvatar: Avatar = Avatars.all.first()
 
-    /** The ladder's lesson, put aside while an online duel is on. */
+    /**
+     * The practice duel against the AI, while the search for an opponent goes on (PVP.md): it looks like
+     * an online duel, but runs on this phone alone. Null when there is none.
+     */
+    private var practice: PracticeDuel? = null
+
+    /** The online duel was found during practice: it begins with "Opponent found!". */
+    private var foundInPractice = false
+
+    /** The buttons on the practice duel's result card, once it shows (empty until then). */
+    private val practiceAgain = RectF()
+    private val practiceLeave = RectF()
+
+    /** A duel by the PvP rules is on screen, online or practice, instead of the ladder's. */
+    private val versus: Boolean get() = pvpDuel != null || practice != null
+
+    /** The ladder's lesson, put aside while an online or practice duel is on. */
     private var ladderTutorial: Lesson? = null
 
     /** Ticks of the online duel due to run now (see stepOnline). */
@@ -189,8 +207,21 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private var playerName = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
         ?: MageNames.random(language).also { prefs.edit().putString(KEY_NAME, it).putBoolean(KEY_NAME_RANDOM, true).apply() }
 
-    /** True while your name is still the random one: the first launch and the leaderboard ask you to choose. */
+    /** True while your name is still the random one: the game and the leaderboard ask you to choose. */
     private var nameIsRandom = prefs.getBoolean(KEY_NAME_RANDOM, false)
+
+    /** How far new players get (Firebase; the activity passes on whether the player may be measured). */
+    val analytics = Analytics.create(context, prefs)
+
+    /**
+     * The name test: half of the new players are asked for a name on the first launch
+     * ([Analytics.NAME_FIRST]), the other half after their first win ([Analytics.NAME_AFTER_WIN]). Drawn
+     * once, on the first launch; null for players from before the test (asked on launch, as they were).
+     */
+    private var namePrompt: String? = prefs.getString(KEY_NAME_PROMPT, null)
+
+    /** The name dialog is open: the duel behind it waits. */
+    private var naming = false
 
     /** The paid avatars you have unlocked (by id); the free one is always yours. */
     private val ownedAvatars: MutableSet<String> = HashSet(prefs.getStringSet(KEY_OWNED_AVATARS, null) ?: emptySet())
@@ -304,7 +335,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** The current opponent's Midjourney avatar: null for the dummies and for mages without one yet. */
     private val enemyAvatar: EnemyAvatar?
-        get() = if (pvpDuel != null || battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
+        get() = if (versus || battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
 
     /** The game's texts in [language], whatever language the phone uses. */
     private var str: Resources = localized(language)
@@ -528,19 +559,38 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // After a reconnect the duel is rebuilt as it is now: the effects of the old copy go.
         pvp.onDuelRebuilt = { resetEffects() }
         checkDailyGift()
+        setUpAnalytics()
         // The leaderboard gets your level (players from before it existed join with theirs).
         leaderboard.reached(level + 1, displayName())
     }
 
+    /** Puts a new player into the name test and its first day, and leaves out what an older player passed long ago. */
+    private fun setUpAnalytics() {
+        if (namePrompt == null && !played && level == 0 && !prefs.getBoolean(KEY_NAME_ASKED, false) && nameIsRandom) {
+            namePrompt = if (Random.nextBoolean()) Analytics.NAME_FIRST else Analytics.NAME_AFTER_WIN
+            prefs.edit().putString(KEY_NAME_PROMPT, namePrompt).apply()
+            analytics.firstDay(LocalDate.now().toEpochDay())
+        }
+        namePrompt?.let { analytics.property(Analytics.NAME_PROMPT, it) }
+        if (played) analytics.passed(Analytics.FIRST_DUEL)
+        if (tutorialDone) analytics.passed(Analytics.TUTORIAL_DONE)
+        if (level > 0) analytics.passed(Analytics.LEVEL_2)
+    }
+
     /**
      * The first time the app opens, it asks your name (once, and only if you haven't chosen one; the box
-     * holds your random mage name, and you can change it in Options). The activity calls this once the
-     * ads consent form is out of the way.
+     * holds your random mage name, and you can change it in Options), unless the name test asks after the
+     * first win. The activity calls this once the ads consent form is out of the way.
      */
     fun askNameIfNew() {
+        if (namePrompt != Analytics.NAME_AFTER_WIN) askName(R.string.first_name_title)
+    }
+
+    /** Asks for your name under [title], unless it was asked before or you chose one. */
+    private fun askName(title: Int) {
         if (!prefs.getBoolean(KEY_NAME_ASKED, false) && nameIsRandom) {
             prefs.edit().putBoolean(KEY_NAME_ASKED, true).apply()
-            post { editName(R.string.first_name_title) } // after the first layout: the dialog's padding uses u
+            post { editName(title) } // after the first layout: the dialog's padding uses u
         }
     }
 
@@ -551,6 +601,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         running = true
         sounds.resume()
         checkDailyGift() // the first time the app comes up on a new day
+        analytics.opened(LocalDate.now().toEpochDay())
         lastFrameNanos = 0L
         if (artReleased) {
             artReleased = false
@@ -558,7 +609,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         Choreographer.getInstance().postFrameCallback(this)
         // Back on the PvP screen or in an online duel: connect again (a duel rebuilds from the server's log).
-        if (screen == Screen.PVP || pvpDuel != null) pvp.open()
+        // Back in a practice duel: connect again to search on (see keepSearching).
+        if (screen == Screen.PVP || versus) pvp.open()
     }
 
     fun pause() {
@@ -682,6 +734,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         endSkip.setEmpty()
         endFinish.setEmpty()
         endChoose.setEmpty()
+        practiceAgain.setEmpty()
+        practiceLeave.setEmpty()
         skipping = false
         tappedRow = -1
         tappedCol = -1
@@ -708,7 +762,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     private fun prepareDuelArt() {
         art.preload(battle.elements)
-        if (pvpDuel != null || battle.opponent.walls) art.prepareWallBreak()
+        if (versus || battle.opponent.walls) art.prepareWallBreak()
         art.prepareAvatarCast(avatar, castAnim)
         prepareSprites()
     }
@@ -719,7 +773,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     private fun prepareSprites() {
         // Online, the other player's avatar: its idle loop and one of its casts (its collapse once it's losing).
-        val other = if (pvpDuel != null) pvpAvatar else null
+        val other = if (versus) pvpAvatar else null
         val botCast = enemyAvatar?.castRes ?: other?.castRes?.first()
         val idles = setOfNotNull(enemyAvatar?.idleAnimRes, avatar.idleAnimRes, other?.idleAnimRes)
         art.retainSheets(setOfNotNull(botCast) + idles)
@@ -793,12 +847,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     private fun nextBattle() {
-        if (battle.winner == Side.PLAYER) {
+        val won = battle.winner == Side.PLAYER
+        if (won) {
             level++
             leaderboard.reached(level + 1, displayName()) // a new level for the leaderboard
         }
         save()
         startBattle()
+        if (won && level == 1) {
+            analytics.once(Analytics.LEVEL_2)
+            // The name test's other half: asked now, before the second duel begins (it waits).
+            if (namePrompt == Analytics.NAME_AFTER_WIN) askName(R.string.win_name_title)
+        }
     }
 
     private fun save() {
@@ -1002,8 +1062,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val speed = max(2.5f, abs(target - shownEssence) * 1.6f) * dt
         shownEssence = if (shownEssence < target) min(target, shownEssence + speed) else max(target, shownEssence - speed)
         essencePulse = max(0f, essencePulse - dt / ESSENCE_PULSE_TIME)
-        // Not over the PvP screen or an online duel (it doesn't wait): it shows back at the menu.
-        if (dailyGift != null && dialog == null && screen != Screen.PVP && pvpDuel == null) openDialog(Dialog.DAILY)
+        // Not over the PvP screen, an online duel (it doesn't wait) or practice: it shows back at the menu.
+        if (dailyGift != null && dialog == null && screen != Screen.PVP && !versus) openDialog(Dialog.DAILY)
     }
 
     /**
@@ -1037,7 +1097,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * Android back: close a dialog, or leave the duel or the PvP screen for the menu; in an online duel
-     * it asks whether to give up (after the result, back to the PvP screen). Returns false to let the app close.
+     * it asks whether to give up (after the result, back to the PvP screen); a practice duel goes back to
+     * the PvP screen, where the search goes on. Returns false to let the app close.
      */
     fun onBack(): Boolean = when {
         // The revive popup steps back to the menu (it opens again in the duel), unless a revive is playing.
@@ -1053,6 +1114,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             if (pvp.result != null) finishPvpDuel() else openDialog(Dialog.SURRENDER)
             true
         }
+        practice != null -> { backToPvpScreen(); true }
         screen == Screen.PVP -> { leavePvp(); true }
         screen == Screen.BATTLE -> { screen = Screen.MENU; true }
         else -> false
@@ -1077,12 +1139,33 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         screen = Screen.MENU
     }
 
-    /** A duel was found: the duel screen shows it, the other player's avatar on the right. */
+    /** A duel was found: the duel screen shows it (over a practice duel, which ends), the other player's avatar on the right. */
     private fun startPvpDuel(d: PvpDuel) {
-        if (pvpDuel == null) ladderTutorial = tutorial
-        tutorial = null
+        if (!versus) ladderTutorial = tutorial
+        foundInPractice = practice != null
+        practice = null
         pvpDuel = d
         pvpAvatar = Avatars.byId(pvp.opp?.avatar)
+        showVersus()
+        if (foundInPractice) {
+            sounds.play(Sounds.Fx.REFRESH, 0.9f)
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+    }
+
+    /** "Practise against AI" while the search goes on, or once more after a practice duel: a new one begins. */
+    private fun startPractice() {
+        if (!versus) ladderTutorial = tutorial
+        practice = PracticeDuel(s(R.string.practice_ai))
+        pvpAvatar = Avatars.all.random()
+        pvp.readyDelay = FOUND_NOTE_MS
+        showVersus()
+        analytics.event(Analytics.PVP_PRACTICE)
+    }
+
+    /** The duel screen shows the online or practice duel that was just set up. */
+    private fun showVersus() {
+        tutorial = null
         dialog = null
         screen = Screen.BATTLE
         lastCastAnim = null
@@ -1091,10 +1174,26 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         resetEffects()
     }
 
-    /** The result card was closed: back to the PvP screen (the ladder's duel waits as it was). */
+    /**
+     * Practising means still waiting for an opponent, but the server forgets a search when the connection
+     * drops (a bad network, or the app went to the background): join the queue again once it's back.
+     */
+    private fun keepSearching() {
+        if (pvp.stage == PvpSession.Stage.LOBBY && pvp.connected && pvp.others >= 0) pvp.play()
+    }
+
+    /** The result card was closed: back to the PvP screen. */
     private fun finishPvpDuel() {
         pvp.leaveDuel()
         pvpDuel = null
+        backToPvpScreen()
+    }
+
+    /** An online or practice duel is over or was left: the PvP screen (the ladder's duel waits as it was). */
+    private fun backToPvpScreen() {
+        practice = null
+        foundInPractice = false
+        pvp.readyDelay = 0L
         tutorial = ladderTutorial
         ladderTutorial = null
         dialog = null
@@ -1130,7 +1229,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * Your tap in the duel: online it goes to the server, which applies it for both players (it shows
-     * once it comes back); in the ladder it goes straight into the duel. True if it was taken.
+     * once it comes back); in the ladder and in practice it goes straight into the duel. True if it was taken.
      */
     private fun act(input: PvpInput): Boolean = if (pvpDuel != null) pvp.tap(input) else when (input) {
         is PvpInput.Cast -> battle.tryCast(input.row, input.col)
@@ -1174,14 +1273,21 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // The duel waits while the menu, or a popup over the duel ("Choose your avatar"), is open; an
         // online duel goes on whatever is open (the other player doesn't wait).
         val online = pvpDuel
-        if (screen != Screen.BATTLE || (dialog != null && online == null)) return
-        if (online != null) stepOnline(online, dt) else battle.update(dt)
+        val solo = practice
+        if (solo != null) keepSearching()
+        if (screen != Screen.BATTLE || ((dialog != null || naming) && online == null)) return
+        when {
+            online != null -> stepOnline(online, dt)
+            solo != null -> solo.update(dt)
+            else -> battle.update(dt)
+        }
         for (event in battle.drainEvents()) onEvent(event)
         // Your collapse is only needed if you lose: decode it once you're down to half your HP.
         if (battle.player.hp * 2 <= battle.player.maxHp) art.prepareSheet(avatar.defeatRes)
+        // The same for the other player's collapse.
+        if (versus && battle.enemy.hp * 2 <= battle.enemy.maxHp) art.prepareSheet(pvpAvatar.defeatRes)
+        if (solo != null && battle.over && sparks.isEmpty()) pvpResultT += dt
         if (online != null) {
-            // The same for the other player's collapse.
-            if (battle.enemy.hp * 2 <= battle.enemy.maxHp) art.prepareSheet(pvpAvatar.defeatRes)
             // Giving up makes no sense once it's over.
             if (dialog == Dialog.SURRENDER && (battle.over || pvp.result != null)) dialog = null
             // The result card shows once the duel's last magic has landed here (or at once when the
@@ -1295,6 +1401,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (e is BattleEvent.GameOver && e.winner == Side.PLAYER && tutorial is Tutorial) {
             tutorialDone = true
             save()
+            analytics.once(Analytics.TUTORIAL_DONE)
         }
         when (e) {
             // Tapping a spell: a plain, quiet button click (the bot taps nothing, so it is silent).
@@ -1366,7 +1473,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             is BattleEvent.Launched -> {
                 // The bot's drawn (vector) mage shoots a bolt line from its staff to the lane; the avatars'
                 // cast animations (yours and a bot's Midjourney one) already throw the magic, so no line.
-                if (e.side == Side.ENEMY && enemyAvatar == null && pvpDuel == null) {
+                if (e.side == Side.ENEMY && enemyAvatar == null && !versus) {
                     val from = staffTip(e.side)
                     bolts += Bolt(from.x, from.y, startX(e.side), laneY(e.lane), art.color(e.element))
                 }
@@ -1431,7 +1538,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             // giving up afterwards is quiet.
             is BattleEvent.GameOver -> when {
                 e.winner == Side.PLAYER -> sounds.play(Sounds.Fx.WIN)
-                pvpDuel != null -> sounds.play(Sounds.Fx.LOSE)
+                versus -> sounds.play(Sounds.Fx.LOSE)
             }
             BattleEvent.Draw -> Unit
             is BattleEvent.PlayerDown -> {
@@ -1550,8 +1657,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         val online = pvpDuel != null
         if (RectF(battleMenuButton).apply { inset(-0.2f * u, -0.2f * u) }.contains(x, y)) {
-            // Online the button gives up (it asks first).
-            if (!online) {
+            // Online the button gives up (it asks first); in practice it goes back to the PvP screen.
+            if (practice != null) {
+                backToPvpScreen()
+                sounds.play(Sounds.Fx.UI_BACK, 0.8f)
+            } else if (!online) {
                 screen = Screen.MENU
             } else if (pvp.result == null && !battle.over) {
                 openDialog(Dialog.SURRENDER)
@@ -1563,6 +1673,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             // After an online duel a tap on its result card goes back to the PvP screen.
             if (pvp.result != null && pvpResultT > PVP_CARD_FADE + TAP_DELAY) finishPvpDuel()
             if (battle.over || pvp.result != null) return true
+        }
+        if (practice != null && battle.over) {
+            when {
+                practiceAgain.contains(x, y) -> startPractice()
+                practiceLeave.contains(x, y) -> backToPvpScreen()
+                else -> return true
+            }
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            sounds.play(Sounds.Fx.UI_CLICK, 0.8f)
+            return true
         }
         if (battle.playerDown) return true // the revive popup is coming
         if (battle.winner != null) {
@@ -1588,7 +1708,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             return true
         }
         if (BuildConfig.DEBUG && enemyHpRect.contains(x, y)) {
-            if (battle.debugWin()) {
+            if (practice != null) {
+                battle.surrender(Side.ENEMY)
+            } else if (battle.debugWin()) {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 skipLesson()
             }
@@ -1613,8 +1735,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
             return true
         }
-        // A tap on your mage opens "Choose your avatar" (the duel pauses meanwhile; not online, where it doesn't).
-        if (!online && playerAvatarRect.contains(x, y)) {
+        // A tap on your mage opens "Choose your avatar" (the duel pauses meanwhile; not online, where it doesn't, or in practice).
+        if (!versus && playerAvatarRect.contains(x, y)) {
             avatarFromOptions = false
             openDialog(Dialog.AVATAR)
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -1744,6 +1866,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 if (!played) {
                     played = true
                     save()
+                    analytics.once(Analytics.FIRST_DUEL)
                 }
                 screen = Screen.BATTLE
             }
@@ -1769,11 +1892,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         sounds.play(Sounds.Fx.UI_MENU, MENU_CLICK_VOLUME)
     }
 
-    /** The PvP screen's buttons: back to the menu, Play, Cancel (the search) and Invite friends. */
+    /** The PvP screen's buttons: back to the menu, Play, "Practise against AI" and Cancel (the search), and Invite friends. */
     private fun onPvpTap(x: Float, y: Float) {
         when (menuButtons.entries.firstOrNull { it.value.contains(x, y) }?.key) {
             "back" -> leavePvp()
-            "play" -> pvp.play()
+            "play" -> {
+                pvp.play()
+                if (pvp.stage == PvpSession.Stage.SEARCHING) analytics.event(Analytics.PVP_ATTEMPT, mapOf(Analytics.OTHERS to pvp.others.toLong()))
+            }
+            "practice" -> startPractice()
             "search_cancel" -> pvp.cancel()
             "invite" -> invite()
             else -> return
@@ -1832,7 +1959,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         drawTexts(c)
         drawTutorial(c)
         drawBanner(c)
-        if (pvpDuel != null) drawPvpOverlay(c) else drawEndOverlay(c)
+        when {
+            pvpDuel != null -> drawPvpOverlay(c)
+            practice != null -> drawPracticeResult(c)
+            else -> drawEndOverlay(c)
+        }
         drawFatality(c)
         dialog?.let { drawDialog(c, it) } // "Choose your avatar" over the paused duel
     }
@@ -1906,7 +2037,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         enemyHpRect.set(x - 0.2f * u, enemyTop, x + w + 0.2f * u, enemyTop + 0.95f * u)
 
         val chipsTop = enemyTop + 1.08f * u
-        if (pvpDuel != null) {
+        if (versus) {
             drawPvpOpponentInfo(c, x, w, chipsTop)
             return
         }
@@ -1951,7 +2082,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * Under the other player's HP bar in an online duel: what they are casting (its button in its glyph
-     * ring, with the lane or the field column), and on the right their league crest and rating.
+     * ring, with the lane or the field column), and on the right their league crest and rating. In
+     * practice the same for the AI, with the search that goes on in place of the crest.
      */
     private fun drawPvpOpponentInfo(c: Canvas, x: Float, w: Float, top: Float) {
         val chip = 0.74f * u
@@ -1983,9 +2115,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
             if (tag != null) label(c, tag, rect.right - 0.1f * u, rect.bottom - 0.08f * u, 0.26f * u, WHITE, Paint.Align.RIGHT)
         }
+        val cy = top + chip / 2f
+        if (practice != null) {
+            val r = 0.15f * u
+            rect.set(x + w - 2 * r, cy - r, x + w, cy + r)
+            stroke.color = GOLD
+            stroke.strokeWidth = 0.05f * u
+            c.drawArc(rect, (clock * 300f) % 360f, 260f, false, stroke)
+            fitLabel(c, searchText(), x + w - 2 * r - 0.15f * u, cy + 0.1f * u, 0.28f * u, w - chip - 2 * r - 0.45f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
+            return
+        }
         val o = pvp.opp ?: return
         val icon = 0.85f * u
-        val cy = top + chip / 2f
         val rating = "${o.rating}"
         text.textSize = 0.34f * u
         val tw = text.measureText(rating)
@@ -2057,7 +2198,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     private fun drawEnemyAvatar(c: Canvas) {
-        if (pvpDuel != null) {
+        if (versus) {
             drawOpponentAvatar(c)
             return
         }
@@ -2584,25 +2725,26 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         c.drawRoundRect(battleMenuButton, bh / 2f, bh / 2f, stroke)
         val ix = battleMenuButton.left + 0.36f * u * k
         val iy = battleMenuButton.centerY()
-        if (pvpDuel != null) {
-            // Online the button gives up (it asks first), and the time left stands next to it.
+        if (versus) {
+            // Online the button gives up (it asks first), in practice it leaves; the time left stands next to it.
+            val title = s(if (practice != null) R.string.practice_leave else R.string.give_up)
             val size = 0.28f * u * k
             text.textSize = size
-            val fit = size * min(1f, (bw - 0.3f * u) / text.measureText(s(R.string.give_up)))
-            label(c, s(R.string.give_up), battleMenuButton.centerX(), iy + fit * 0.36f, fit, Pal.TEXT, Paint.Align.CENTER)
+            val fit = size * min(1f, (bw - 0.3f * u) / text.measureText(title))
+            label(c, title, battleMenuButton.centerX(), iy + fit * 0.36f, fit, Pal.TEXT, Paint.Align.CENTER)
         } else {
             stroke.color = Pal.TEXT
             stroke.strokeWidth = 0.045f * u * k
             for (i in -1..1) c.drawLine(ix - 0.13f * u * k, iy + i * 0.1f * u * k, ix + 0.13f * u * k, iy + i * 0.1f * u * k, stroke)
             label(c, s(R.string.menu), battleMenuButton.left + 0.6f * u * k, iy + 0.1f * u * k, 0.28f * u * k, Pal.TEXT, Paint.Align.LEFT)
         }
-        val hurry = pvpDuel != null && battle.started && battle.timeLeft < PVP_HURRY_TIME
+        val hurry = versus && battle.started && battle.timeLeft < PVP_HURRY_TIME
         label(c, panelTag(), battleMenuButton.left - MENU_LABEL_GAP * u, iy + 0.13f * u * k, 0.26f * u * k, if (hurry) Pal.ENEMY_HP else Pal.TEXT_DIM, Paint.Align.RIGHT)
     }
 
-    /** The title next to the duel's Menu button: the level, or in an online duel the time left ("4:59"). */
+    /** The title next to the duel's Menu button: the level, or in an online or practice duel the time left ("4:59"). */
     private fun panelTag(): String {
-        if (pvpDuel == null) return s(R.string.level_fmt, level + 1)
+        if (!versus) return s(R.string.level_fmt, level + 1)
         val t = ceil(battle.timeLeft).toInt()
         return "%d:%02d".format(Locale.ROOT, t / 60, t % 60)
     }
@@ -2645,7 +2787,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val menuLeft = right - 0.3f * u - 1.6f * u * k
         text.textSize = 0.26f * u * k
         // Online the clock's width is taken as "0:00", so the button doesn't shift as the digits change.
-        val titleLeft = menuLeft - MENU_LABEL_GAP * u - text.measureText(if (pvpDuel != null) "0:00" else panelTag())
+        val titleLeft = menuLeft - MENU_LABEL_GAP * u - text.measureText(if (versus) "0:00" else panelTag())
         val size = REFRESH_BUTTON * u
         val cx = titleLeft - REFRESH_GAP * u - size / 2f
         val cy = playerTop + 0.28f * u * k + REFRESH_DROP * u // a little below the title's line
@@ -3423,8 +3565,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * Your name, typed on the phone's keyboard in a small system dialog under the title [title] (the
      * welcome question on first launch, the leaderboard's question, or just "Your name"). A counter
      * under the box shows how many of the [NAME_MAX] letters are used. The box starts with your current
-     * name; Save keeps it as your chosen name, and Save with an empty box keeps the name you had. [then]
-     * runs once the dialog closes, however it closes.
+     * name; Save keeps it as your chosen name, and Save with an empty box keeps the name you had. A duel
+     * behind the dialog waits. [then] runs once the dialog closes, however it closes.
      */
     private fun editName(title: Int = R.string.your_name, then: (() -> Unit)? = null) {
         val counter = android.widget.TextView(context).apply {
@@ -3460,14 +3602,19 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 val typed = input.text.toString().trim().take(NAME_MAX)
                 if (typed.isNotEmpty()) {
                     playerName = typed
+                    if (nameIsRandom) analytics.once(Analytics.NAME_CHOSEN)
                     nameIsRandom = false
                 }
                 save()
                 leaderboard.sync(displayName()) // the leaderboard shows the new name
             }
             .setNegativeButton(s(R.string.cancel), null)
-            .setOnDismissListener { then?.invoke() }
+            .setOnDismissListener {
+                naming = false
+                then?.invoke()
+            }
             .create()
+        naming = true
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         d.show()
         input.requestFocus()
@@ -3996,7 +4143,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /**
      * The PvP screen: your league crest (glowing in its colour), league and rating, your wins, losses and
      * draws, and how far the next league is; at the bottom Play with how many opponents are online, or
-     * the search with Cancel, or (nobody else here) the message and Invite friends, or the connection state.
+     * (nobody else here) the message, Play and Invite friends, or the search with "Practise against AI"
+     * and Cancel, or the connection state.
      */
     private fun drawPvpScreen(c: Canvas) {
         menuButtons.clear()
@@ -4068,8 +4216,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             label(c, s(R.string.pvp_top_league), cx, bar.bottom + 0.2f * u, 0.3f * u, color, Paint.Align.CENTER)
         }
 
-        // The bottom: Play, the search, the message with Invite friends, or the connection.
+        // The bottom: Play, the search, the message with Play and Invite friends, or the connection.
         val button = RectF(cx - bw / 2f, buttonTop, cx + bw / 2f, buttonTop + 1.25f * u)
+        val second = RectF(button.left, button.bottom + 0.25f * u, button.right, button.bottom + 1.2f * u)
         val pulse = 0.6f + 0.4f * sin(clock * 4f)
         when {
             pvp.updateNeeded -> wrap(s(R.string.pvp_update), 0.34f * u, bw).forEachIndexed { i, line ->
@@ -4082,26 +4231,29 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 }
             }
             pvp.stage == PvpSession.Stage.SEARCHING -> {
-                // A turning arc and the time searched, then Cancel.
-                val secs = ((android.os.SystemClock.elapsedRealtime() - pvp.searchSince) / 1000L).toInt()
+                // A turning arc and the time searched, then practice for the wait and Cancel.
                 val ty = button.top - 0.75f * u
-                label(c, s(R.string.pvp_searching) + "  %d:%02d".format(Locale.ROOT, secs / 60, secs % 60), cx, ty, 0.36f * u, Pal.TEXT, Paint.Align.CENTER)
+                label(c, searchText(), cx, ty, 0.36f * u, Pal.TEXT, Paint.Align.CENTER)
                 val r = 0.32f * u
                 rect.set(cx - r, ty - 1.25f * u - r, cx + r, ty - 1.25f * u + r)
                 stroke.color = color
                 stroke.strokeWidth = 0.07f * u
                 c.drawArc(rect, (clock * 300f) % 360f, 260f, false, stroke)
-                drawButton(c, button, s(R.string.cancel), null, primary = false, small = false)
-                menuButtons["search_cancel"] = button
+                drawButton(c, button, s(R.string.practice_start), null, primary = true, small = false)
+                menuButtons["practice"] = button
+                drawButton(c, second, s(R.string.cancel), null, primary = false, small = false)
+                menuButtons["search_cancel"] = second
             }
             pvp.others == 0 -> {
-                // Nobody else is here: the message, and Invite friends instead of Play.
+                // Nobody else is here: the message, Play (to wait in the queue, practising) and Invite friends.
                 val lines = wrap(s(R.string.pvp_alone), 0.33f * u, bw)
                 lines.forEachIndexed { i, line ->
                     label(c, line, cx, button.top - 0.35f * u - (lines.size - 1 - i) * 0.46f * u, 0.33f * u, Pal.TEXT, Paint.Align.CENTER)
                 }
-                drawButton(c, button, s(R.string.pvp_invite), null, primary = true, small = false)
-                menuButtons["invite"] = button
+                drawButton(c, button, s(R.string.pvp_play), null, primary = true, small = false, titleSize = 0.56f * u)
+                menuButtons["play"] = button
+                drawButton(c, second, s(R.string.pvp_invite), null, primary = false, small = false)
+                menuButtons["invite"] = second
             }
             else -> {
                 drawButton(c, button, s(R.string.pvp_play), null, primary = true, small = false, titleSize = 0.56f * u)
@@ -4112,9 +4264,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         dialog?.let { drawDialog(c, it) }
     }
 
+    /** "Searching for an opponent…  0:42", or "Connecting…" while the search is off for lack of a connection. */
+    private fun searchText(): String {
+        if (pvp.stage != PvpSession.Stage.SEARCHING) return s(R.string.pvp_connecting)
+        val secs = ((android.os.SystemClock.elapsedRealtime() - pvp.searchSince) / 1000L).toInt()
+        return s(R.string.pvp_searching) + "  %d:%02d".format(Locale.ROOT, secs / 60, secs % 60)
+    }
+
     /**
      * Over an online duel: the result card once it's over; before that, a band across the field while
-     * the duel waits (for the other player to load or come back, or for this phone to reconnect).
+     * the duel waits (for the other player to load or come back, or for this phone to reconnect), or as
+     * it takes the place of a practice duel.
      */
     private fun drawPvpOverlay(c: Canvas) {
         val r = pvp.result
@@ -4127,7 +4287,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             r != null || battle.over -> return
             pvp.reconnecting -> s(R.string.pvp_reconnecting)
             away >= 0 -> s(R.string.pvp_opponent_away_fmt, away)
-            !pvp.started -> s(R.string.pvp_waiting)
+            !pvp.started -> s(if (foundInPractice) R.string.pvp_found else R.string.pvp_waiting)
             else -> return
         }
         val cy = fieldTop + 2.5f * fu
@@ -4226,6 +4386,43 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             drawConfetti(c, card, t, accent, seed = 0)
             drawConfetti(c, card, t - 0.9f, accent, seed = 1)
         }
+    }
+
+    /**
+     * A practice duel's result: Victory / Defeated / Draw, that it doesn't count, the search that still
+     * goes on, and "Practise again" or Leave (the PvP screen).
+     */
+    private fun drawPracticeResult(c: Canvas) {
+        val t = pvpResultT
+        if (t <= 0f) return
+        val k = smooth01(t / PVP_CARD_FADE)
+        fill.color = withAlpha(BLACK, (150 * k).toInt())
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+        val won = battle.winner == Side.PLAYER
+        val cx = width / 2f
+        val cy = fieldTop + 2.5f * fu
+        val card = RectF(left + 0.6f * u, cy - 2.6f * u, right - 0.6f * u, cy + 2.6f * u)
+        if (won) drawSunburst(c, cx, card.centerY(), k, GOLD)
+        fill.color = withAlpha(Pal.CARD, (240 * k).toInt())
+        c.drawRoundRect(card, 0.35f * u, 0.35f * u, fill)
+        stroke.color = withAlpha(GOLD, (200 * k).toInt())
+        stroke.strokeWidth = 0.05f * u
+        c.drawRoundRect(card, 0.35f * u, 0.35f * u, stroke)
+        val (title, color) = when {
+            won -> s(R.string.victory) to GOLD
+            battle.drawn -> s(R.string.pvp_draw) to Pal.TEXT
+            else -> s(R.string.defeated) to Pal.ENEMY_HP
+        }
+        val room = card.width() - 0.6f * u
+        label(c, title, cx, card.top + 1.05f * u, 0.8f * u, color, Paint.Align.CENTER, k)
+        fitLabel(c, s(R.string.practice_note), cx, card.top + 1.7f * u, 0.34f * u, room, withAlpha(Pal.TEXT, (255 * k).toInt()), Paint.Align.CENTER)
+        fitLabel(c, searchText(), cx, card.top + 2.25f * u, 0.3f * u, room, withAlpha(Pal.TEXT_DIM, (255 * k).toInt()), Paint.Align.CENTER)
+        // The buttons come a moment later, so a tap meant for the duel doesn't hit one.
+        if (t < PVP_CARD_FADE + DIALOG_TAP_GUARD) return
+        practiceAgain.set(card.left + 0.35f * u, card.bottom - 2.55f * u, card.right - 0.35f * u, card.bottom - 1.45f * u)
+        practiceLeave.set(card.left + 0.35f * u, card.bottom - 1.2f * u, card.right - 0.35f * u, card.bottom - 0.35f * u)
+        drawButton(c, practiceAgain, s(R.string.practice_again), null, primary = true, small = false)
+        drawButton(c, practiceLeave, s(R.string.practice_leave), null, primary = false, small = false)
     }
 
     private fun drawSpellGrid(c: Canvas) {
@@ -4361,8 +4558,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val cy = fieldTop + 2.5f * fu
         val imgH = 2.5f * u
         val nightmare = nightmareLabel(battle.opponent)
-        // Online: the other player's league and rating under their name.
-        val online = pvpDuel != null
+        // Online: the other player's league and rating under their name (the AI of a practice duel has none).
+        val online = versus
         val standing = if (online) pvp.opp?.let { leagueName(it.league) + " · " + it.rating } else null
         val h = 0.3f * u + imgH + 1.6f * u + if (nightmare != null || standing != null) 0.6f * u else 0f
         val top = cy - h / 2f
@@ -4410,7 +4607,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
             else -> art.drawMage(c, cx, foot, imgH * 0.9f, false, o.robeColor, true, null, 0f, clock, 0f, 0f, a)
         }
-        label(c, if (online) s(R.string.pvp_duel) else s(R.string.level_fmt, level + 1), cx, foot + 0.8f * u, 0.7f * u, GOLD, Paint.Align.CENTER, a)
+        val title = when {
+            practice != null -> s(R.string.practice)
+            online -> s(R.string.pvp_duel)
+            else -> s(R.string.level_fmt, level + 1)
+        }
+        label(c, title, cx, foot + 0.8f * u, 0.7f * u, GOLD, Paint.Align.CENTER, a)
         label(c, opponentName(o), cx, foot + 1.32f * u, 0.38f * u, Pal.TEXT, Paint.Align.CENTER, a)
         if (standing != null) label(c, standing, cx, foot + 1.95f * u, 0.36f * u, leagueColor(pvp.opp?.league ?: 0), Paint.Align.CENTER, a)
         if (nightmare != null) {
@@ -5127,6 +5329,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_AVATAR = "avatar"
         const val KEY_NAME_ASKED = "nameAsked"
         const val KEY_NAME_RANDOM = "nameRandom"
+        const val KEY_NAME_PROMPT = "namePrompt"
         const val KEY_ESSENCE = "essence"
         const val KEY_PURCHASES = "grantedPurchases"
         const val KEY_LAST_CLAIM_DAY = "lastClaimDay"
@@ -5277,6 +5480,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
         /** The other player's avatar frame in an online duel, as a multiple of [enemyH] (the frame has room for magic). */
         const val PVP_OPPONENT_SCALE = 1.2f
+
+        /** A duel found during practice waits this long (ms) with "Opponent found!" before this phone is ready. */
+        const val FOUND_NOTE_MS = 2000L
 
         /** An online duel's result card fades in over this long (seconds). */
         const val PVP_CARD_FADE = 0.5f

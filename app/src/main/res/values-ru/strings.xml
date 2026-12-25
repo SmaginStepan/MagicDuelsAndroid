@@ -13,6 +13,7 @@
     <string name="options">Настройки</string>
     <string name="soon">скоро</string>
     <string name="first_name_title">Добро пожаловать, маг! Как вас зовут?</string>
+    <string name="win_name_title">Победа, маг! Как вас зовут?</string>
     <string name="leaderboard_name_title">Какое имя показать в рейтинге?</string>
     <string name="lb_player">Игрок</string>
     <string name="lb_level">Уровень</string>
@@ -30,7 +31,7 @@
     <string name="pvp_top_league">Высшая лига</string>
     <string name="pvp_play">Играть</string>
     <string name="pvp_online_fmt">Соперников онлайн: %1$d</string>
-    <string name="pvp_alone">Сейчас онлайн слишком мало игроков. Пригласите друзей и играйте вместе!</string>
+    <string name="pvp_alone">Сейчас онлайн слишком мало игроков. Нажмите «Играть» и тренируйтесь с ИИ, пока ждёте, или пригласите друзей!</string>
     <string name="pvp_invite">Пригласить друзей</string>
     <string name="pvp_invite_text">Сразись со мной в %1$s! %2$s</string>
     <string name="pvp_searching">Ищем соперника…</string>
@@ -38,6 +39,13 @@
     <string name="pvp_offline">Нет связи с сервером. Пробуем снова…</string>
     <string name="pvp_update">Обновите игру, чтобы играть онлайн.</string>
     <string name="pvp_waiting">Ждём соперника…</string>
+    <string name="pvp_found">Соперник найден!</string>
+    <string name="practice">Тренировка</string>
+    <string name="practice_start">Тренировка с ИИ</string>
+    <string name="practice_ai">Маг-ИИ</string>
+    <string name="practice_note">Тренировка: рейтинг не меняется</string>
+    <string name="practice_again">Ещё раз</string>
+    <string name="practice_leave">Выйти</string>
     <string name="pvp_opponent_away_fmt">Соперник переподключается… %1$d</string>
     <string name="pvp_reconnecting">Переподключение…</string>
     <string name="give_up">Сдаться</string>

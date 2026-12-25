@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -33,6 +34,27 @@ val adsAppId = localProps.getProperty("ads.appId") ?: "ca-app-pub-39402560999425
 val adsTestInterstitial = "ca-app-pub-3940256099942544/1033173712"
 val adsInterstitial = localProps.getProperty("ads.interstitial") ?: adsTestInterstitial
 val adsConsentTestEea = localProps.getProperty("ads.consentTestEea") == "true"
+
+// Firebase Analytics (Analytics.kt): its settings come from app/google-services.json, downloaded from the
+// Firebase console (Project settings, Your apps) and not in git. They become the string resources Firebase
+// reads; the google-services plugin would do the same, but it fails without the file and for builds with
+// another application id (packTest). Without the file the game builds and sends nothing. Debug builds
+// send nothing either, so tests don't mix with players, unless local.properties has analytics.debug=true.
+val firebaseStrings: Map<String, String> = file("google-services.json").takeIf { it.exists() }?.let { f ->
+    val json = JsonSlurper().parse(f) as Map<*, *>
+    val project = json["project_info"] as Map<*, *>
+    val client = (json["client"] as List<*>).map { it as Map<*, *> }.first { c ->
+        val info = c["client_info"] as Map<*, *>
+        (info["android_client_info"] as Map<*, *>)["package_name"] == "com.an0obis.magicduel"
+    }
+    mapOf(
+        "google_app_id" to (client["client_info"] as Map<*, *>)["mobilesdk_app_id"],
+        "google_api_key" to ((client["api_key"] as List<*>).first() as Map<*, *>)["current_key"],
+        "gcm_defaultSenderId" to project["project_number"],
+        "project_id" to project["project_id"],
+    ).mapValues { it.value as String }
+} ?: emptyMap()
+val analyticsInDebug = localProps.getProperty("analytics.debug") == "true"
 
 // Release signing with the Play upload key: keystore.properties in the project root (not in git), e.g.
 //   storeFile=C:/Users/you/keys/arcane-duel-upload.jks
@@ -70,6 +92,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        resValues = true
     }
 
     // Options switches the game's language itself, so every phone needs every language's texts. By
@@ -112,8 +135,10 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "ADS_INTERSTITIAL", "\"$adsTestInterstitial\"")
+            if (analyticsInDebug) firebaseStrings.forEach { (name, value) -> resValue("string", name, value) }
         }
         release {
+            firebaseStrings.forEach { (name, value) -> resValue("string", name, value) }
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("upload")
         }
@@ -134,5 +159,7 @@ dependencies {
     implementation(libs.billing)
     // Play Asset Delivery: fetching the enemyanims pack and finding its files (PackArt.kt).
     implementation(libs.play.asset.delivery)
+    // Firebase Analytics: how far new players get (Analytics.kt).
+    implementation(libs.firebase.analytics)
     testImplementation(libs.junit)
 }

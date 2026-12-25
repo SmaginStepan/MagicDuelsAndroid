@@ -14,6 +14,7 @@
     <string name="options">Options</string>
     <string name="soon">soon</string>
     <string name="first_name_title">Welcome, mage! What is your name?</string>
+    <string name="win_name_title">Victory, mage! What is your name?</string>
     <string name="leaderboard_name_title">What name should the leaderboard show?</string>
     <string name="lb_player">Player</string>
     <string name="lb_level">Level</string>
@@ -32,7 +33,7 @@
     <string name="pvp_top_league">The highest league</string>
     <string name="pvp_play">Play</string>
     <string name="pvp_online_fmt">Opponents online: %1$d</string>
-    <string name="pvp_alone">Too few players are online right now. Invite your friends and have fun playing together!</string>
+    <string name="pvp_alone">Too few players are online right now. Tap Play and practise against AI while you wait, or invite your friends!</string>
     <string name="pvp_invite">Invite friends</string>
     <string name="pvp_invite_text">Duel me in %1$s! %2$s</string>
     <string name="pvp_searching">Searching for an opponent…</string>
@@ -40,6 +41,13 @@
     <string name="pvp_offline">No connection to the server. Retrying…</string>
     <string name="pvp_update">Please update the game to duel online.</string>
     <string name="pvp_waiting">Waiting for your opponent…</string>
+    <string name="pvp_found">Opponent found!</string>
+    <string name="practice">Practice</string>
+    <string name="practice_start">Practise against AI</string>
+    <string name="practice_ai">AI mage</string>
+    <string name="practice_note">Practice: your rating stays the same</string>
+    <string name="practice_again">Practise again</string>
+    <string name="practice_leave">Leave</string>
     <string name="pvp_opponent_away_fmt">Opponent reconnecting… %1$d</string>
     <string name="pvp_reconnecting">Reconnecting…</string>
     <string name="give_up">Give up</string>

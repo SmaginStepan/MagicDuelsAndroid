@@ -3,6 +3,8 @@
 /local.properties
 # The Play upload key and its passwords (app/build.gradle.kts): never in git
 /keystore.properties
+# The Firebase project's settings (app/build.gradle.kts)
+/app/google-services.json
 *.jks
 *.keystore
 /.idea

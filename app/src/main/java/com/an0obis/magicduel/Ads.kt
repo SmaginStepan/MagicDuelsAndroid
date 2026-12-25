@@ -1,6 +1,7 @@
 package com.an0obis.magicduel
 
 import android.app.Activity
+import android.content.Context
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -23,6 +24,9 @@ import com.google.android.ump.UserMessagingPlatform
  * AdMob console (Privacy & messaging), and Options has "Privacy choices" to change the answer later.
  */
 class Ads(private val activity: Activity) {
+    /** Told whether the player may be measured (Analytics.kt), at start and after every answer; null: not known yet. */
+    var onAnalyticsConsent: ((Boolean?) -> Unit)? = null
+
     private val consent: ConsentInformation = UserMessagingPlatform.getConsentInformation(activity)
     private var adsStarted = false
     private var interstitial: InterstitialAd? = null
@@ -37,6 +41,7 @@ class Ads(private val activity: Activity) {
         var readyCalled = false
         fun done() {
             if (consent.canRequestAds()) startAds()
+            onAnalyticsConsent?.invoke(analyticsAllowed())
             if (!readyCalled) {
                 readyCalled = true
                 ready()
@@ -57,6 +62,23 @@ class Ads(private val activity: Activity) {
         }, { done() })
         // An answer from an earlier launch lets the ads start now, without waiting for the check.
         if (consent.canRequestAds()) startAds()
+        onAnalyticsConsent?.invoke(analyticsAllowed())
+    }
+
+    /**
+     * Whether the player may be measured: yes where the law asks for no consent; where it does, what they
+     * answered in the consent form; null while that isn't known. The form keeps the answer in the app's
+     * default preferences, in the ad industry's format (IAB TCF): a 0 or 1 for each purpose. Measuring
+     * needs purpose 1 (keeping data on the phone) and purpose 10 (improving the product).
+     */
+    private fun analyticsAllowed(): Boolean? = when (consent.consentStatus) {
+        ConsentInformation.ConsentStatus.NOT_REQUIRED -> true
+        ConsentInformation.ConsentStatus.OBTAINED -> {
+            val answers = activity.getSharedPreferences(activity.packageName + "_preferences", Context.MODE_PRIVATE)
+            val purposes = answers.getString("IABTCF_PurposeConsents", null).orEmpty()
+            answers.getInt("IABTCF_gdprApplies", 0) != 1 || (purposes.getOrNull(0) == '1' && purposes.getOrNull(9) == '1')
+        }
+        else -> null
     }
 
     /** Whether this player must be able to change their consent later (Options then shows "Privacy choices"). */
@@ -67,6 +89,7 @@ class Ads(private val activity: Activity) {
     fun showPrivacyOptions() {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) {
             if (consent.canRequestAds()) startAds()
+            onAnalyticsConsent?.invoke(analyticsAllowed())
         }
     }
 

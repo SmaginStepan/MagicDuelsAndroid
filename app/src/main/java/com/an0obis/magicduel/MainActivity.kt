@@ -32,6 +32,7 @@ class MainActivity : Activity() {
         // The interstitial after "Skip (watch ad)" on the victory card, after the consent form where one
         // is needed; the first-launch name question waits for that form, so the two don't pile up.
         val ads = Ads(this)
+        ads.onAnalyticsConsent = { ok -> game.analytics.allow(ok) }
         ads.start { game.askNameIfNew() }
         game.showInterstitial = { done -> ads.showInterstitial(done) }
         game.privacyOptionsRequired = { ads.privacyOptionsRequired }

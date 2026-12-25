@@ -13,6 +13,7 @@
     <string name="options">Opciones</string>
     <string name="soon">pronto</string>
     <string name="first_name_title">¡Bienvenido, mago! ¿Cómo te llamas?</string>
+    <string name="win_name_title">¡Victoria, mago! ¿Cómo te llamas?</string>
     <string name="leaderboard_name_title">¿Qué nombre mostramos en la clasificación?</string>
     <string name="lb_player">Jugador</string>
     <string name="lb_level">Nivel</string>
@@ -30,7 +31,7 @@
     <string name="pvp_top_league">La liga más alta</string>
     <string name="pvp_play">Jugar</string>
     <string name="pvp_online_fmt">Rivales en línea: %1$d</string>
-    <string name="pvp_alone">Ahora mismo hay muy pocos jugadores en línea. ¡Invita a tus amigos y divertíos jugando juntos!</string>
+    <string name="pvp_alone">Ahora mismo hay muy pocos jugadores en línea. ¡Toca Jugar y practica contra la IA mientras esperas, o invita a tus amigos!</string>
     <string name="pvp_invite">Invitar amigos</string>
     <string name="pvp_invite_text">¡Rétame a un duelo en %1$s! %2$s</string>
     <string name="pvp_searching">Buscando rival…</string>
@@ -38,6 +39,13 @@
     <string name="pvp_offline">Sin conexión con el servidor. Reintentando…</string>
     <string name="pvp_update">Actualiza el juego para jugar en línea.</string>
     <string name="pvp_waiting">Esperando a tu rival…</string>
+    <string name="pvp_found">¡Rival encontrado!</string>
+    <string name="practice">Práctica</string>
+    <string name="practice_start">Practicar contra la IA</string>
+    <string name="practice_ai">Mago IA</string>
+    <string name="practice_note">Práctica: tu puntuación no cambia</string>
+    <string name="practice_again">Practicar otra vez</string>
+    <string name="practice_leave">Salir</string>
     <string name="pvp_opponent_away_fmt">El rival se está reconectando… %1$d</string>
     <string name="pvp_reconnecting">Reconectando…</string>
     <string name="give_up">Rendirse</string>
