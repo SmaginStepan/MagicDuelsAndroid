@@ -128,12 +128,15 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
   - Data collected: **App activity → App interactions / In-app actions** (levels, scores, PvP results: app
     functionality); **App info and performance → Crash logs / Diagnostics** (by the AdMob SDK);
     **Device or other IDs** (the advertising ID, by AdMob: advertising, fraud prevention; and the random
-    player id the game creates: app functionality); **Personal info → Other info**: the player-chosen display
-    name (app functionality, shown publicly on the leaderboard). **Location → Approximate location**: by AdMob
+    player id the game creates: app functionality); **Personal info → Name** and **User IDs**: the player-chosen
+    display name (app functionality, shown publicly on the leaderboard) and the game's own player ids. **Location → Approximate location**: by AdMob
     from the IP address (advertising).
-  - From the version with Firebase Analytics on (Analytics.kt), also tick the purpose **Analytics** for App
-    interactions, Device or other IDs and Approximate location, and mark App interactions as optional where
-    asked (players can refuse in the consent form). Update the form together with that release.
+  - From 0.2.5 on (Firebase Analytics, Analytics.kt) also **Financial info → Purchase history**: collected, not
+    shared, not ephemeral, required, purpose Analytics only. Google's SDK records in-app purchases by itself.
+    App interactions, Device or other IDs and Approximate location already had the purpose **Analytics** (AdMob).
+    All of it stays "required": Play allows "optional" only if every player everywhere can refuse, and outside
+    the EEA, the UK and Switzerland there is no consent form. Saved as a draft on Dec 25; on the form's last
+    page press **Save**, then send it for review in Publishing overview together with 0.2.5.
   - Shared with third parties: the advertising ID, approximate location, app interactions and diagnostics go
     to Google AdMob (advertising). Nothing is sold.
   - Encrypted in transit: Yes (HTTPS/WSS). Can users request deletion: Yes, by email (the privacy policy says how).
