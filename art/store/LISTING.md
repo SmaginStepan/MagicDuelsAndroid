@@ -207,8 +207,8 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   avatar and pack names shrink to fit their cards; versionCode 8 / 0.2.5 (Dec 25) adds practice duels against
   AI while waiting for a PvP opponent, Firebase Analytics (update the Data safety form and put the new privacy
   policy online with it), the test of asking for a name after the first win, and the tutorial's pointing hand
-  and prepared first field; versionCode 9 / 0.2.6 opens the game straight into the tutorial duel, asks everyone
-  for a name after the first win, reports more tutorial steps (put the new privacy policy online with it) and
+  and prepared first field; versionCode 9 / 0.2.6 (Dec 26) opens the game straight into the tutorial duel, asks everyone
+  for a name after the first win, reports more tutorial steps (the new privacy policy went online first) and
   moves the paid avatars', rivals 4–10's and element packs' animations into a second asset pack, `extraanims`,
   so the app's own download falls from 82.5 to 34.8 MB. Every upload needs a higher versionCode.
 
