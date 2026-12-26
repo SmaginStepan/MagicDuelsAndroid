@@ -35,6 +35,12 @@ class Economy(
      */
     fun giftDue(today: Long): Boolean = today > lastClaimDay
 
+    /**
+     * Whether a new player's very first gift should still wait, so that its popup doesn't come before they
+     * know the game: until their second win, or in the menu ([onMenu]) until the first. Later gifts never wait.
+     */
+    fun firstGiftWaits(wins: Int, onMenu: Boolean): Boolean = lastClaimDay == NEVER && wins < (if (onMenu) 1 else 2)
+
     /** Today's gift, without collecting it (null if it was already collected today). */
     fun giftFor(today: Long): Gift? {
         if (!giftDue(today)) return null

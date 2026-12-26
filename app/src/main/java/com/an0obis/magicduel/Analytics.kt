@@ -8,9 +8,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 
 /**
- * How far new players get, for Firebase Analytics: a handful of events, each named below, and which
- * half of the name test the player is in ([NAME_PROMPT]). Nothing else about the player is sent by the
- * game: no name, no level history.
+ * How far new players get, for Firebase Analytics: a handful of events, each named below. Nothing else
+ * about the player is sent by the game: no name, no level history.
  *
  * Nothing leaves the phone until [allow] says the player may be measured (Ads.kt: where the law asks
  * for consent, only after they gave it). Events up to then wait in memory; a refusal drops them.
@@ -67,10 +66,10 @@ class Analytics(private val marks: Marks, private val sink: Sink) {
     }
 
     /** A milestone: reported the first time only, ever. */
-    fun once(name: String) {
+    fun once(name: String, params: Map<String, Long> = emptyMap()) {
         if (marks[name] != 0L) return
         marks[name] = 1L
-        event(name)
+        event(name, params)
     }
 
     /** The player passed milestone [name] before the game reported any: it never counts for them. */
@@ -90,14 +89,30 @@ class Analytics(private val marks: Marks, private val sink: Sink) {
     }
 
     companion object {
-        /** A new player's first tap on Continue: their first duel begins. */
+        /**
+         * A new player's first duel begins. Since 0.2.6 the game opens straight into it, so this comes with
+         * the first launch; up to 0.2.5 it was their first tap on Start game in the menu.
+         */
         const val FIRST_DUEL = "first_duel_started"
+
+        /** The first spell a new player casts, and their first line to explode, both in the tutorial duel. */
+        const val FIRST_CAST = "first_spell_cast"
+        const val FIRST_EXPLOSION = "first_explosion"
+
+        /**
+         * Left the tutorial duel before winning it, for the menu or out of the app (they may come back and
+         * win); [CASTS] is how many spells they had cast in it since the app started.
+         */
+        const val FIRST_DUEL_LEFT = "first_duel_left"
+        const val CASTS = "casts"
 
         /** The first win, guided by the tutorial (Google's own name for this event). */
         const val TUTORIAL_DONE = "tutorial_complete"
 
         /** Went on from the first victory card, to level 2. */
         const val LEVEL_2 = "level_2_reached"
+        const val LEVEL_3 = "level_3_reached"
+        const val LEVEL_5 = "level_5_reached"
 
         /** Tapped Play on the PvP screen (each time); [OTHERS] is how many other players were there. */
         const val PVP_ATTEMPT = "pvp_attempted"
@@ -111,11 +126,6 @@ class Analytics(private val marks: Marks, private val sink: Sink) {
 
         /** Chose a name of their own. */
         const val NAME_CHOSEN = "name_chosen"
-
-        /** Which half of the name test: [NAME_FIRST] or [NAME_AFTER_WIN] (new players only). */
-        const val NAME_PROMPT = "name_prompt"
-        const val NAME_FIRST = "first_launch"
-        const val NAME_AFTER_WIN = "after_first_win"
 
         private const val FIRST_DAY = "first_day"
         private const val MAX_WAITING = 50

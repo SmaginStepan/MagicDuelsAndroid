@@ -12,6 +12,7 @@
 /build
 /app/build
 /enemyanims/build
+/extraanims/build
 /captures
 .externalNativeBuild
 .cxx

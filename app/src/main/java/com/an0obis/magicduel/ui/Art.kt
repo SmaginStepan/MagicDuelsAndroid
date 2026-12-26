@@ -17,6 +17,7 @@ import android.graphics.Shader
 import com.an0obis.magicduel.R
 import com.an0obis.magicduel.game.Element
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -291,6 +292,7 @@ class Art(private val res: Resources, private val packageName: String) {
         previewWalls.clear()
         refreshButtons.clear()
         wallBreaks.clear()
+        stills.clear()
         avatarIdles.clear()
         avatarCastKey = null
         avatarCastAnim = null
@@ -325,9 +327,18 @@ class Art(private val res: Resources, private val packageName: String) {
 
     private val prefixes = ConcurrentHashMap<String, String>()
 
+    /**
+     * The id of an animation's sheet (0 if there is none): a drawable's, or for an element pack's art its
+     * [PackArt.id] stand-in. A pack has a sheet for every globe and shot it has a still picture of
+     * (`<prefix>orb_<element>_still`, tools/art/pack-stills.ps1), one variant each.
+     */
     @Suppress("DiscouragedApi")
     private fun sheetId(kind: Kind, e: Element, variant: Int, prefix: String): Int {
         val el = e.name.lowercase()
+        if (prefix.isNotEmpty() && prefix != NO_ART) {
+            return if (variant > 0 || stillId(kind, e, prefix) == 0) 0
+            else PackArt.id("${prefix}${if (kind == Kind.GLOBE) "orb" else "proj"}_${el}_anim")
+        }
         val name = when (kind) {
             Kind.GLOBE -> "orb_${el}_anim"
             Kind.PROJECTILE -> "proj_${el}_anim"
@@ -336,6 +347,18 @@ class Art(private val res: Resources, private val packageName: String) {
         } + if (variant == 0 || kind == Kind.HIT || kind == Kind.FREEZE) "" else "${variant + 1}"
         return res.getIdentifier(prefix + name, "drawable", packageName)
     }
+
+    /** The still picture of an element pack's globe or shot, or 0 if the pack has none. */
+    @Suppress("DiscouragedApi")
+    private fun stillId(kind: Kind, e: Element, prefix: String): Int = when (kind) {
+        Kind.GLOBE -> res.getIdentifier("${prefix}orb_${e.name.lowercase()}_still", "drawable", packageName)
+        Kind.PROJECTILE -> res.getIdentifier("${prefix}proj_${e.name.lowercase()}_still", "drawable", packageName)
+        else -> 0
+    }
+
+    /** One of [p]'s sheets in the extraanims asset pack (null for the classic look), to ask Play for it. */
+    fun packSheet(p: ElementPack): Int? =
+        if (p.prefix.isEmpty()) null else sheetId(Kind.GLOBE, Element.FIRE, 0, p.prefix).takeIf { it != 0 }
 
     /**
      * The resource prefix [kind] art of [e] comes from: the pack's for its globes and shots (if it has
@@ -364,10 +387,56 @@ class Art(private val res: Resources, private val packageName: String) {
 
     /**
      * One animation's sheet, decoded the first time it is needed (once, even if two threads ask at
-     * the same moment), or null if there is no such sheet. [prefix]: the pack it comes from.
+     * the same moment), or null if there is no such sheet. [prefix]: the pack it comes from; a pack's
+     * sheet decodes in the background, and until then this is its still picture ([packAnim]).
      */
-    private fun anim(kind: Kind, e: Element, variant: Int, prefix: String = prefixFor(kind, e)): Anim? =
-        anims.computeIfAbsent("$prefix$kind/$e/$variant") { loadAnim(kind, e, variant, prefix) ?: noSheet } as? Anim
+    private fun anim(kind: Kind, e: Element, variant: Int, prefix: String = prefixFor(kind, e)): Anim? {
+        val key = "$prefix$kind/$e/$variant"
+        anims[key]?.let { return it as? Anim }
+        if (prefix.isNotEmpty() && prefix != NO_ART) return packAnim(key, kind, e, variant, prefix)
+        return anims.computeIfAbsent(key) { loadAnim(kind, e, variant, prefix) ?: noSheet } as? Anim
+    }
+
+    // Element packs' sheets come from the extraanims asset pack (PackArt), which may still be on its way:
+    // each has a still picture in the app, an animation of one frame, drawn until the sheet is decoded. They
+    // decode one at a time, so opening the shop (every pack at once) doesn't start two dozen threads.
+    private val stills = ConcurrentHashMap<String, Any>()
+    private val packSheetsLoading = ConcurrentHashMap.newKeySet<String>()
+    private val packLoader = Executors.newSingleThreadExecutor { Thread(it).apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+
+    /** A pack's globe or shot that isn't decoded yet: starts that if its asset pack is there, and gives the still. */
+    private fun packAnim(key: String, kind: Kind, e: Element, variant: Int, prefix: String): Anim? {
+        val still = stills.computeIfAbsent(key) {
+            val id = if (variant == 0) stillId(kind, e, prefix) else 0
+            if (id == 0) noSheet else Anim(decode(id), 1, 1)
+        } as? Anim ?: return null
+        val id = sheetId(kind, e, variant, prefix)
+        if (!packSheetsMissing.contains(id) && PackArt.ready(id) && packSheetsLoading.add(key)) {
+            val gen = generation
+            packLoader.execute {
+                val sheet = if (gen == generation) decodeSheet(id) else null
+                if (sheet != null && gen == generation) anims[key] = Anim(sheet, ANIM_COLS, ANIM_ROWS)
+                packSheetsLoading.remove(key)
+            }
+        }
+        return still
+    }
+
+    /**
+     * A whole animation sheet, a drawable or a [PackArt] stand-in, in GPU memory where possible. Null if its
+     * asset pack isn't there, or can't be read (then it isn't tried again).
+     */
+    private fun decodeSheet(id: Int): Bitmap? {
+        val opts = BitmapFactory.Options().apply {
+            inScaled = false
+            if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
+        }
+        if (!PackArt.isPacked(id)) return BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
+        if (!PackArt.ready(id)) return null
+        val sheet = PackArt.decode(id, opts) ?: PackArt.decode(id, BitmapFactory.Options().apply { inScaled = false })
+        if (sheet == null) packSheetsMissing.add(id)
+        return sheet
+    }
 
     private fun loadAnim(kind: Kind, e: Element, variant: Int, prefix: String): Anim? {
         val id = sheetId(kind, e, variant, prefix)
@@ -461,25 +530,24 @@ class Art(private val res: Resources, private val packageName: String) {
     }
 
     // Walls breaking: the crystal wall's clip `wall_break`, and each element pack's own,
-    // `<prefix>wall_break` (art/packs/PROMPTS.md), by resource name.
+    // `<prefix>wall_break` (art/packs/PROMPTS.md), in the extraanims asset pack.
     private val wallBreaks = ConcurrentHashMap<String, Anim>()
     private val wallBreaksLoading: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    @Suppress("DiscouragedApi")
-    private fun wallBreakId(prefix: String): Int = res.getIdentifier("${prefix}wall_break", "drawable", packageName)
+    private fun wallBreakId(prefix: String): Int =
+        if (prefix.isEmpty()) R.drawable.wall_break else PackArt.id("${prefix}wall_break")
 
-    /** Starts decoding the wall-break sheet of [prefix] in the background, if there is one. */
+    /** Whether the sheet [id] can be decoded: not while its asset pack is on its way, or if it failed before. */
+    private fun available(id: Int): Boolean = !PackArt.isPacked(id) || (!packSheetsMissing.contains(id) && PackArt.ready(id))
+
+    /** Starts decoding the wall-break sheet of [prefix] in the background, if it's there. */
     private fun prepareWallBreak(prefix: String) {
         val id = wallBreakId(prefix)
-        if (id == 0 || wallBreaks.containsKey(prefix) || !wallBreaksLoading.add(prefix)) return
+        if (wallBreaks.containsKey(prefix) || !available(id) || !wallBreaksLoading.add(prefix)) return
         val gen = generation
         Thread {
-            val opts = BitmapFactory.Options().apply {
-                inScaled = false
-                if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
-            }
-            val sheet = BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            if (gen == generation) wallBreaks[prefix] = Anim(sheet, FREEZE_COLS, FREEZE_ROWS)
+            val sheet = decodeSheet(id)
+            if (sheet != null && gen == generation) wallBreaks[prefix] = Anim(sheet, FREEZE_COLS, FREEZE_ROWS)
             wallBreaksLoading.remove(prefix) // after a release, the next wallBreak() decodes it again
         }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
@@ -493,11 +561,11 @@ class Art(private val res: Resources, private val packageName: String) {
     /**
      * A wall breaking (art/walls/PROMPTS.md, art/packs/PROMPTS.md): 16 square frames (4×4 sheet), the
      * whole wall in the first frame and the last flying pieces in the last. [mine]: one of your walls,
-     * which breaks in your element pack's own way (if it has a clip); everyone else's walls are crystal.
+     * which breaks in your element pack's own way (once its asset pack is there); everyone else's walls are crystal.
      * Null until decoded (it starts decoding if needed).
      */
     fun wallBreak(mine: Boolean = false): Anim? {
-        val prefix = if (mine && pack.prefix.isNotEmpty() && wallBreakId(pack.prefix) != 0) pack.prefix else ""
+        val prefix = if (mine && pack.prefix.isNotEmpty() && available(wallBreakId(pack.prefix))) pack.prefix else ""
         return wallBreaks[prefix] ?: run { prepareWallBreak(prefix); null }
     }
 
@@ -533,7 +601,7 @@ class Art(private val res: Resources, private val packageName: String) {
 
     /**
      * Starts decoding cast animation [k] (0 until 3) of [a] in the background, replacing the one kept
-     * before; [avatarCast] returns it once it's ready.
+     * before; [avatarCast] returns it once it's ready (never while its asset pack is still on its way).
      */
     fun prepareAvatarCast(a: Avatar, k: Int) {
         val key = "${a.id}/${Math.floorMod(k, a.castRes.size)}"
@@ -541,14 +609,11 @@ class Art(private val res: Resources, private val packageName: String) {
         avatarCastKey = key
         avatarCastAnim = null
         Thread {
-            val opts = BitmapFactory.Options().apply {
-                inScaled = false
-                if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
+            val anim = decodeSheet(a.castRes[Math.floorMod(k, a.castRes.size)])?.let { Anim(it, Avatars.CAST_COLS, Avatars.CAST_ROWS) }
+            if (avatarCastKey == key) {
+                avatarCastAnim = anim
+                if (anim == null) avatarCastKey = null // its asset pack isn't there yet: the next cast tries again
             }
-            val id = a.castRes[Math.floorMod(k, a.castRes.size)]
-            val sheet = BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            val anim = Anim(sheet, Avatars.CAST_COLS, Avatars.CAST_ROWS)
-            if (avatarCastKey == key) avatarCastAnim = anim
         }.apply { isDaemon = true }.start()
     }
 
@@ -572,29 +637,22 @@ class Art(private val res: Resources, private val packageName: String) {
         sheets.keys.retainAll(keep)
     }
 
-    /** Sheets of the enemyanims pack that failed to decode though the pack is there: not tried again. */
+    /** Sheets of an asset pack that failed to decode though the pack is there: not tried again. */
     private val packSheetsMissing = ConcurrentHashMap.newKeySet<Int>()
 
     /**
      * Starts decoding sheet [id] in the background (see [sheetIfReady]): [Avatars.CAST_COLS] frames
      * across and [rows] down (48 frames for casts, fewer for idle loops). [id] is a drawable's, or a
-     * stand-in for a sheet of the enemyanims asset pack ([PackArt]); while that pack isn't downloaded yet
-     * nothing starts, and a later call tries again.
+     * stand-in for a sheet of an asset pack ([PackArt]); while that pack isn't downloaded yet nothing
+     * starts, and a later call tries again.
      */
     fun prepareSheet(id: Int, rows: Int = Avatars.CAST_ROWS) {
         if (sheets.containsKey(id)) return
-        val packed = PackArt.isPacked(id)
-        if (packed && (packSheetsMissing.contains(id) || !PackArt.ready())) return
-        if (!sheetsLoading.add(id)) return
+        if (!available(id) || !sheetsLoading.add(id)) return
         val gen = generation
         Thread {
-            val opts = BitmapFactory.Options().apply {
-                inScaled = false
-                if (hardwareBitmaps) inPreferredConfig = Bitmap.Config.HARDWARE
-            }
-            val sheet = if (packed) PackArt.decode(id, opts) else BitmapFactory.decodeResource(res, id, opts) ?: decode(id)
-            if (sheet == null) packSheetsMissing.add(id)
-            else if (gen == generation) sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows)
+            val sheet = decodeSheet(id)
+            if (sheet != null && gen == generation) sheets[id] = Anim(sheet, Avatars.CAST_COLS, rows)
             sheetsLoading.remove(id)
         }.apply { isDaemon = true }.start()
     }

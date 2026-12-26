@@ -101,7 +101,9 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   move.
 
 ## Menu and tutorial
-- The game opens on a start menu: your **essence** in the top right corner (a tap opens the shop), the
+- **The very first time**, the game opens straight into the tutorial duel (level 1): no menu, name question or
+  daily gift before it. **Menu** is one tap away, as in any duel.
+- After that the game opens on a start menu: your **essence** in the top right corner (a tap opens the shop), the
   four element globes under the title in your element pack's look (a tap opens "Choose element pack";
   closing it goes back to the menu),
   **Continue** (shows your level and next opponent) and **PvP duel** (your league crest, league and
@@ -110,9 +112,8 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   your element pack and **Restart game**, which asks first and then goes back to level 1 with the
   tutorial; it keeps your essence, streak and unlocked avatars and packs). In a duel, the **Menu**
   button or Android Back returns to the menu (the duel pauses); Back on the menu closes the app.
-- A new player is asked for a name once (Options can change it): half of them the first time the app opens,
-  the other half after their first win, before the second duel begins. This is a test of which keeps more
-  players (see Analytics); each phone draws its half on the first launch. Until then you have a random mage name.
+- A new player is asked for a name once, after their first win, before the second duel begins (Options can
+  change it). Until then you have a random mage name.
 
 ## Essence, revives and the shop (`Economy.kt`)
 - **Essence** (the glowing crystal) is collected from the daily gift and the shop, and unlocks paid
@@ -121,7 +122,8 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   7-day streak and today's gift: **1 essence** plus a **streak bonus** of 0, 1, 1, 2, 2, 3, 5 on days
   1 to 7 in a row (1, 2, 2, 3, 3, 4, 6 in all, 21 a week). **Collect** adds it and the menu's counter
   counts up. After day 7 the streak starts again at day 1; a missed day resets it to day 1. Turning the
-  phone's date back gives nothing.
+  phone's date back gives nothing. A new player's very first gift waits until they know the game
+  (`Economy.firstGiftWaits`): its popup comes after their second win, or in the menu after the first.
 - **Going down**: at 0 HP you don't lose straight away. The duel pauses (your cast is called off and
   shots on their way vanish), your avatar plays its collapse, then the **revive popup** shows it fallen
   with one button, **Revive** (free). It plays the avatar rising back up in a glow of its crystal's
@@ -269,16 +271,21 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
 
 | Event | When |
 |---|---|
-| `first_duel_started` | a new player's first tap on Start game (once) |
+| `first_duel_started` | a new player's first duel begins (once): with the first launch since 0.2.6, on their first tap on Start game before |
+| `first_spell_cast` | a new player's first spell, in the tutorial duel (once) |
+| `first_explosion` | their first line to explode there (once) |
+| `first_duel_left` | left the tutorial duel before winning it, for the menu or out of the app (once), with `casts`, the spells cast so far |
 | `tutorial_complete` | the first win, over the target dummy (once) |
 | `level_2_reached` | going on from that victory card (once) |
+| `level_3_reached`, `level_5_reached` | the same, for the wins that lead there (once each) |
 | `pvp_attempted` | Play on the PvP screen, each time, with `others_online` |
 | `pvp_practice_started` | a practice duel begins, each time |
 | `next_day_return` | the game is opened on the day after the first day (once, by the phone's date) |
 | `name_chosen` | the random name was replaced by a chosen one (once) |
 
-- The user property `name_prompt` is the player's half of the name test: `first_launch` or
-  `after_first_win`. Players from before the test have none, and what they passed long ago isn't reported.
+- What a player passed before a version reported it isn't reported later.
+- In 0.2.5 the user property `name_prompt` told the two halves of the name test apart (asked at the
+  `first_launch` or `after_first_win`); from 0.2.6 on everyone is asked after the first win.
 - Nothing is sent until the player may be measured (`Ads.kt`): where the law asks for consent, only after a
   yes to storage and to improving services in the consent form; a no in "Privacy choices" stops it again.
 - The settings come from `app/google-services.json` (not in git, see `app/build.gradle.kts`); without the

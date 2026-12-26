@@ -3,7 +3,6 @@
 
     <string name="tagline">Битва стихий</string>
     <string name="continue_game">Продолжить</string>
-    <string name="start_game">Начать игру</string>
     <string name="level_fmt">Уровень %1$d</string>
     <string name="nightmare_fmt">Кошмар %1$d</string>
     <string name="nightmare">Кошмар</string>
@@ -12,7 +11,6 @@
     <string name="pvp_duel">PvP-дуэль</string>
     <string name="options">Настройки</string>
     <string name="soon">скоро</string>
-    <string name="first_name_title">Добро пожаловать, маг! Как вас зовут?</string>
     <string name="win_name_title">Победа, маг! Как вас зовут?</string>
     <string name="leaderboard_name_title">Какое имя показать в рейтинге?</string>
     <string name="lb_player">Игрок</string>

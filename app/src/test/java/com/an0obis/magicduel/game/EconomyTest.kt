@@ -64,4 +64,17 @@ class EconomyTest {
         assertTrue(e.spend(2))
         assertEquals(0, e.essence)
     }
+
+    @Test
+    fun theVeryFirstGiftWaitsForTheFirstWins() {
+        val e = Economy()
+        assertTrue(e.firstGiftWaits(wins = 0, onMenu = false))
+        assertTrue(e.firstGiftWaits(wins = 0, onMenu = true))
+        assertTrue(e.firstGiftWaits(wins = 1, onMenu = false))
+        assertFalse(e.firstGiftWaits(wins = 1, onMenu = true))
+        assertFalse(e.firstGiftWaits(wins = 2, onMenu = false))
+        // Once one has been collected, no gift waits, also after "Restart game".
+        e.claim(100)
+        assertFalse(e.firstGiftWaits(wins = 0, onMenu = false))
+    }
 }

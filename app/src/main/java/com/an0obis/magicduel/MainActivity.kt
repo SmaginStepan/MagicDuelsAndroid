@@ -22,7 +22,7 @@ class MainActivity : Activity() {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
-        // The animations of bots 11 and up: the enemyanims asset pack, asked for from Play if it's missing.
+        // The animations outside the app itself: the asset packs, asked for from Play if they're missing.
         PackArt.start(this)
         game = GameView(this)
         // Debug builds only: `adb shell am start -n com.an0obis.magicduel/.MainActivity --ez storeShots true`
@@ -30,10 +30,10 @@ class MainActivity : Activity() {
         if (BuildConfig.DEBUG) game.storeShots = intent.getBooleanExtra("storeShots", false)
         setContentView(game)
         // The interstitial after "Skip (watch ad)" on the victory card, after the consent form where one
-        // is needed; the first-launch name question waits for that form, so the two don't pile up.
+        // is needed (it opens over the tutorial duel, where the dummy waits for you).
         val ads = Ads(this)
         ads.onAnalyticsConsent = { ok -> game.analytics.allow(ok) }
-        ads.start { game.askNameIfNew() }
+        ads.start()
         game.showInterstitial = { done -> ads.showInterstitial(done) }
         game.privacyOptionsRequired = { ads.privacyOptionsRequired }
         game.showPrivacyOptions = { ads.showPrivacyOptions() }

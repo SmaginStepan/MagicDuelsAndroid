@@ -60,6 +60,10 @@ Picks are the variations where the shell stays still and the element stays visib
 
 ### Cutting (`tools/art/anim-sheets.ps1`)
 
+The finished globe, shot and wall-break sheets go to the `extraanims` asset pack (2026-12-26), the wall blocks to
+the app. After making or changing a globe or shot, run `tools/art/pack-stills.ps1`: it makes the small still
+picture that the app draws until that pack is downloaded.
+
 The orbs and balls are dark and their backgrounds are dark tints (water, earth and air blue-grey or
 teal), so neither the classic globe circle nor a black key works.
 - `-Kind spikyglobe` flood-keys the background colour (from the frame's corners) away from the edges and
@@ -70,8 +74,8 @@ teal), so neither the classic globe circle nor a black key works.
 - The frames (24 per loop) are in `anim/spiked_<orb|proj>_<el>/`.
 
 ```
-anim-sheets.ps1 -Kind spikyglobe -Frames art\packs\anim\spiked_orb_fire -Out app\src\main\res\drawable-nodpi\spiked_orb_fire_anim.webp
-anim-sheets.ps1 -Kind spikyshot -Frames art\packs\anim\spiked_proj_fire -Out app\src\main\res\drawable-nodpi\spiked_proj_fire_anim.webp
+anim-sheets.ps1 -Kind spikyglobe -Frames art\packs\anim\spiked_orb_fire -Out extraanims\src\main\assets\anim\spiked_orb_fire_anim.webp
+anim-sheets.ps1 -Kind spikyshot -Frames art\packs\anim\spiked_proj_fire -Out extraanims\src\main\assets\anim\spiked_proj_fire_anim.webp
 ```
 
 The wall is cut by `cut-symbols.ps1 -Kind walls`, which turns `originals/<pack>_wall_*.png` into
@@ -168,9 +172,9 @@ straight trails, could be animated.)
   is 8).
 
 ```
-anim-sheets.ps1 -Kind glassglobe -Frames art\packs\anim\grove_orb_fire -Out app\src\main\res\drawable-nodpi\grove_orb_fire_anim.webp -Cx 296 -Cy 310 -D 384
+anim-sheets.ps1 -Kind glassglobe -Frames art\packs\anim\grove_orb_fire -Out extraanims\src\main\assets\anim\grove_orb_fire_anim.webp -Cx 296 -Cy 310 -D 384
 rotate-frames.ps1 -Frames <video frames> -Out art\packs\anim\grove_proj_fire -Angle 15
-anim-sheets.ps1 -Kind projectile -Frames art\packs\anim\grove_proj_fire -Out app\src\main\res\drawable-nodpi\grove_proj_fire_anim.webp
+anim-sheets.ps1 -Kind projectile -Frames art\packs\anim\grove_proj_fire -Out extraanims\src\main\assets\anim\grove_proj_fire_anim.webp
 ```
 
 The wall is cut by `cut-symbols.ps1 -Kind walls` (`originals/grove_wall_1.png` → `grove_wall_block_1`).
@@ -258,8 +262,8 @@ backs, and earth rockets 1 and 3 rolled over.
 - Rockets: they fly level already, so the classic `-Kind projectile` brightness key cuts them as they are.
 
 ```
-anim-sheets.ps1 -Kind plushglobe -Frames art\packs\anim\plush_orb_earth -Out app\src\main\res\drawable-nodpi\plush_orb_earth_anim.webp -Protect 0.92
-anim-sheets.ps1 -Kind projectile -Frames art\packs\anim\plush_proj_fire -Out app\src\main\res\drawable-nodpi\plush_proj_fire_anim.webp
+anim-sheets.ps1 -Kind plushglobe -Frames art\packs\anim\plush_orb_earth -Out extraanims\src\main\assets\anim\plush_orb_earth_anim.webp -Protect 0.92
+anim-sheets.ps1 -Kind projectile -Frames art\packs\anim\plush_proj_fire -Out extraanims\src\main\assets\anim\plush_proj_fire_anim.webp
 ```
 
 The wall is cut by `cut-symbols.ps1 -Kind walls` (`originals/plush_wall_1.png` → `plush_wall_block_1`).
@@ -386,6 +390,6 @@ The first three were made in Relax mode; Game Stream and Clockwork were sent ove
 vanished and were made again in Fast. Rejected: variations that rushed at the camera or tilted into
 perspective. 16 frames from 0.8 s to 4.4 s (`anim/<pack>_wall_break/`), cut like the crystal one:
 `anim-sheets.ps1 -Kind wall -Frames art\packs\anim\spiked_wall_break -Out
-app\src\main\res\drawable-nodpi\spiked_wall_break.webp -WallLo 8 -WallHi 40` (the dark Dark Spikes and
+extraanims\src\main\assets\anim\spiked_wall_break.webp -WallLo 8 -WallHi 40` (the dark Dark Spikes and
 Game Stream walls need the low key; Living Grove `-WallLo 18 -WallHi 80`; the others the default 28–110).
 In the game `Art.wallBreak(mine)` plays `<prefix>wall_break` for your own walls.

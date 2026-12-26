@@ -34,18 +34,12 @@ class Ads(private val activity: Activity) {
 
     /**
      * Checks for consent (showing the consent form if this player must answer it now) and starts the
-     * ads once they are allowed; [ready] runs once (main thread) when the consent form is closed or not
-     * needed, or the check failed (offline: ads then go by an earlier answer, if any).
+     * ads once they are allowed (offline the check fails: ads then go by an earlier answer, if any).
      */
-    fun start(ready: () -> Unit) {
-        var readyCalled = false
+    fun start() {
         fun done() {
             if (consent.canRequestAds()) startAds()
             onAnalyticsConsent?.invoke(analyticsAllowed())
-            if (!readyCalled) {
-                readyCalled = true
-                ready()
-            }
         }
         val params = ConsentRequestParameters.Builder()
         // Debug builds can pretend to be in the EEA to see the form (ads.consentTestEea in local.properties).

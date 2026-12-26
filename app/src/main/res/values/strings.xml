@@ -4,7 +4,6 @@
     <!-- Start menu -->
     <string name="tagline">Clash of Elements</string>
     <string name="continue_game">Continue</string>
-    <string name="start_game">Start game</string>
     <string name="level_fmt">Level %1$d</string>
     <string name="nightmare_fmt">Nightmare %1$d</string>
     <string name="nightmare">Nightmare</string>
@@ -13,7 +12,6 @@
     <string name="pvp_duel">PvP duel</string>
     <string name="options">Options</string>
     <string name="soon">soon</string>
-    <string name="first_name_title">Welcome, mage! What is your name?</string>
     <string name="win_name_title">Victory, mage! What is your name?</string>
     <string name="leaderboard_name_title">What name should the leaderboard show?</string>
     <string name="lb_player">Player</string>

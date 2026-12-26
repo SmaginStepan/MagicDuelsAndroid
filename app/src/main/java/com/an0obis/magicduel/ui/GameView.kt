@@ -220,12 +220,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** How far new players get (Firebase; the activity passes on whether the player may be measured). */
     val analytics = Analytics.create(context, prefs)
 
-    /**
-     * The name test: half of the new players are asked for a name on the first launch
-     * ([Analytics.NAME_FIRST]), the other half after their first win ([Analytics.NAME_AFTER_WIN]). Drawn
-     * once, on the first launch; null for players from before the test (asked on launch, as they were).
-     */
-    private var namePrompt: String? = prefs.getString(KEY_NAME_PROMPT, null)
+    /** Spells cast so far in the tutorial duel (told with [Analytics.FIRST_DUEL_LEFT]). */
+    private var firstDuelCasts = 0
 
     /** The name dialog is open: the duel behind it waits. */
     private var naming = false
@@ -567,37 +563,48 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         pvp.onDuelRebuilt = { resetEffects() }
         checkDailyGift()
         setUpAnalytics()
+        if (!played) startFirstDuel()
         // The leaderboard gets your level (players from before it existed join with theirs).
         leaderboard.reached(level + 1, displayName())
     }
 
-    /** Puts a new player into the name test and its first day, and leaves out what an older player passed long ago. */
+    /** Marks a new player's first day, and leaves out what an older player passed long ago. */
     private fun setUpAnalytics() {
-        if (namePrompt == null && !played && level == 0 && !prefs.getBoolean(KEY_NAME_ASKED, false) && nameIsRandom) {
-            namePrompt = if (Random.nextBoolean()) Analytics.NAME_FIRST else Analytics.NAME_AFTER_WIN
-            prefs.edit().putString(KEY_NAME_PROMPT, namePrompt).apply()
-            analytics.firstDay(LocalDate.now().toEpochDay())
-        }
-        namePrompt?.let { analytics.property(Analytics.NAME_PROMPT, it) }
+        if (!played) analytics.firstDay(LocalDate.now().toEpochDay())
         if (played) analytics.passed(Analytics.FIRST_DUEL)
-        if (tutorialDone) analytics.passed(Analytics.TUTORIAL_DONE)
-        if (level > 0) analytics.passed(Analytics.LEVEL_2)
+        if (tutorialDone || level > 0) {
+            analytics.passed(Analytics.FIRST_CAST)
+            analytics.passed(Analytics.FIRST_EXPLOSION)
+            analytics.passed(Analytics.FIRST_DUEL_LEFT)
+            analytics.passed(Analytics.TUTORIAL_DONE)
+        }
+        if (level >= 1) analytics.passed(Analytics.LEVEL_2)
+        if (level >= 2) analytics.passed(Analytics.LEVEL_3)
+        if (level >= 4) analytics.passed(Analytics.LEVEL_5)
+    }
+
+    /** The very first time the app opens, it goes straight into the tutorial duel, not to the menu. */
+    private fun startFirstDuel() {
+        played = true
+        save()
+        screen = Screen.BATTLE
+        analytics.once(Analytics.FIRST_DUEL)
+    }
+
+    /** The tutorial duel is being left (for the menu, or the app closes) before it is won: reported once. */
+    private fun leavingFirstDuel() {
+        if (screen == Screen.BATTLE && tutorial is Tutorial && !battle.over)
+            analytics.once(Analytics.FIRST_DUEL_LEFT, mapOf(Analytics.CASTS to firstDuelCasts.toLong()))
     }
 
     /**
-     * The first time the app opens, it asks your name (once, and only if you haven't chosen one; the box
-     * holds your random mage name, and you can change it in Options), unless the name test asks after the
-     * first win. The activity calls this once the ads consent form is out of the way.
+     * Asks for your name after the first win (once, and only if you haven't chosen one; the box holds your
+     * random mage name, and you can change it in Options).
      */
-    fun askNameIfNew() {
-        if (namePrompt != Analytics.NAME_AFTER_WIN) askName(R.string.first_name_title)
-    }
-
-    /** Asks for your name under [title], unless it was asked before or you chose one. */
-    private fun askName(title: Int) {
+    private fun askName() {
         if (!prefs.getBoolean(KEY_NAME_ASKED, false) && nameIsRandom) {
             prefs.edit().putBoolean(KEY_NAME_ASKED, true).apply()
-            post { editName(title) } // after the first layout: the dialog's padding uses u
+            post { editName(R.string.win_name_title) }
         }
     }
 
@@ -621,6 +628,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     fun pause() {
+        leavingFirstDuel()
         running = false
         sounds.pause()
         Choreographer.getInstance().removeFrameCallback(this)
@@ -786,8 +794,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         art.retainSheets(setOfNotNull(botCast) + idles)
         botCast?.let { art.prepareSheet(it) }
         idles.forEach { art.prepareSheet(it, Avatars.IDLE_ROWS) }
-        // A bot from the enemyanims asset pack whose download Play holds back until the player agrees.
-        if (botCast != null && PackArt.isPacked(botCast)) (context as? Activity)?.let { a -> post { PackArt.askIfWaiting(a) } }
+        // Animations in an asset pack whose download Play holds back until the player agrees.
+        val wanted = idles + setOfNotNull(botCast, art.packSheet(pack))
+        (context as? Activity)?.let { a -> post { PackArt.askIfWaiting(a, wanted) } }
     }
 
     /**
@@ -862,10 +871,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         save()
         startBattle()
-        if (won && level == 1) {
-            analytics.once(Analytics.LEVEL_2)
-            // The name test's other half: asked now, before the second duel begins (it waits).
-            if (namePrompt == Analytics.NAME_AFTER_WIN) askName(R.string.win_name_title)
+        if (won) when (level) {
+            1 -> {
+                analytics.once(Analytics.LEVEL_2)
+                askName() // before the second duel begins (it waits)
+            }
+            2 -> analytics.once(Analytics.LEVEL_3)
+            4 -> analytics.once(Analytics.LEVEL_5)
         }
     }
 
@@ -1071,7 +1083,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         shownEssence = if (shownEssence < target) min(target, shownEssence + speed) else max(target, shownEssence - speed)
         essencePulse = max(0f, essencePulse - dt / ESSENCE_PULSE_TIME)
         // Not over the PvP screen, an online duel (it doesn't wait) or practice: it shows back at the menu.
-        if (dailyGift != null && dialog == null && screen != Screen.PVP && !versus) openDialog(Dialog.DAILY)
+        // A new player's very first gift waits until they know the game (Economy.firstGiftWaits).
+        if (dailyGift != null && dialog == null && screen != Screen.PVP && !versus &&
+            !economy.firstGiftWaits(level, screen == Screen.MENU)
+        ) openDialog(Dialog.DAILY)
     }
 
     /**
@@ -1088,6 +1103,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             reviveT += dt
             if (reviveT >= REVIVE_ANIM_TIME + REVIVE_HOLD) restartAfterRevive()
         }
+    }
+
+    /** From a ladder duel to the menu; the duel waits. */
+    private fun leaveForMenu() {
+        leavingFirstDuel()
+        screen = Screen.MENU
     }
 
     /** "Restart game": back to level 1, tutorial included. */
@@ -1124,7 +1145,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         practice != null -> { backToPvpScreen(); true }
         screen == Screen.PVP -> { leavePvp(); true }
-        screen == Screen.BATTLE -> { screen = Screen.MENU; true }
+        screen == Screen.BATTLE -> { leaveForMenu(); true }
         else -> false
     }
 
@@ -1411,6 +1432,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             tutorialDone = true
             save()
             analytics.once(Analytics.TUTORIAL_DONE)
+            analytics.passed(Analytics.FIRST_DUEL_LEFT) // won without ever leaving it
+        }
+        if (tutorial is Tutorial) when (e) {
+            is BattleEvent.CastStarted -> if (e.side == Side.PLAYER) {
+                firstDuelCasts++
+                analytics.once(Analytics.FIRST_CAST)
+            }
+            is BattleEvent.Matched -> if (e.target == Side.ENEMY) analytics.once(Analytics.FIRST_EXPLOSION)
+            else -> Unit
         }
         when (e) {
             // Tapping a spell: a plain, quiet button click (the bot taps nothing, so it is silent).
@@ -1671,7 +1701,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 backToPvpScreen()
                 sounds.play(Sounds.Fx.UI_BACK, 0.8f)
             } else if (!online) {
-                screen = Screen.MENU
+                leaveForMenu()
             } else if (pvp.result == null && !battle.over) {
                 openDialog(Dialog.SURRENDER)
                 sounds.play(Sounds.Fx.UI_CLICK, 0.8f)
@@ -1871,14 +1901,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             return
         }
         when (menuButtons.entries.firstOrNull { it.value.contains(x, y) }?.key) {
-            "continue" -> {
-                if (!played) {
-                    played = true
-                    save()
-                    analytics.once(Analytics.FIRST_DUEL)
-                }
-                screen = Screen.BATTLE
-            }
+            "continue" -> screen = Screen.BATTLE
             "leaderboard" -> openLeaderboard()
             "pvp" -> openPvp()
             "options" -> dialog = Dialog.OPTIONS
@@ -3014,7 +3037,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             (nightmareLabel(opponent)?.let { " · $it" } ?: "") +
             if (level == 0 && !tutorialDone) " · " + s(R.string.tutorial_tag) else ""
         val cont = RectF(bx, by, bx + bw, by + 1.25f * u)
-        drawButton(c, cont, s(if (played) R.string.continue_game else R.string.start_game), sub, primary = true, small = false)
+        drawButton(c, cont, s(R.string.continue_game), sub, primary = true, small = false)
         menuButtons["continue"] = cont
         // PvP duel: a row as big as Continue, with your league crest and rating once you have played
         // (it says "soon" in a build without the server's address).
@@ -3232,12 +3255,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             playing && rise != null -> drawClip(c, rise, t, frame, avatarPaint)
             // Without its own revive clip the avatar plays its collapse backwards.
             playing && defeat != null -> drawClip(c, defeat, 1f - t, frame, avatarPaint)
+            // Neither clip is there (its asset pack is still on its way): the fallen pose fades into the idle one.
             playing -> {
+                avatarPaint.alpha = (255 * (1f - t)).toInt()
+                c.drawBitmap(art.image(avatar.defeatedRes), null, frame, avatarPaint)
                 avatarPaint.alpha = (255 * t).toInt()
                 c.drawBitmap(idle, null, frame, avatarPaint)
             }
             defeat != null -> defeat.draw(c, defeat.count - 1, frame, avatarPaint)
-            else -> c.drawBitmap(idle, null, frame, avatarPaint)
+            else -> c.drawBitmap(art.image(avatar.defeatedRes), null, frame, avatarPaint)
         }
         avatarPaint.alpha = 255
         if (playing) {
@@ -3598,7 +3624,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * Your name, typed on the phone's keyboard in a small system dialog under the title [title] (the
-     * welcome question on first launch, the leaderboard's question, or just "Your name"). A counter
+     * question after the first win, the leaderboard's question, or just "Your name"). A counter
      * under the box shows how many of the [NAME_MAX] letters are used. The box starts with your current
      * name; Save keeps it as your chosen name, and Save with an empty box keeps the name you had. A duel
      * behind the dialog waits. [then] runs once the dialog closes, however it closes.
@@ -5364,7 +5390,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_AVATAR = "avatar"
         const val KEY_NAME_ASKED = "nameAsked"
         const val KEY_NAME_RANDOM = "nameRandom"
-        const val KEY_NAME_PROMPT = "namePrompt"
         const val KEY_ESSENCE = "essence"
         const val KEY_PURCHASES = "grantedPurchases"
         const val KEY_LAST_CLAIM_DAY = "lastClaimDay"

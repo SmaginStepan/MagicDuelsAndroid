@@ -13,7 +13,8 @@ import com.an0obis.magicduel.game.Economy
  * so cast glows and bolts start there. [glow]: the crystal's colour. [scale]: the frame's height in
  * the duel relative to the others', for a frame with extra room above the figure (Google Flow clips
  * keep room for magic over the head), so every figure stands as tall. [price]: the essence it costs
- * to unlock (0 for the free one); once unlocked it is yours for good.
+ * to unlock (0 for the free one); once unlocked it is yours for good. The paid ones' animations are in the
+ * extraanims asset pack ([PackArt.id]); their still poses stay in the app.
  */
 class Avatar(
     val id: String,
@@ -62,74 +63,74 @@ object Avatars {
     )
     val SORCERESS = Avatar(
         "sorceress", R.string.avatar_sorceress, R.drawable.avatar_sorceress,
-        intArrayOf(R.drawable.avatar_sorceress_cast1, R.drawable.avatar_sorceress_cast2, R.drawable.avatar_sorceress_cast3),
-        R.drawable.avatar_sorceress_defeat, R.drawable.avatar_sorceress_defeated,
+        intArrayOf(PackArt.id("avatar_sorceress_cast1"), PackArt.id("avatar_sorceress_cast2"), PackArt.id("avatar_sorceress_cast3")),
+        PackArt.id("avatar_sorceress_defeat"), R.drawable.avatar_sorceress_defeated,
         // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); the frame has room for magic
         // over her head, so it's drawn taller.
         tipX = 0.238f, tipY = 0.223f, glow = 0xFFB98CFF.toInt(), scale = 1.16f,
-        reviveRes = R.drawable.avatar_sorceress_revive, idleAnimRes = R.drawable.avatar_sorceress_idle, price = Economy.PRICE_NORMAL,
+        reviveRes = PackArt.id("avatar_sorceress_revive"), idleAnimRes = PackArt.id("avatar_sorceress_idle"), price = Economy.PRICE_NORMAL,
         fatalityClips = mapOf(
-            "scared" to R.drawable.avatar_sorceress_fatal_scared, "dust" to R.drawable.avatar_sorceress_fatal_dust,
-            "explode" to R.drawable.avatar_sorceress_fatal_explode, "burrow" to R.drawable.avatar_sorceress_fatal_burrow,
-            "happy" to R.drawable.avatar_sorceress_fatal_happy,
+            "scared" to PackArt.id("avatar_sorceress_fatal_scared"), "dust" to PackArt.id("avatar_sorceress_fatal_dust"),
+            "explode" to PackArt.id("avatar_sorceress_fatal_explode"), "burrow" to PackArt.id("avatar_sorceress_fatal_burrow"),
+            "happy" to PackArt.id("avatar_sorceress_fatal_happy"),
         ),
     )
     val CONJURER = Avatar(
         "conjurer", R.string.avatar_conjurer, R.drawable.avatar_conjurer,
-        intArrayOf(R.drawable.avatar_conjurer_cast1, R.drawable.avatar_conjurer_cast2, R.drawable.avatar_conjurer_cast3),
-        R.drawable.avatar_conjurer_defeat, R.drawable.avatar_conjurer_defeated,
+        intArrayOf(PackArt.id("avatar_conjurer_cast1"), PackArt.id("avatar_conjurer_cast2"), PackArt.id("avatar_conjurer_cast3")),
+        PackArt.id("avatar_conjurer_defeat"), R.drawable.avatar_conjurer_defeated,
         // Casts and defeat made with Google Flow (art/avatars/PROMPTS.md); room for magic over his head.
         tipX = 0.856f, tipY = 0.222f, glow = 0xFFFFB347.toInt(), scale = 1.09f,
-        reviveRes = R.drawable.avatar_conjurer_revive, idleAnimRes = R.drawable.avatar_conjurer_idle, price = Economy.PRICE_NORMAL,
+        reviveRes = PackArt.id("avatar_conjurer_revive"), idleAnimRes = PackArt.id("avatar_conjurer_idle"), price = Economy.PRICE_NORMAL,
         fatalityClips = mapOf(
-            "scared" to R.drawable.avatar_conjurer_fatal_scared, "dust" to R.drawable.avatar_conjurer_fatal_dust,
-            "explode" to R.drawable.avatar_conjurer_fatal_explode, "burrow" to R.drawable.avatar_conjurer_fatal_burrow,
-            "happy" to R.drawable.avatar_conjurer_fatal_happy,
+            "scared" to PackArt.id("avatar_conjurer_fatal_scared"), "dust" to PackArt.id("avatar_conjurer_fatal_dust"),
+            "explode" to PackArt.id("avatar_conjurer_fatal_explode"), "burrow" to PackArt.id("avatar_conjurer_fatal_burrow"),
+            "happy" to PackArt.id("avatar_conjurer_fatal_happy"),
         ),
     )
 
     val SKELETON = Avatar(
         "skeleton", R.string.avatar_skeleton, R.drawable.avatar_skeleton,
-        intArrayOf(R.drawable.avatar_skeleton_cast1, R.drawable.avatar_skeleton_cast2, R.drawable.avatar_skeleton_cast3),
-        R.drawable.avatar_skeleton_defeat, R.drawable.avatar_skeleton_defeated,
+        intArrayOf(PackArt.id("avatar_skeleton_cast1"), PackArt.id("avatar_skeleton_cast2"), PackArt.id("avatar_skeleton_cast3")),
+        PackArt.id("avatar_skeleton_defeat"), R.drawable.avatar_skeleton_defeated,
         // The premium skeleton lich: a Midjourney image, every clip made with Google Flow on black
         // (art/avatars/PROMPTS.md, 2026-11-30). Its figure fills less of its frame, so it's drawn taller.
         tipX = 0.731f, tipY = 0.245f, glow = 0xFF6CF07A.toInt(), scale = 1.20f,
-        reviveRes = R.drawable.avatar_skeleton_revive, idleAnimRes = R.drawable.avatar_skeleton_idle, price = Economy.PRICE_PREMIUM,
+        reviveRes = PackArt.id("avatar_skeleton_revive"), idleAnimRes = PackArt.id("avatar_skeleton_idle"), price = Economy.PRICE_PREMIUM,
         fatalityClips = mapOf(
-            "scared" to R.drawable.avatar_skeleton_fatal_scared, "dust" to R.drawable.avatar_skeleton_fatal_dust,
-            "explode" to R.drawable.avatar_skeleton_fatal_explode, "burrow" to R.drawable.avatar_skeleton_fatal_burrow,
-            "happy" to R.drawable.avatar_skeleton_fatal_happy,
+            "scared" to PackArt.id("avatar_skeleton_fatal_scared"), "dust" to PackArt.id("avatar_skeleton_fatal_dust"),
+            "explode" to PackArt.id("avatar_skeleton_fatal_explode"), "burrow" to PackArt.id("avatar_skeleton_fatal_burrow"),
+            "happy" to PackArt.id("avatar_skeleton_fatal_happy"),
         ),
     )
 
     val DWARF = Avatar(
         "dwarf", R.string.avatar_dwarf, R.drawable.avatar_dwarf,
-        intArrayOf(R.drawable.avatar_dwarf_cast1, R.drawable.avatar_dwarf_cast2, R.drawable.avatar_dwarf_cast3),
-        R.drawable.avatar_dwarf_defeat, R.drawable.avatar_dwarf_defeated,
+        intArrayOf(PackArt.id("avatar_dwarf_cast1"), PackArt.id("avatar_dwarf_cast2"), PackArt.id("avatar_dwarf_cast3")),
+        PackArt.id("avatar_dwarf_defeat"), R.drawable.avatar_dwarf_defeated,
         // The premium dwarf mechanic: a Midjourney image, every clip made with Google Flow on black
         // (art/avatars/PROMPTS.md, 2026-11-30). Drawn as tall as the Lich (his figure fills as little of its frame).
         tipX = 0.186f, tipY = 0.232f, glow = 0xFFFFA43C.toInt(), scale = 1.20f,
-        reviveRes = R.drawable.avatar_dwarf_revive, idleAnimRes = R.drawable.avatar_dwarf_idle, price = Economy.PRICE_PREMIUM,
+        reviveRes = PackArt.id("avatar_dwarf_revive"), idleAnimRes = PackArt.id("avatar_dwarf_idle"), price = Economy.PRICE_PREMIUM,
         fatalityClips = mapOf(
-            "scared" to R.drawable.avatar_dwarf_fatal_scared, "dust" to R.drawable.avatar_dwarf_fatal_dust,
-            "explode" to R.drawable.avatar_dwarf_fatal_explode, "burrow" to R.drawable.avatar_dwarf_fatal_burrow,
-            "happy" to R.drawable.avatar_dwarf_fatal_happy,
+            "scared" to PackArt.id("avatar_dwarf_fatal_scared"), "dust" to PackArt.id("avatar_dwarf_fatal_dust"),
+            "explode" to PackArt.id("avatar_dwarf_fatal_explode"), "burrow" to PackArt.id("avatar_dwarf_fatal_burrow"),
+            "happy" to PackArt.id("avatar_dwarf_fatal_happy"),
         ),
     )
 
     val WITCH = Avatar(
         "witch", R.string.avatar_witch, R.drawable.avatar_witch,
-        intArrayOf(R.drawable.avatar_witch_cast1, R.drawable.avatar_witch_cast2, R.drawable.avatar_witch_cast3),
-        R.drawable.avatar_witch_defeat, R.drawable.avatar_witch_defeated,
+        intArrayOf(PackArt.id("avatar_witch_cast1"), PackArt.id("avatar_witch_cast2"), PackArt.id("avatar_witch_cast3")),
+        PackArt.id("avatar_witch_defeat"), R.drawable.avatar_witch_defeated,
         // The premium witch doctor: a Midjourney image, every clip made with Google Flow on black with
         // ghostly teal magic (art/avatars/PROMPTS.md, 2026-12-01). Drawn as tall as the Lich and the Dwarf.
         tipX = 0.724f, tipY = 0.268f, glow = 0xFF3FE8D8.toInt(), scale = 1.05f,
-        reviveRes = R.drawable.avatar_witch_revive, idleAnimRes = R.drawable.avatar_witch_idle, price = Economy.PRICE_PREMIUM,
+        reviveRes = PackArt.id("avatar_witch_revive"), idleAnimRes = PackArt.id("avatar_witch_idle"), price = Economy.PRICE_PREMIUM,
         fatalityClips = mapOf(
-            "scared" to R.drawable.avatar_witch_fatal_scared, "dust" to R.drawable.avatar_witch_fatal_dust,
-            "explode" to R.drawable.avatar_witch_fatal_explode, "burrow" to R.drawable.avatar_witch_fatal_burrow,
-            "happy" to R.drawable.avatar_witch_fatal_happy,
+            "scared" to PackArt.id("avatar_witch_fatal_scared"), "dust" to PackArt.id("avatar_witch_fatal_dust"),
+            "explode" to PackArt.id("avatar_witch_fatal_explode"), "burrow" to PackArt.id("avatar_witch_fatal_burrow"),
+            "happy" to PackArt.id("avatar_witch_fatal_happy"),
         ),
     )
 
@@ -163,9 +164,9 @@ object Avatars {
  * ending in a throw to the left) and a defeated pose for the victory card. [tipX], [tipY]: its
  * crystal, as a share of the frame. [scale]: the frame's height relative to the others', when its
  * frame has extra room (bot_02's cast raises a ring of fire above its head), so the figures match.
- * From bot_11 on, the cast, idle loop and fatality clips are in the enemyanims asset pack, given by
- * [PackArt.id] stand-ins; the still poses stay in the app, so the bot can stand still until the pack is
- * downloaded.
+ * From bot_04 on, the cast, idle loop and fatality clips are in an asset pack (extraanims up to bot_10, then
+ * enemyanims), given by [PackArt.id] stand-ins; the still poses stay in the app, so the bot can stand still
+ * until the pack is downloaded.
  */
 class EnemyAvatar(
     val id: String,
@@ -206,36 +207,36 @@ object EnemyAvatars {
             "scared" to R.drawable.bot_03_fatal_scared, "dust" to R.drawable.bot_03_fatal_dust, "explode" to R.drawable.bot_03_fatal_explode,
             "burrow" to R.drawable.bot_03_fatal_burrow, "happy" to R.drawable.bot_03_fatal_happy,
         )),
-        EnemyAvatar("bot_04", R.drawable.bot_04, R.drawable.bot_04_cast1, R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt(), idleAnimRes = R.drawable.bot_04_idle, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_04_fatal_scared, "dust" to R.drawable.bot_04_fatal_dust, "explode" to R.drawable.bot_04_fatal_explode,
-            "burrow" to R.drawable.bot_04_fatal_burrow, "happy" to R.drawable.bot_04_fatal_happy,
+        EnemyAvatar("bot_04", R.drawable.bot_04, PackArt.id("bot_04_cast1"), R.drawable.bot_04_defeated, 0.78f, 0.31f, 0xFF7CFF6B.toInt(), idleAnimRes = PackArt.id("bot_04_idle"), fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_04_fatal_scared"), "dust" to PackArt.id("bot_04_fatal_dust"), "explode" to PackArt.id("bot_04_fatal_explode"),
+            "burrow" to PackArt.id("bot_04_fatal_burrow"), "happy" to PackArt.id("bot_04_fatal_happy"),
         )),
-        EnemyAvatar("bot_05", R.drawable.bot_05, R.drawable.bot_05_cast1, R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = R.drawable.bot_05_idle, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_05_fatal_scared, "dust" to R.drawable.bot_05_fatal_dust, "explode" to R.drawable.bot_05_fatal_explode,
-            "burrow" to R.drawable.bot_05_fatal_burrow, "happy" to R.drawable.bot_05_fatal_happy,
+        EnemyAvatar("bot_05", R.drawable.bot_05, PackArt.id("bot_05_cast1"), R.drawable.bot_05_defeated, 0.18f, 0.15f, 0xFFFF4A4A.toInt(), idleAnimRes = PackArt.id("bot_05_idle"), fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_05_fatal_scared"), "dust" to PackArt.id("bot_05_fatal_dust"), "explode" to PackArt.id("bot_05_fatal_explode"),
+            "burrow" to PackArt.id("bot_05_fatal_burrow"), "happy" to PackArt.id("bot_05_fatal_happy"),
         )),
         // Cut with -Haze: her cast fills the frame with frost dust.
-        EnemyAvatar("bot_06", R.drawable.bot_06, R.drawable.bot_06_cast1, R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = R.drawable.bot_06_idle, female = true, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_06_fatal_scared, "dust" to R.drawable.bot_06_fatal_dust, "explode" to R.drawable.bot_06_fatal_explode,
-            "burrow" to R.drawable.bot_06_fatal_burrow, "happy" to R.drawable.bot_06_fatal_happy,
+        EnemyAvatar("bot_06", R.drawable.bot_06, PackArt.id("bot_06_cast1"), R.drawable.bot_06_defeated, 0.29f, 0.12f, 0xFF8FE8FF.toInt(), idleAnimRes = PackArt.id("bot_06_idle"), female = true, fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_06_fatal_scared"), "dust" to PackArt.id("bot_06_fatal_dust"), "explode" to PackArt.id("bot_06_fatal_explode"),
+            "burrow" to PackArt.id("bot_06_fatal_burrow"), "happy" to PackArt.id("bot_06_fatal_happy"),
         )),
         // Cut with -Halo 30: her magenta crystal and bolt glow softly instead of in dark discs.
-        EnemyAvatar("bot_07", R.drawable.bot_07, R.drawable.bot_07_cast1, R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt(), idleAnimRes = R.drawable.bot_07_idle, female = true, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_07_fatal_scared, "dust" to R.drawable.bot_07_fatal_dust, "explode" to R.drawable.bot_07_fatal_explode,
-            "burrow" to R.drawable.bot_07_fatal_burrow, "happy" to R.drawable.bot_07_fatal_happy,
+        EnemyAvatar("bot_07", R.drawable.bot_07, PackArt.id("bot_07_cast1"), R.drawable.bot_07_defeated, 0.73f, 0.07f, 0xFFFF4FD8.toInt(), idleAnimRes = PackArt.id("bot_07_idle"), female = true, fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_07_fatal_scared"), "dust" to PackArt.id("bot_07_fatal_dust"), "explode" to PackArt.id("bot_07_fatal_explode"),
+            "burrow" to PackArt.id("bot_07_fatal_burrow"), "happy" to PackArt.id("bot_07_fatal_happy"),
         )),
-        EnemyAvatar("bot_08", R.drawable.bot_08, R.drawable.bot_08_cast1, R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt(), idleAnimRes = R.drawable.bot_08_idle, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_08_fatal_scared, "dust" to R.drawable.bot_08_fatal_dust, "explode" to R.drawable.bot_08_fatal_explode,
-            "burrow" to R.drawable.bot_08_fatal_burrow, "happy" to R.drawable.bot_08_fatal_happy,
+        EnemyAvatar("bot_08", R.drawable.bot_08, PackArt.id("bot_08_cast1"), R.drawable.bot_08_defeated, 0.75f, 0.20f, 0xFFFFE04A.toInt(), idleAnimRes = PackArt.id("bot_08_idle"), fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_08_fatal_scared"), "dust" to PackArt.id("bot_08_fatal_dust"), "explode" to PackArt.id("bot_08_fatal_explode"),
+            "burrow" to PackArt.id("bot_08_fatal_burrow"), "happy" to PackArt.id("bot_08_fatal_happy"),
         )),
         // Adepts and on (bots 9-18): made in Relax, cut with -BlackBg -Halo 30 (12 and 14-18 also -FrameBg; 16 -Close 6; 18 -Haze).
-        EnemyAvatar("bot_09", R.drawable.bot_09, R.drawable.bot_09_cast1, R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt(), idleAnimRes = R.drawable.bot_09_idle, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_09_fatal_scared, "dust" to R.drawable.bot_09_fatal_dust, "explode" to R.drawable.bot_09_fatal_explode,
-            "burrow" to R.drawable.bot_09_fatal_burrow, "happy" to R.drawable.bot_09_fatal_happy,
+        EnemyAvatar("bot_09", R.drawable.bot_09, PackArt.id("bot_09_cast1"), R.drawable.bot_09_defeated, 0.27f, 0.14f, 0xFFF9991F.toInt(), idleAnimRes = PackArt.id("bot_09_idle"), fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_09_fatal_scared"), "dust" to PackArt.id("bot_09_fatal_dust"), "explode" to PackArt.id("bot_09_fatal_explode"),
+            "burrow" to PackArt.id("bot_09_fatal_burrow"), "happy" to PackArt.id("bot_09_fatal_happy"),
         )),
-        EnemyAvatar("bot_10", R.drawable.bot_10, R.drawable.bot_10_cast1, R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt(), idleAnimRes = R.drawable.bot_10_idle, female = true, fatalityClips = mapOf(
-            "scared" to R.drawable.bot_10_fatal_scared, "dust" to R.drawable.bot_10_fatal_dust, "explode" to R.drawable.bot_10_fatal_explode,
-            "burrow" to R.drawable.bot_10_fatal_burrow, "happy" to R.drawable.bot_10_fatal_happy,
+        EnemyAvatar("bot_10", R.drawable.bot_10, PackArt.id("bot_10_cast1"), R.drawable.bot_10_defeated, 0.71f, 0.11f, 0xFF72D9D1.toInt(), idleAnimRes = PackArt.id("bot_10_idle"), female = true, fatalityClips = mapOf(
+            "scared" to PackArt.id("bot_10_fatal_scared"), "dust" to PackArt.id("bot_10_fatal_dust"), "explode" to PackArt.id("bot_10_fatal_explode"),
+            "burrow" to PackArt.id("bot_10_fatal_burrow"), "happy" to PackArt.id("bot_10_fatal_happy"),
         )),
         EnemyAvatar("bot_11", R.drawable.bot_11, PackArt.id("bot_11_cast1"), R.drawable.bot_11_defeated, 0.84f, 0.14f, 0xFF0FCDE5.toInt(), idleAnimRes = PackArt.id("bot_11_idle"), fatalityClips = mapOf(
             "scared" to PackArt.id("bot_11_fatal_scared"), "dust" to PackArt.id("bot_11_fatal_dust"), "explode" to PackArt.id("bot_11_fatal_explode"),

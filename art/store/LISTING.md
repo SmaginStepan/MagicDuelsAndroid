@@ -207,7 +207,10 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   avatar and pack names shrink to fit their cards; versionCode 8 / 0.2.5 (Dec 25) adds practice duels against
   AI while waiting for a PvP opponent, Firebase Analytics (update the Data safety form and put the new privacy
   policy online with it), the test of asking for a name after the first win, and the tutorial's pointing hand
-  and prepared first field. Every upload needs a higher versionCode.
+  and prepared first field; versionCode 9 / 0.2.6 opens the game straight into the tutorial duel, asks everyone
+  for a name after the first win, reports more tutorial steps (put the new privacy policy online with it) and
+  moves the paid avatars', rivals 4–10's and element packs' animations into a second asset pack, `extraanims`,
+  so the app's own download falls from 82.5 to 34.8 MB. Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -353,5 +356,26 @@ Para quienes empiezan: en el primer duelo una mano señala el mejor hechizo.
 <es-419>
 Ya no tienes que esperar sin hacer nada en los duelos PvP: toca «Practicar contra la IA» y lucha contra un mago controlado por la IA mientras el juego busca un rival. En cuanto lo encuentra, empieza el duelo de verdad. Las prácticas no cambian tu puntuación.
 Para quienes empiezan: en el primer duelo una mano señala el mejor hechizo.
+</es-419>
+```
+
+- Release notes for 0.2.6 (versionCode 9):
+
+```
+<en-US>
+The first download is now much smaller, so the game installs faster. Animations of later rivals and shop items arrive on their own right after installing.
+New players: the game now opens straight into your first duel.
+</en-US>
+<ru-RU>
+Первая загрузка стала намного меньше, поэтому игра устанавливается быстрее. Анимации следующих соперников и предметов из магазина загружаются сами сразу после установки.
+Новичкам: игра теперь сразу открывается на первой дуэли.
+</ru-RU>
+<es-ES>
+La primera descarga es mucho más pequeña, así que el juego se instala más rápido. Las animaciones de los rivales posteriores y de los objetos de la tienda llegan solas justo después de instalarlo.
+Para quienes empiezan: el juego se abre directamente en tu primer duelo.
+</es-ES>
+<es-419>
+La primera descarga es mucho más pequeña, así que el juego se instala más rápido. Las animaciones de los rivales posteriores y de los objetos de la tienda llegan solas justo después de instalarlo.
+Para quienes empiezan: el juego se abre directamente en tu primer duelo.
 </es-419>
 ```

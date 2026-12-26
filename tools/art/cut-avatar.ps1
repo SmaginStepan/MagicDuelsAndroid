@@ -888,7 +888,7 @@ public static class AvatarCut {
 $root = Join-Path $PSScriptRoot '..\..'
 $anim = (Resolve-Path (Join-Path $root "$Art\anim\$Avatar")).Path
 $res = (Resolve-Path (Join-Path $root 'app\src\main\res\drawable-nodpi')).Path
-. (Join-Path $PSScriptRoot 'sheet-dir.ps1')   # the sheets of bots 11 and up go to the enemyanims asset pack
+. (Join-Path $PSScriptRoot 'sheet-dir.ps1')   # the animations of bots 4 and up and of the paid avatars go to an asset pack
 $base = "$Prefix$Avatar"
 $dirs = @(Get-ChildItem $anim -Directory | Where-Object { $_.Name -like 'cast*' -or $_.Name -eq 'defeat' -or $_.Name -eq 'revive' -or $_.Name -eq 'idle' -or ($_.Name -like 'fatal_*' -and $_.Name -notlike '*_raw') } | Sort-Object Name | ForEach-Object { $_.FullName })
 $defeatIndex = [array]::IndexOf(@($dirs | ForEach-Object { Split-Path $_ -Leaf }), 'defeat')

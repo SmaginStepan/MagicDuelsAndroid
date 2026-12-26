@@ -61,7 +61,9 @@ was ddeff857-…, 7b7a6b07-…, 0963cf2a-… (mage), 513884a8-…, f268fb56-…,
   trimmed by two pixels and its edge darkened, so the
   video's white blur leaves no light rim) with one crop for all frames. Run with `-Height 300 -Cols 8`; it
   writes `res/drawable-nodpi/avatar_<name>.webp` (idle: cast1's first frame) and
-  `avatar_<name>_cast1..3.webp` (8×6 sheets of 232×300 frames).
+  `avatar_<name>_cast1..3.webp` (8×6 sheets of 232×300 frames). The paid avatars' animation sheets go to the
+  `extraanims` asset pack instead (`extraanims/src/main/assets/anim/`, 2026-12-26; `tools/art/sheet-dir.ps1`
+  picks the folder), and `Avatars.kt` names them with `PackArt.id("avatar_<name>_cast1")`.
 - In the game (`Avatars.kt`, `GameView.drawPlayerAvatar`): each cast plays one of the three at random,
   always lasting as long as your quickest cast (lane 5, about 3.5 s) and ending with the throw as the shot
   leaves; in a longer cast the avatar stands still until the clip starts (bots: their quickest cast, at

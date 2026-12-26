@@ -154,12 +154,13 @@ The standard sequence for the next opponent (mage k, `bot_kk`), with the user ch
    **Where the files go.** The still pictures (`bot_kk.webp`, `bot_kk_defeated.webp`) always go to the
    app's `res/drawable-nodpi`. From bot_11 on, the animation sheets (cast, idle loop, fatality clips) go
    to the `enemyanims` asset pack instead, `enemyanims/src/main/assets/anim/` (2026-12-04, to keep the
-   app's download small): Google Play downloads that pack right after install, and until it's there those
+   app's download small), and those of bots 4 to 10 to the smaller `extraanims` pack (2026-12-26): Google Play
+   downloads the packs right after install, and until they're there those
    bots stand still and their fatality endings are drawn in code. `tools/art/sheet-dir.ps1` picks the
    folder, so cut-avatar and the sheet fixes (cleardark, despeckle, mergesheet, blendsheet, dupframe)
    find the files either way. In `Avatars.kt` a sheet in the pack is `PackArt.id("bot_kk_cast1")` instead
    of `R.drawable.bot_kk_cast1`. Debug builds carry the pack's files in the APK, so an adb install has
-   every animation; to test the download itself, see `enemyanims/build.gradle.kts` and the `-PpackTest`
+   every animation; to test the download itself, see the packs' `build.gradle.kts` and the `-PpackTest`
    note in `app/build.gradle.kts`.
 5. **Add it.** Add it to `EnemyAvatars.all` in `ui/Avatars.kt` with its crystal position (`tipX`,
    `tipY`, measured on the idle frame) and glow colour, and its name as item k of `mage_names` in

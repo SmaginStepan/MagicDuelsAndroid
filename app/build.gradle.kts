@@ -77,8 +77,8 @@ android {
         applicationId = "com.an0obis.magicduel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.2.5"
+        versionCode = 9
+        versionName = "0.2.6"
 
         buildConfigField("String", "SCORE_URL", scoreProp("score.url"))
         buildConfigField("String", "SCORE_GAME", scoreProp("score.game"))
@@ -104,19 +104,21 @@ android {
         }
     }
 
-    // The casts, idle loops and fatality clips of bots 11 and up ship in the enemyanims asset pack, which
-    // Play downloads right after install (enemyanims/build.gradle.kts, PackArt.kt), so the app's own
-    // download stays small. Debug builds carry the pack's files in the APK itself, so a build installed
-    // with adb has every animation. -PpackTest leaves them out, to test the pack's download with a debug
+    // The animations a new player doesn't need yet ship in two asset packs, which Play downloads right after
+    // install, so the app's own download stays small (PackArt.kt): enemyanims (bots 11 and up) and extraanims
+    // (the paid avatars, bots 4 to 10, the element packs); see their build.gradle.kts files. Debug builds
+    // carry the packs' files in the APK itself, so a build installed
+    // with adb has every animation. -PpackTest leaves them out, to test the packs' download with a debug
     // bundle and bundletool --local-testing (enemyanims/build.gradle.kts); that build is
     // com.an0obis.magicduel.packtest, so it installs next to any other build of the game.
-    assetPacks += listOf(":enemyanims")
+    assetPacks += listOf(":extraanims", ":enemyanims")
     if (project.hasProperty("packTest")) {
         buildTypes.getByName("debug").applicationIdSuffix = ".packtest"
     } else {
         sourceSets {
             getByName("debug") {
                 assets.directories.add("../enemyanims/src/main/assets")
+                assets.directories.add("../extraanims/src/main/assets")
             }
         }
     }
@@ -157,7 +159,7 @@ dependencies {
     implementation(libs.okhttp)
     // Google Play Billing: the essence packs in the shop (Billing.kt).
     implementation(libs.billing)
-    // Play Asset Delivery: fetching the enemyanims pack and finding its files (PackArt.kt).
+    // Play Asset Delivery: fetching the asset packs and finding their files (PackArt.kt).
     implementation(libs.play.asset.delivery)
     // Firebase Analytics: how far new players get (Analytics.kt).
     implementation(libs.firebase.analytics)

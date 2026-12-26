@@ -75,6 +75,14 @@ class AnalyticsTest {
     }
 
     @Test
+    fun aMilestoneCanCarryNumbers() {
+        analytics.allow(true)
+        analytics.once("left", mapOf("casts" to 3L))
+        analytics.once("left", mapOf("casts" to 5L))
+        assertEquals(listOf("on", "left{casts=3}"), sink.seen)
+    }
+
+    @Test
     fun onlyTheVeryNextDayIsANextDayReturn() {
         analytics.allow(true)
         analytics.opened(99) // a player from before this was measured
