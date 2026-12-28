@@ -136,6 +136,8 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
     App interactions, Device or other IDs and Approximate location already had the purpose **Analytics** (AdMob).
     All of it stays "required": Play allows "optional" only if every player everywhere can refuse, and outside
     the EEA, the UK and Switzerland there is no consent form. Sent for review on Dec 25 together with 0.2.5.
+  - 0.2.7 (duel challenges) needs no change: the display name, the player id and who declined whom are Name, User IDs
+    and App interactions for app functionality, all declared already (checked against the live form on Dec 28).
   - Shared with third parties: the advertising ID, approximate location, app interactions and diagnostics go
     to Google AdMob (advertising). Nothing is sold.
   - Encrypted in transit: Yes (HTTPS/WSS). Can users request deletion: Yes, by email (the privacy policy says how).
@@ -210,7 +212,9 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   and prepared first field; versionCode 9 / 0.2.6 (Dec 26) opens the game straight into the tutorial duel, asks everyone
   for a name after the first win, reports more tutorial steps (the new privacy policy went online first) and
   moves the paid avatars', rivals 4–10's and element packs' animations into a second asset pack, `extraanims`,
-  so the app's own download falls from 82.5 to 34.8 MB. Every upload needs a higher versionCode.
+  so the app's own download falls from 82.5 to 34.8 MB; versionCode 10 / 0.2.7 (Dec 28) teaches walls and Refresh all
+  in a guided level 2, and adds duel challenges from level 5 on (the duel server and the new privacy policy went
+  online first). Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -377,5 +381,26 @@ Para quienes empiezan: el juego se abre directamente en tu primer duelo.
 <es-419>
 La primera descarga es mucho más pequeña, así que el juego se instala más rápido. Las animaciones de los rivales posteriores y de los objetos de la tienda llegan solas justo después de instalarlo.
 Para quienes empiezan: el juego se abre directamente en tu primer duelo.
+</es-419>
+```
+
+- Release notes for 0.2.7 (versionCode 10):
+
+```
+<en-US>
+Duel challenges: from level 5 on, another player may challenge you while you play. Say yes, and the online duel begins; your level waits until you are back. You can turn challenges off in Options.
+New players: level 2 now shows you step by step how to use walls and Refresh all.
+</en-US>
+<ru-RU>
+Вызовы на дуэль: начиная с 5 уровня другой игрок может вызвать вас прямо во время игры. Согласитесь, и начнётся онлайн-дуэль, а ваш уровень подождёт. Вызовы можно отключить в настройках.
+Новичкам: 2 уровень теперь шаг за шагом показывает, как пользоваться стенами и кнопкой «Обновить всё».
+</ru-RU>
+<es-ES>
+Retos a duelo: a partir del nivel 5, otro jugador puede retarte mientras juegas. Si aceptas, empieza el duelo en línea y tu nivel te espera hasta que vuelvas. Puedes desactivar los retos en Opciones.
+Para quienes empiezan: el nivel 2 ahora te enseña paso a paso a usar los muros y Renovar todo.
+</es-ES>
+<es-419>
+Retos a duelo: a partir del nivel 5, otro jugador puede retarte mientras juegas. Si aceptas, empieza el duelo en línea y tu nivel te espera hasta que vuelvas. Puedes desactivar los retos en Opciones.
+Para quienes empiezan: el nivel 2 ahora te enseña paso a paso a usar los muros y Renovar todo.
 </es-419>
 ```
