@@ -115,9 +115,12 @@
     <string name="tut_make_line">Line up 3 or more of the same element in a row or a column. They explode and hit your opponent.</string>
     <string name="tut_damage">Each exploded globe deals 5 damage. Falling globes can set off chain explosions: ×2, ×3…</string>
     <string name="tut_backfire">That row was full, so your spell backfired and hit you. Aim at rows with space.</string>
-    <string name="tut_walls_tap">New: walls! Tap a wall button above the field. After a long cast, magic glass fills every empty cell of that column.</string>
-    <string name="tut_walls_break">A shot that reaches a wall breaks it and stops there. Globes pushed against a wall stop too, but if the row in front of it is full, the push breaks the wall. An explosion breaks the walls next to it.</string>
-    <string name="tut_refresh">Spells you don\'t want? Tap Refresh all: as long as your quickest spell takes, all 15 grow anew. You can cancel after a second; the next try brings the same new spells.</string>
+    <string name="tut_walls_tap">New: walls! Tap the wall button the hand points to. After a long cast, magic glass fills every empty cell of that column.</string>
+    <string name="tut_walls_watch">A shot flies on until something stops it. A wall does: a shot that reaches a wall breaks it and stays in its place.</string>
+    <string name="tut_walls_use">The walls are up! Now cast the spell the hand points to: the wall stops it right where you need it.</string>
+    <string name="tut_walls_break">Globes pushed against a wall stop too. If the row in front of it is full, the push breaks the wall. An explosion breaks the walls next to it.</string>
+    <string name="tut_refresh">No spell that helps? Tap Refresh all: all 15 grow anew, in the time your quickest spell takes.</string>
+    <string name="tut_refresh_done">Fresh spells, just what you need! Cast the one the hand points to.</string>
     <string name="avatar">Avatar</string>
     <string name="choose_avatar">Choose your avatar</string>
     <string name="element_pack">Element pack</string>

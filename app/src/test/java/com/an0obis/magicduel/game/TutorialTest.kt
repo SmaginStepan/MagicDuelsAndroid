@@ -35,17 +35,16 @@ class TutorialTest {
     @Test
     fun theHandStaysUntilTheDuelEnds() {
         val t = Tutorial()
-        assertTrue(t.pointsAtBestCast)
+        assertEquals(Point.SPELL, t.pointsAt)
         t.onEvent(BattleEvent.CastStarted(Side.PLAYER, Element.FIRE, 2))
         t.onEvent(BattleEvent.Landed(Side.PLAYER, Element.FIRE, 2, 4))
         t.onEvent(explosion())
         t.update(Tutorial.LINE_HINT_TIME + 0.1f)
         t.update(Tutorial.DAMAGE_HINT_TIME + 0.1f)
         assertTrue(t.done)
-        assertTrue(t.pointsAtBestCast)
+        assertEquals(Point.SPELL, t.pointsAt)
         t.onEvent(BattleEvent.GameOver(Side.PLAYER))
-        assertFalse(t.pointsAtBestCast)
-        assertFalse(WallTutorial().pointsAtBestCast)
+        assertNull(t.pointsAt)
     }
 
     @Test
@@ -142,46 +141,176 @@ class TutorialTest {
         assertTrue(second.tryCastWall(1))
     }
 
+    /** A walls lesson in its prepared duel, past the intro, played as the screen plays it. */
+    private class WallsDuel(seed: Long = 1) {
+        val battle = WallTutorial.battle(seed)
+        val lesson = WallTutorial(battle)
+        val events = ArrayList<BattleEvent>()
+        val hints = LinkedHashSet<String>()
+
+        init {
+            while (!battle.started) step()
+        }
+
+        fun step() {
+            battle.update(0.05f)
+            for (e in battle.drainEvents()) {
+                events += e
+                lesson.onEvent(e)
+            }
+            lesson.update(0.05f)
+            lesson.hint?.let { hints += it }
+        }
+
+        /** Until the player can act again and the hand is out. */
+        fun settle() {
+            do step() while (!battle.over && !(battle.still && !battle.player.isCasting && lesson.pointsAt != null))
+        }
+
+        fun grid() = (0 until 5).map { r -> (0 until 3).joinToString("") { Board.code(battle.spells[r, it]).toString() } }
+
+        /** Does what the hand shows. */
+        fun followHand() {
+            when (lesson.pointsAt) {
+                Point.WALL -> assertTrue(battle.tryCastWall(Aim.bestWall(battle)!!))
+                Point.REFRESH -> assertTrue(battle.tryRefreshAll())
+                else -> Aim.bestCast(battle)!!.let { assertTrue(battle.tryCast(it.row, it.col)) }
+            }
+            settle()
+        }
+    }
+
     @Test
-    fun theWallsLessonFollowsTheFirstWallCast() {
-        val t = WallTutorial()
-        assertEquals(WallTutorial.TAP_WALL, t.hint)
-        assertTrue(t.pointsAtWalls)
-        // Spells and the bot's walls don't count.
-        t.onEvent(BattleEvent.CastStarted(Side.PLAYER, Element.FIRE, 2))
-        t.onEvent(BattleEvent.WallCastStarted(Side.ENEMY, 1))
-        assertEquals(WallTutorial.TAP_WALL, t.hint)
-        t.onEvent(BattleEvent.WallCastStarted(Side.PLAYER, 3))
-        assertFalse(t.pointsAtWalls)
-        // Cancelling goes back to the first hint.
-        t.onEvent(BattleEvent.WallCastCancelled(Side.PLAYER, 3))
-        assertTrue(t.pointsAtWalls)
-        t.onEvent(BattleEvent.WallCastStarted(Side.PLAYER, 3))
-        t.onEvent(BattleEvent.WallsRaised(Side.PLAYER, 3, listOf(Cell(0, 3))))
-        assertEquals(WallTutorial.HOW_THEY_BREAK, t.hint)
-        assertFalse(t.done)
-        // Then Refresh all, which unlocks with the walls.
-        t.update(WallTutorial.HOW_THEY_BREAK_TIME + 0.1f)
-        assertEquals(WallTutorial.TAP_REFRESH, t.hint)
-        assertTrue(t.pointsAtRefresh)
-        t.onEvent(BattleEvent.RefreshStarted)
-        assertFalse(t.pointsAtRefresh)
-        t.onEvent(BattleEvent.RefreshCancelled(emptyList()))
-        assertTrue(t.pointsAtRefresh)
-        t.onEvent(BattleEvent.RefreshStarted)
-        assertFalse(t.done)
-        assertFalse(t.refreshTaught)
-        t.onEvent(BattleEvent.RefreshDone)
-        assertTrue(t.done)
-        assertTrue(t.refreshTaught)
-        assertNull(t.hint)
+    fun noSpellExplodesAnythingOnLevel2UntilWallsAreUp() {
+        val b = WallTutorial.battle(seed = 1)
+        assertTrue(b.board.findMatches().isEmpty())
+        assertFalse(b.board.copy().applyGravity())
+        for (row in 0 until Rules.GRID_ROWS) for (col in 0 until Rules.GRID_COLS) {
+            assertFalse("$row $col", Aim.backfires(b.board, row))
+            assertEquals("$row $col", 0, Aim.damageOf(b.board.copy(), row, b.spells[row, col]))
+        }
+    }
+
+    @Test
+    fun followingTheHandOnLevel2IsWallsSpellRefreshSpell() {
+        for (seed in 1L..40L) {
+            val d = WallsDuel(seed)
+            assertEquals(WallTutorial.TAP_WALL, d.lesson.hint)
+            assertEquals(Point.WALL, d.lesson.pointsAt)
+            assertEquals(1, Aim.bestWall(d.battle))
+            d.followHand()
+            // The walls make one spell strong: 4 fires, then 5 waters as a chain.
+            assertEquals(Point.SPELL, d.lesson.pointsAt)
+            assertEquals(WallTutorial.USE_WALL, d.lesson.hint)
+            d.followHand()
+            assertEquals("seed $seed", 80 - 70, d.battle.enemy.hp)
+            // Nothing fits now, so Refresh all is next, and it brings what finishes the dummy.
+            assertEquals("seed $seed ${d.grid()}", 0, Aim.bestDamage(d.battle))
+            assertEquals(Point.REFRESH, d.lesson.pointsAt)
+            assertEquals(WallTutorial.TAP_REFRESH, d.lesson.hint)
+            d.followHand()
+            assertTrue(d.lesson.refreshTaught)
+            assertEquals(Point.SPELL, d.lesson.pointsAt)
+            assertEquals(WallTutorial.FINISH, d.lesson.hint)
+            assertFalse(d.lesson.done)
+            d.followHand()
+            assertEquals("seed $seed", Side.PLAYER, d.battle.winner)
+            assertTrue(d.lesson.done)
+            assertTrue(d.lesson.refreshSeen)
+            assertNull(d.lesson.hint)
+            assertNull(d.lesson.pointsAt)
+            assertEquals(
+                listOf(WallTutorial.TAP_WALL, WallTutorial.WATCH_WALL, WallTutorial.USE_WALL, WallTutorial.HOW_THEY_BREAK, WallTutorial.TAP_REFRESH, WallTutorial.FINISH),
+                d.hints.toList(),
+            )
+        }
+    }
+
+    @Test
+    fun whicheverWallButtonIsTappedTheNextSpellExplodesALineAndTheHandStillWins() {
+        for (column in Rules.WALL_COLUMNS) for (seed in 1L..40L) {
+            val d = WallsDuel(seed)
+            assertTrue(d.battle.tryCastWall(column))
+            d.settle()
+            d.followHand()
+            assertTrue("column $column", d.battle.enemy.hp <= 80 - 25)
+            var moves = 2
+            while (!d.battle.over) {
+                d.followHand()
+                moves++
+            }
+            assertTrue("column $column seed $seed took $moves", moves <= 10)
+            assertTrue(d.events.none { it is BattleEvent.Backfired })
+        }
+    }
+
+    @Test
+    fun aPlayerWhoIgnoresTheHandIsStillLedToTheWin() {
+        for (seed in 1L..40L) for (row in 0 until Rules.GRID_ROWS) {
+            val d = WallsDuel(seed)
+            assertTrue(d.battle.tryCast(row, 0)) // a spell before any walls
+            d.settle()
+            assertEquals(WallTutorial.Step.TAP_WALL, d.lesson.step)
+            var moves = 1
+            while (!d.battle.over) {
+                d.followHand()
+                moves++
+            }
+            assertEquals(Side.PLAYER, d.battle.winner)
+            assertTrue("row $row seed $seed took $moves", moves <= 12)
+        }
+    }
+
+    @Test
+    fun theLessonsRefreshBringsTheSameSpellsAfterACancel() {
+        val d = WallsDuel()
+        repeat(2) { d.followHand() }
+        fun coming() = (0 until 5).flatMap { r -> (0 until 3).map { d.battle.spells.upcoming(r, it) } }
+        assertTrue(d.battle.tryRefreshAll())
+        repeat(30) { d.step() }
+        assertNull(d.lesson.pointsAt)
+        val first = coming()
+        assertTrue(d.battle.cancelCast())
+        repeat(30) { d.step() }
+        assertEquals(Point.REFRESH, d.lesson.pointsAt)
+        assertFalse(d.lesson.refreshTaught)
+        assertTrue(d.battle.tryRefreshAll())
+        d.step()
+        assertEquals(first, coming())
+        // What it brings finishes the dummy.
+        d.settle()
+        assertTrue(Aim.bestDamage(d.battle) >= d.battle.enemy.hp)
+    }
+
+    @Test
+    fun cancellingInTheWallsLessonGoesBackAStep() {
+        val d = WallsDuel()
+        // The bot's walls don't count.
+        d.lesson.onEvent(BattleEvent.WallCastStarted(Side.ENEMY, 1))
+        assertEquals(WallTutorial.Step.TAP_WALL, d.lesson.step)
+        assertTrue(d.battle.tryCastWall(1))
+        repeat(30) { d.step() }
+        assertEquals(WallTutorial.WATCH_WALL, d.lesson.hint)
+        assertNull(d.lesson.pointsAt)
+        assertTrue(d.battle.cancelCast())
+        d.step()
+        assertEquals(Point.WALL, d.lesson.pointsAt)
+        d.followHand()
+        val before = d.grid()
+        assertTrue(d.battle.tryCast(3, 1))
+        repeat(30) { d.step() }
+        assertEquals(WallTutorial.HOW_THEY_BREAK, d.lesson.hint)
+        assertTrue(d.battle.cancelCast())
+        d.step()
+        assertEquals(WallTutorial.USE_WALL, d.lesson.hint)
+        assertEquals(before, d.grid())
     }
 
     @Test
     fun aPlayerWhoLearnedWallsGetsOnlyTheRefreshLesson() {
-        val t = WallTutorial(walls = false)
+        val t = WallTutorial(Battle(Opponents.forLevel(2), seed = 1), walls = false)
         assertEquals(WallTutorial.TAP_REFRESH, t.hint)
-        assertFalse(t.pointsAtWalls)
+        assertEquals(Point.REFRESH, t.pointsAt)
         // The duel ending first leaves Refresh all untaught, but this was its last chance: it isn't shown again.
         t.onEvent(BattleEvent.GameOver(Side.PLAYER))
         assertTrue(t.done)
@@ -190,8 +319,19 @@ class TutorialTest {
     }
 
     @Test
+    fun theRefreshOnlyLessonEndsWithTheRefresh() {
+        val t = WallTutorial(Battle(Opponents.forLevel(2), seed = 1), walls = false)
+        t.onEvent(BattleEvent.RefreshStarted)
+        assertNull(t.pointsAt)
+        t.onEvent(BattleEvent.RefreshDone)
+        assertTrue(t.done)
+        assertNull(t.pointsAt) // no hand in a duel against a mage
+        assertTrue(t.refreshSeen)
+    }
+
+    @Test
     fun aWallsDuelEndingBeforeARefreshLeavesRefreshAllForTheNextDuel() {
-        val t = WallTutorial()
+        val t = WallTutorial(WallTutorial.battle())
         assertFalse(t.refreshOnly)
         t.onEvent(BattleEvent.GameOver(Side.PLAYER))
         assertTrue(t.done)

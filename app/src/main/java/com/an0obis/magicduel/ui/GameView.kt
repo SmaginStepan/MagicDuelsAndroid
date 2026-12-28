@@ -51,6 +51,7 @@ import com.an0obis.magicduel.game.Opponent
 import com.an0obis.magicduel.game.Opponents
 import com.an0obis.magicduel.game.PracticeDuel
 import com.an0obis.magicduel.game.Projectile
+import com.an0obis.magicduel.game.Point
 import com.an0obis.magicduel.game.Pvp
 import com.an0obis.magicduel.game.PvpDuel
 import com.an0obis.magicduel.game.PvpInput
@@ -193,8 +194,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** The ladder's lesson, put aside while an online or practice duel is on. */
     private var ladderTutorial: Lesson? = null
 
-    /** The spell the tutorial's hand is on (null while it is hidden), and how long it has been there. */
+    /**
+     * What the lesson's hand is on: a spell of the grid, a wall button (its column) or Refresh all (nothing while
+     * it is hidden); which of them the lesson asked for; and how long the hand has been there.
+     */
     private var handCell: Cell? = null
+    private var handWall: Int? = null
+    private var handRefresh = false
+    private var handFor: Point? = null
     private var handT = 0f
     private val hand = PointingHand()
 
@@ -752,6 +759,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         practiceAgain.setEmpty()
         practiceLeave.setEmpty()
         skipping = false
+        handFor = null
+        handCell = null
+        handWall = null
+        handRefresh = false
         tappedRow = -1
         tappedCol = -1
         for (side in Side.entries) {
@@ -849,15 +860,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         save()
     }
 
-    /** A fresh duel at the current level; level 1 runs the tutorial until it has been beaten once. */
+    /** A fresh duel at the current level; levels 1 and 2 run their lessons until they have been beaten once. */
     private fun startBattle() {
         val firstDuel = level == 0 && !tutorialDone
-        ladder = if (firstDuel) Tutorial.battle() else Battle(Opponents.forLevel(level))
+        val wallsDuel = level == 1 && !wallTutorialDone
+        ladder = when {
+            firstDuel -> Tutorial.battle()
+            wallsDuel -> WallTutorial.battle()
+            else -> Battle(Opponents.forLevel(level))
+        }
         prepareDuelArt()
         tutorial = when {
             firstDuel -> Tutorial()
-            level == 1 && !wallTutorialDone -> WallTutorial()
-            battle.refreshUnlocked && !refreshTutorialDone -> WallTutorial(walls = false)
+            wallsDuel -> WallTutorial(ladder)
+            battle.refreshUnlocked && !refreshTutorialDone -> WallTutorial(ladder, walls = false)
             else -> null
         }
         resetEffects()
@@ -2886,21 +2902,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val hint = str.getString(str.getIdentifier(key, "string", context.packageName))
         if (!battle.started || battle.winner != null || battle.playerDown) return
         val pulse = 0.5f + 0.5f * sin(clock * 5f)
-        if (t.pointsAtRefresh && refreshShow > 0.5f) {
-            stroke.color = withAlpha(GOLD, (90 + 140 * pulse).toInt())
-            stroke.strokeWidth = 0.06f * u
-            rect.set(refreshButton)
-            rect.inset(-0.12f * u, -0.12f * u)
-            c.drawOval(rect, stroke) // the button is a round disc
-        }
-        if (t.pointsAtWalls) {
-            val first = wallButtonRect(Rules.WALL_COLUMNS.first, RectF())
-            val last = wallButtonRect(Rules.WALL_COLUMNS.last, RectF())
-            rect.set(first.left - 0.12f * u, first.top - 0.12f * u, last.right + 0.12f * u, last.bottom + 0.12f * u)
-            stroke.color = withAlpha(GOLD, (90 + 140 * pulse).toInt())
-            stroke.strokeWidth = 0.06f * u
-            c.drawRoundRect(rect, 0.25f * u, 0.25f * u, stroke)
-        }
         val size = 0.28f * u
         val lineH = 0.38f * u
         val pad = 0.2f * u
@@ -2929,35 +2930,54 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Keeps the tutorial's hand on the best spell to cast. It shows only while you can cast and the field
-     * is still: nothing changes the field then, so the spell is worked out once each time.
+     * Keeps the lesson's hand on what it points at: the best spell to cast, the best wall button (the best
+     * spell while no column is free) or Refresh all. It shows only while you can cast and the field is
+     * still: nothing changes the field then, so the best move is worked out once each time.
      */
     private fun updateHand(dt: Float) {
-        if (tutorial?.pointsAtBestCast != true || !battle.still || battle.player.isCasting) {
+        val point = tutorial?.pointsAt?.takeIf { battle.still && !battle.player.isCasting }
+        if (point != handFor) {
+            handFor = point
             handCell = null
-            return
-        }
-        if (handCell == null) {
-            handCell = Aim.bestCast(battle)
+            handWall = null
             handT = 0f
         }
-        handT += dt
+        if (handCell == null && handWall == null) {
+            if (point == Point.WALL) handWall = Aim.bestWall(battle)
+            if (point == Point.SPELL || (point == Point.WALL && handWall == null)) handCell = Aim.bestCast(battle)
+        }
+        handRefresh = point == Point.REFRESH && battle.canRefreshAll()
+        handT = if (handCell != null || handWall != null || handRefresh) handT + dt else 0f
     }
 
-    /** The tutorial's hand tapping the best spell to cast, with a gold frame around that spell. */
+    /** The lesson's hand tapping the spell or the button it points at, with a gold frame around that. */
     private fun drawHand(c: Canvas) {
-        val cell = handCell ?: return
+        val cell = handCell
+        val wall = handWall
+        stroke.strokeWidth = 0.08f * u
+        // On the right column it comes from the left, so the screen's edge doesn't cut it off.
+        var side = 1f
         val show = smooth01(handT / HAND_FADE)
-        rect.set(0f, 0f, tile, tile)
-        rect.offset(gridLeft + cell.col * (tile + tileGap), gridTop + cell.row * (tile + tileGap))
+        stroke.color = withAlpha(GOLD, (show * (170 + 80 * sin(clock * 5f))).toInt())
+        when {
+            cell != null -> {
+                rect.set(0f, 0f, tile, tile)
+                rect.offset(gridLeft + cell.col * (tile + tileGap), gridTop + cell.row * (tile + tileGap))
+                if (cell.col == Rules.GRID_COLS - 1) side = -1f
+            }
+            wall != null -> wallButtonRect(wall, rect)
+            handRefresh -> rect.set(refreshButton)
+            else -> return
+        }
         val cx = rect.centerX()
         val cy = rect.centerY()
-        rect.inset(-0.05f * u, -0.05f * u)
-        stroke.color = withAlpha(GOLD, (show * (170 + 80 * sin(clock * 5f))).toInt())
-        stroke.strokeWidth = 0.08f * u
-        c.drawRoundRect(rect, 0.24f * u, 0.24f * u, stroke)
-        // On the right column it comes from the left, so the screen's edge doesn't cut it off.
-        val side = if (cell.col == Rules.GRID_COLS - 1) -1f else 1f
+        if (cell != null || wall != null) {
+            rect.inset(-0.05f * u, -0.05f * u)
+            c.drawRoundRect(rect, 0.24f * u, 0.24f * u, stroke)
+        } else {
+            rect.inset(-0.12f * u, -0.12f * u)
+            c.drawOval(rect, stroke) // Refresh all is a round disc
+        }
         hand.draw(c, cx + side * 0.1f * u, cy + 0.12f * u, HAND_SIZE * u, side, handT, show)
     }
 

@@ -25,6 +25,11 @@ class SpellGrid(private val random: Random, private val elements: List<Element>)
     /** The new spell coming at a dissolved cell when the cast completes, or null if the cell is usable. */
     fun upcoming(row: Int, col: Int): Element? = if (refreshing[row][col]) next[row][col] else null
 
+    /** Decides the new spell coming at a dissolved cell, in place of the random one (the level 2 lesson); usable cells stay. */
+    fun setUpcoming(row: Int, col: Int, element: Element) {
+        if (refreshing[row][col]) next[row][col] = element
+    }
+
     /** Takes the spell at (row, col); its row and column dissolve, and their new spells are chosen. */
     fun take(row: Int, col: Int): Element {
         for (c in 0 until cols) refreshing[row][c] = true

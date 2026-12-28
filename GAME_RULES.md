@@ -77,7 +77,7 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
 - A wall button is **disabled (grey and faded) while the cell right below it** (the column's top cell) holds a wall or a
   globe, or while the bot is casting walls into that same column (its glyph ring shows around the
   button), and lights up again when it can be used. Walls are locked on level 1 (the tutorial dummy):
-  they unlock on level 2, which starts with a short walls lesson.
+  they unlock on level 2, which teaches them.
 - When the cast completes (as soon as the field is still), a wall of arcane crystal bricks rises in **every empty cell of
   that column**. Walls fall like globes when the cells below them empty, and globes rest on them.
 - A shot that reaches a wall itself **breaks it and takes its cell**, going no further:
@@ -192,13 +192,26 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   cast and the field is still. The best is the most damage at once, chains included and never past the
   dummy's last HP; if nothing would explode, the spell that sets up the most damage for the next cast. Of
   equals it is the lowest lane, which casts quickest, and never a spell that would backfire. You are free to
-  cast any other. From level 2 on there is no hand.
+  cast any other. The hand is back on level 2 (below); from level 3 on it only shows Refresh all, if that is still untaught.
 - Every hint has a **×** in its corner: tapping it closes that hint for the rest of the duel (the lesson
   goes on, and the next hint shows as usual).
-- Level 2 (oak dummy) unlocks walls and teaches them: a hint points at the wall buttons until you cast
-  walls, then one explains how walls break (shown for 9 s), then a hint points at **Refresh all** until
-  a refresh completes. It is shown once (until Restart game). A player who learned walls before Refresh
-  all existed gets just the Refresh all hint in their next duel.
+- Level 2 (oak dummy) unlocks walls and teaches them and **Refresh all**, from a **prepared field and spell
+  grid** too (`WallTutorial.battle`), with the hand and a hint for each step:
+  1. No spell explodes anything yet. The hand taps the best **wall button** (column 2); while the walls are
+     cast a hint says that a wall holds the shot that reaches it.
+  2. With the walls up, the hand is on the spell they make strong: the wall holds the fire shot right beside
+     two fires, and the waters above drop into a chain, 70 of the dummy's 80 HP in all. Meanwhile a hint
+     explains how walls break. Walls in columns 3 or 4 set up a smaller explosion (25) instead.
+  3. The new spells after that cast fit nothing, so the hand goes to **Refresh all**, which brings what the
+     field needs: in every row the element that does the most damage there, and in one of the three cells the
+     second best. (If a spell still explodes something, the hand shows that one first.)
+  4. The hand stays on the best spell until the dummy is beaten, and the new spells keep fitting the field.
+     Following it wins in 4 moves: walls, spell, refresh, spell. You are free to do anything else; then it
+     shows the best move from there (10 to 12 moves at most).
+
+  The lesson comes until level 2 is won (and again after Restart game). A player who won level 2 without a
+  refresh, or before Refresh all existed, gets just the Refresh all hint and the hand on its button in their
+  next duel, once, with ordinary random spells.
 
 ## Opponents (endless ladder, `Opponents.kt`)
 - Level 1 Target dummy (40 HP) and level 2 Oak dummy (80 HP) never fire back.
