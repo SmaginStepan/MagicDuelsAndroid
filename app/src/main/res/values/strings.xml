@@ -40,6 +40,12 @@
     <string name="pvp_update">Please update the game to duel online.</string>
     <string name="pvp_waiting">Waiting for your opponent…</string>
     <string name="pvp_found">Opponent found!</string>
+    <string name="challenge_title">A challenge!</string>
+    <string name="challenge_msg_fmt">%1$s is challenging you to a duel! Your level will wait for you.</string>
+    <string name="challenge_waiting_fmt">Waiting for %1$s…</string>
+    <string name="challenge_nobody">Nobody is free for a duel right now</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
     <string name="practice">Practice</string>
     <string name="practice_start">Practise against AI</string>
     <string name="practice_ai">AI mage</string>
@@ -78,6 +84,7 @@
     <!-- Options -->
     <string name="language">Language</string>
     <string name="sound_effects">Sound effects</string>
+    <string name="duel_challenges">Duel challenges</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="your_name">Your name</string>

@@ -14,6 +14,7 @@ and five leagues. This file is the agreed design; `GAME_RULES.md` describes what
 | Leagues | On the shown rating: Bronze 0–999, Silver 1000–1199, Gold 1200–1399, Platinum 1400–1599, Diamond 1600+. |
 | Nobody online | Instead of Play: "Too few players are online right now. Invite your friends and have fun playing together!" with an **Invite friends** button (Android share sheet). Changed 2026-12-25: Play is always there, so a player can wait in the queue, and the message suggests practising meanwhile (next row). Bots still never stand in for a player: the AI is always named as AI, and nothing against it counts. |
 | Waiting | Added 2026-12-25: while the search goes on, **Practise against AI** starts a duel by the PvP rules on the phone alone (`PracticeDuel.kt`). The phone stays in the queue; a real opponent ends the practice at once ("Opponent found!", then the duel 2 s later). No rating, no reward. |
+| Challenges | Added 2026-12-28: players in ladder levels (5 and up) who play at the same time are asked "X is challenging you to a duel", and the duel starts if both say yes; a player searching on the PvP screen counts as a yes. One challenge a level, 15 s to answer, the next free player after a no, and never the same two players twice after a challenge that came to nothing. Can be turned off in Options. |
 | Disconnects | A dropped connection (or the app going to the background) pauses the duel for both, up to 20 s; not back in time = a loss. Back in a duel asks, then surrenders (a loss). |
 | Time cap | 5 minutes of duel time; then the higher HP wins, equal HP is a draw. |
 | Stalemate | Added 2026-12-02: when neither player can cast without it backfiring (the field is full of globes, no walls), the duel ends at once in a draw. |
@@ -44,7 +45,14 @@ and five leagues. This file is the agreed design; `GAME_RULES.md` describes what
 - Searching shows "Searching for an opponent…" with **Practise against AI** and Cancel. The server knows
   nothing of a practice duel: the phone is just searching. If the connection drops meanwhile (or the app
   goes to the background), the phone joins the queue again once it is back.
-- A phone that was practising answers `ready` 2 s after `match`, so its player sees what is coming.
+- A phone that was practising, or in a ladder level, answers `ready` 2 s after `match`, so its player sees
+  what is coming.
+- **Challenges** (`Challenges.kt`): a phone in a ladder level connects with `"ladder":true` and says `avail`
+  once per level. Twice a second the server pairs players who may be asked with each other, or with someone
+  searching (someone who has said yes first, then the closest Elo), and sends both a `challenge`. When one
+  says no, doesn't answer in 15 s or leaves, the other gets the next free player at once, or `challenge_off`.
+  The pair is written to `kept_apart` and never offered again. A ladder connection counts in `lobby` only
+  while it may be asked.
 
 ## How a networked duel runs
 
@@ -91,7 +99,10 @@ Client → server:
 
 ```
 {"t":"hello","id","token","name","avatar","pack","v":2}   first message (v: Pvp.PROTOCOL, raised with any rule change)
+                                                            (with "ladder":true from a ladder level)
 {"t":"play"} / {"t":"cancel"}                               join / leave the queue
+{"t":"avail","on":true|false}                               in a ladder level: I may be challenged (once) / no longer
+{"t":"answer","id","yes":true|false}                        my answer to a challenge
 {"t":"ready"}                                               art loaded after "match"
 {"t":"in","k":"cast","r":row,"c":col}                       a spell of my grid
 {"t":"in","k":"cancel"} / {"k":"refresh"} / {"k":"surrender"}
@@ -105,6 +116,8 @@ Server → client:
 {"t":"me","rating","league","games","wins","losses","draws"}
 {"t":"lobby","others":n}                                     players on the PvP screen besides me
 {"t":"searching"}
+{"t":"challenge","id","name","left":15,"yes":false}          a player to duel; yes: I said yes before and now wait for this one
+{"t":"challenge_off"}                                       no duel this level: take the message away
 {"t":"match","id","seat","boardSeed","seeds":[s0,s1],"opp":{"name","avatar","pack","rating","league"},"limit":300}
 {"t":"start"}
 {"t":"in","n":tick,"s":seat,"k",...}                         a tap, in seat 0's frame
@@ -120,12 +133,14 @@ Server → client:
 `server/` is its own Gradle build (`.\gradlew.bat -p server installDist`) that compiles the app's `game`
 package from its place in `app/`, so the rules exist once. Ktor (CIO) with WebSockets, SQLite
 (`/data/pvp.db`): `players` (id, token hash, name, Elo, shown rating, games, wins, losses, draws,
-timestamps) and `matches` (players, seeds, result, reason, rating changes, the tap log). Docker on
+timestamps), `matches` (players, seeds, result, reason, rating changes, the tap log) and `kept_apart` (pairs
+whose challenge came to nothing). Docker on
 `127.0.0.1:8092`, nginx `location /pvp/` with the WebSocket upgrade headers. A server restart ends
 running duels without rating changes.
 
 `server/` also has a test client (`TestBot`) that joins the queue and plays random taps, for testing
-against one phone.
+against one phone. With `yes` or `no` as its fourth argument it plays a ladder player instead, who gives that
+answer to every challenge.
 
 **Golden data for iOS.** The iOS app (`ios/`) is a Swift rewrite, so its duel engine is tested against
 `testdata/pvp/`: `kotlin.random.Random` outputs and five whole duels with the state hash after every tick,

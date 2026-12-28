@@ -18,6 +18,8 @@ import kotlin.math.ceil
  * else is on the PvP screen, the search, and the duel's copy ([duel]) with its taps, pauses and
  * result. [GameView] draws it and turns taps into calls here. [look] gives your name, avatar and
  * element pack for the other player.
+ *
+ * In a ladder level it also carries the duel challenges ([offer], [challenge], [answer]).
  */
 class PvpSession(
     private val client: PvpClient,
@@ -37,6 +39,12 @@ class PvpSession(
      * surrender or disconnect (for void: load, left or abandoned). [before] and [after]: your shown rating.
      */
     class Result(val outcome: String, val reason: String, val before: Int, val after: Int)
+
+    /**
+     * In a ladder level: [name] challenges you to a duel, or, once you have said yes ([accepted]), is who
+     * you wait for. [until] is when the time to answer is up ([now] time).
+     */
+    class Challenge(val id: Int, val name: String, val until: Long, val accepted: Boolean)
 
     enum class Stage { LOBBY, SEARCHING, DUEL }
 
@@ -80,6 +88,24 @@ class PvpSession(
     var result: Result? = null
         private set
 
+    /** Connected (or connecting) from a ladder level, to be challenged; false on the PvP screen. */
+    var ladder = false
+        private set
+
+    /** The server was told that you may be challenged now ([offer]), and hasn't said yet that it's over. */
+    var offered = false
+        private set
+
+    /** The challenge to answer, or the one you said yes to and wait for. */
+    var challenge: Challenge? = null
+        private set
+
+    /** Seconds left to answer [challenge]. */
+    val challengeLeft: Int get() = challenge?.let { ceil((it.until - now()) / 1000.0).toInt().coerceAtLeast(0) } ?: 0
+
+    /** You said yes, but nobody is free to duel you after all. */
+    var onNobodyFree: (() -> Unit)? = null
+
     /** Your rating when the duel began (for a duel that ended while you were away). */
     private var ratingBefore = 0
     private var matchId: String? = null
@@ -117,7 +143,9 @@ class PvpSession(
 
     /** Connects (the PvP screen or a duel is up). */
     fun open() {
+        if (ladder) close() // from a ladder level: a new connection, which counts as one on the PvP screen
         updateNeeded = false
+        client.patient = false
         client.open(look)
     }
 
@@ -126,6 +154,50 @@ class PvpSession(
         client.close()
         if (stage == Stage.SEARCHING) stage = Stage.LOBBY
         others = -1
+        ladder = false
+        offered = false
+        challenge = null
+    }
+
+    /**
+     * In a ladder level: you may be challenged from now on, once (connects first if needed). The server
+     * sends a challenge when another player is there.
+     */
+    fun offer() {
+        if (offered || updateNeeded || stage == Stage.DUEL) return
+        offered = true
+        if (ladder) {
+            sendOffer(true)
+            return
+        }
+        ladder = true
+        client.patient = true
+        client.open { look().put("ladder", true) }
+    }
+
+    /** You can't be challenged for now (the level ended, say); a challenge you haven't answered is over. */
+    fun retract() {
+        if (!offered) return
+        offered = false
+        challenge = null
+        sendOffer(false)
+    }
+
+    /** Out of the ladder level, or its challenge is done with: disconnects (never from the PvP screen or a duel). */
+    fun leaveLadder() {
+        if (ladder && stage != Stage.DUEL) close()
+    }
+
+    /** Your answer to [challenge]. After a yes you wait: the duel begins once the other player agrees too. */
+    fun answer(yes: Boolean) {
+        val c = challenge ?: return
+        val sent = client.send(JSONObject().put("t", "answer").put("id", c.id).put("yes", yes))
+        challenge = if (yes && sent) Challenge(c.id, c.name, c.until, accepted = true) else null
+        if (challenge == null) offered = false
+    }
+
+    private fun sendOffer(on: Boolean) {
+        client.send(JSONObject().put("t", "avail").put("on", on))
     }
 
     /** Play: joins the queue. */
@@ -187,13 +259,16 @@ class PvpSession(
         stage = Stage.LOBBY
     }
 
-    override fun onConnected() = Unit
+    override fun onConnected() {
+        if (ladder && offered) sendOffer(true)
+    }
 
     override fun onDisconnected() {
-        // The server forgets a search when the connection drops; a duel waits for us.
+        // The server forgets a search when the connection drops, and a challenge; a duel waits for us.
         if (stage == Stage.SEARCHING) stage = Stage.LOBBY
         others = -1
         sent = null
+        challenge = null
     }
 
     override fun onMessage(msg: JSONObject) {
@@ -219,6 +294,18 @@ class PvpSession(
                 stage = Stage.SEARCHING
             }
             "idle" -> if (stage == Stage.SEARCHING) stage = Stage.LOBBY
+            // Another player to duel, in a ladder level; or, after your yes, another one to wait for.
+            "challenge" -> if (ladder && offered) {
+                challenge = Challenge(
+                    msg.optInt("id"), msg.optString("name", "?"), now() + msg.optInt("left", 15) * 1000L, msg.optBoolean("yes"),
+                )
+            }
+            "challenge_off" -> {
+                val waited = challenge?.accepted == true
+                offered = false
+                challenge = null
+                if (waited) onNobodyFree?.invoke()
+            }
             "match" -> onMatch(msg)
             "start" -> started = true
             "in" -> {
@@ -276,6 +363,8 @@ class PvpSession(
             msg.optInt("seat"), msg.optLong("boardSeed"), longArrayOf(seeds.getLong(0), seeds.getLong(1)), other.name,
             msg.optDouble("limit", Pvp.TIME_LIMIT.toDouble()).toFloat(),
         )
+        offered = false
+        challenge = null
         duel = d
         opp = other
         matchId = id

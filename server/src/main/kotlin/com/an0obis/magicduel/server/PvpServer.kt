@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -42,6 +43,16 @@ class Conn(private val ws: DefaultWebSocketSession) {
     var searchSince = 0L
     var match: Match? = null
     var seat = -1
+
+    /** Connected from a ladder level, not from the PvP screen (see [Challenges]). */
+    var ladder = false
+
+    /** In a ladder level where this player may be asked for a duel. */
+    var open = false
+
+    /** The challenge this player is in, and whether they have said yes (it holds until a duel or the end). */
+    var challenge: Challenges.Challenge? = null
+    var saidYes = false
 
     /** Set when the same player connected again: this old connection closes without leaving its match. */
     var replaced = false
@@ -112,6 +123,7 @@ class PvpServer(val store: Store, private val clock: () -> Long = System::nanoTi
     private val matches = HashMap<String, Match>()
     private var lastMatchmaking = 0L
     private val random = SecureRandom()
+    private val challenges = Challenges(store, ::startMatch)
 
     init {
         executor.scheduleAtFixedRate({
@@ -156,7 +168,21 @@ class PvpServer(val store: Store, private val clock: () -> Long = System::nanoTi
             return
         }
         when (type) {
+            // In a ladder level (5 and up) where this player may be challenged, once; or no longer.
+            "avail" -> if (conn.match == null) {
+                conn.ladder = true
+                conn.searching = false
+                if (msg.bool("on")) {
+                    if (conn.challenge == null) conn.open = true
+                } else {
+                    conn.open = false
+                }
+                lobbyChanged()
+            }
+            "answer" -> challenges.answer(conn, msg.int("id") ?: -1, msg.bool("yes"))
             "play" -> if (conn.match == null) {
+                conn.ladder = false
+                conn.open = false
                 if (!conn.searching) {
                     conn.searching = true
                     conn.searchSince = now
@@ -197,6 +223,7 @@ class PvpServer(val store: Store, private val clock: () -> Long = System::nanoTi
         conn.look = Look(name, clean(msg.str("avatar")), clean(msg.str("pack")))
         store.seen(record.id, name, System.currentTimeMillis() / 1000)
         conn.player = record.copy(name = name)
+        conn.ladder = msg.bool("ladder")
         // The same player again (a new connection after a network change, say): it takes over.
         conns[record.id]?.let { old ->
             if (old !== conn) {
@@ -228,10 +255,12 @@ class PvpServer(val store: Store, private val clock: () -> Long = System::nanoTi
     private fun loop() {
         val now = clock()
         for (m in matches.values.toSet()) m.step(now)
-        if (now - lastMatchmaking >= MATCHMAKING_NS) {
+        val pairNew = now - lastMatchmaking >= MATCHMAKING_NS
+        if (pairNew) {
             lastMatchmaking = now
             matchmake(now)
         }
+        if (challenges.step(conns.values, now, pairNew)) lobbyChanged()
     }
 
     /**
@@ -298,13 +327,14 @@ class PvpServer(val store: Store, private val clock: () -> Long = System::nanoTi
     }
 
     /**
-     * Tells every player on the PvP screen (not in a duel) how many others are there, when that
-     * number changed for them: with nobody else, the app shows "Too few players are online" instead of Play.
+     * Tells every player who isn't in a duel how many others there are to play against, when that number
+     * changed for them: the players on the PvP screen, and those in a ladder level who may be challenged.
+     * With nobody else, the app shows "Too few players are online" over Play.
      */
     private fun lobbyChanged() {
         val here = conns.values.filter { it.match == null && !it.closed }
         for (c in here) {
-            val others = here.size - 1
+            val others = here.count { it !== c && (!it.ladder || it.open) }
             if (c.lastLobby == others) continue
             c.lastLobby = others
             c.send(buildJsonObject {
@@ -365,3 +395,4 @@ class PvpServer(val store: Store, private val clock: () -> Long = System::nanoTi
 
 private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
 private fun JsonObject.int(key: String): Int? = this[key]?.jsonPrimitive?.intOrNull
+private fun JsonObject.bool(key: String): Boolean = this[key]?.jsonPrimitive?.booleanOrNull ?: false

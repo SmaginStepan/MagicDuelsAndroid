@@ -89,6 +89,43 @@ class Store(path: String) {
             )
             s.execute("CREATE INDEX IF NOT EXISTS idx_matches_p0 ON matches (player0, ended_at)")
             s.execute("CREATE INDEX IF NOT EXISTS idx_matches_p1 ON matches (player1, ended_at)")
+            // Two players whose challenge didn't become a duel: they aren't offered to each other again.
+            s.execute(
+                """
+                CREATE TABLE IF NOT EXISTS kept_apart (
+                  player0  TEXT NOT NULL,
+                  player1  TEXT NOT NULL,
+                  since    INTEGER NOT NULL,
+                  PRIMARY KEY (player0, player1)
+                )
+                """.trimIndent(),
+            )
+        }
+    }
+
+    /** The pairs of [keepApart], read once: the game thread asks about them twice a second. */
+    private val apart: MutableSet<Pair<String, String>> = db.createStatement().use { s ->
+        s.executeQuery("SELECT player0, player1 FROM kept_apart").use { r ->
+            generateSequence { if (r.next()) r.getString(1) to r.getString(2) else null }.toHashSet()
+        }
+    }
+
+    private fun pair(a: String, b: String) = if (a < b) a to b else b to a
+
+    /** True if a challenge between players [a] and [b] has come to nothing before. */
+    @Synchronized
+    fun keptApart(a: String, b: String): Boolean = pair(a, b) in apart
+
+    /** The challenge between players [a] and [b] came to nothing: they aren't offered to each other again. */
+    @Synchronized
+    fun keepApart(a: String, b: String, nowS: Long) {
+        val (first, second) = pair(a, b)
+        if (!apart.add(first to second)) return
+        db.prepareStatement("INSERT OR IGNORE INTO kept_apart (player0, player1, since) VALUES (?, ?, ?)").use { p ->
+            p.setString(1, first)
+            p.setString(2, second)
+            p.setLong(3, nowS)
+            p.executeUpdate()
         }
     }
 

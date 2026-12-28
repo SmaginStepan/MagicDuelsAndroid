@@ -38,6 +38,12 @@
     <string name="pvp_update">Actualiza el juego para jugar en línea.</string>
     <string name="pvp_waiting">Esperando a tu rival…</string>
     <string name="pvp_found">¡Rival encontrado!</string>
+    <string name="challenge_title">¡Un reto!</string>
+    <string name="challenge_msg_fmt">¡%1$s te reta a un duelo! Tu nivel te esperará.</string>
+    <string name="challenge_waiting_fmt">Esperando a %1$s…</string>
+    <string name="challenge_nobody">Ahora no hay nadie libre para un duelo</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
     <string name="practice">Práctica</string>
     <string name="practice_start">Practicar contra la IA</string>
     <string name="practice_ai">Mago IA</string>
@@ -75,6 +81,7 @@
 
     <string name="language">Idioma</string>
     <string name="sound_effects">Efectos de sonido</string>
+    <string name="duel_challenges">Retos a duelo</string>
     <string name="on">Sí</string>
     <string name="off">No</string>
     <string name="your_name">Tu nombre</string>

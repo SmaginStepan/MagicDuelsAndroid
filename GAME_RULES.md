@@ -108,7 +108,7 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   closing it goes back to the menu),
   **Continue** (shows your level and next opponent) and **PvP duel** (your league crest, league and
   rating once you have played; see PvP duels) as two big rows, and a
-  row of three: **Leaderboard**, **Shop** and **Options** (language, sound, your name, your avatar,
+  row of three: **Leaderboard**, **Shop** and **Options** (language, sound, duel challenges, your name, your avatar,
   your element pack and **Restart game**, which asks first and then goes back to level 1 with the
   tutorial; it keeps your essence, streak and unlocked avatars and packs). In a duel, the **Menu**
   button or Android Back returns to the menu (the duel pauses); Back on the menu closes the app.
@@ -278,6 +278,24 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
   the rating counting from before to after, and "Promoted: …" or "Down to …" when your league changed.
   A tap goes back to the PvP screen. Rewards are rating and league only.
 - The server's address is `pvp.url` in local.properties; without it PvP duel says online duels are coming soon.
+
+### Duel challenges (`Challenges.kt` on the server, `stepChallenge` in GameView)
+- From **level 5** on (`CHALLENGE_LEVEL`), while a level's fight is on, the game is connected to the duel
+  server, and two players who are playing at the same time both get a message over the paused level:
+  "**X is challenging you to a duel!**" with **Yes** and **No**. If both say yes, the duel starts at once
+  ("Opponent found!", 2 s), an ordinary rated PvP duel.
+- **No answer in 15 seconds** counts as no; the No button counts down.
+- After a **yes** your level goes on ("Waiting for X…") until the other player agrees. The duel then takes the
+  level's place, and after the result card the level goes on exactly where it was.
+- If the other player says no, the next free player gets the message **at once**: whoever said yes already isn't
+  asked again and only sees the new name; whoever hadn't answered gets the message with the new name.
+- A player **searching on the PvP screen** has said yes already: only the ladder player is asked. Two
+  searching players still play each other first. Ladder players who can be asked count in "Opponents online".
+- **One challenge a level**: after a no, or when nobody else is free, the next one comes in the next level at
+  the earliest. Leaving for the menu or the app going to the background counts as a no.
+- Two players whose challenge didn't become a duel are **never offered to each other again**
+  (`kept_apart` in the server's database). They can still meet when both press Play.
+- **Duel challenges** in Options turns them off (on by default); the game then doesn't connect during levels.
 
 ## Analytics (`Analytics.kt`)
 - Firebase Analytics, to see how far new players get. The game reports only these events:

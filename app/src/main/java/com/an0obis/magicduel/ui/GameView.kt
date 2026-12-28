@@ -181,8 +181,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     private var practice: PracticeDuel? = null
 
-    /** The online duel was found during practice: it begins with "Opponent found!". */
-    private var foundInPractice = false
+    /** The online duel was found during practice or in a ladder level: it begins with "Opponent found!". */
+    private var foundWhilePlaying = false
+
+    /** The online duel came from a challenge in a ladder level: afterwards that level goes on. */
+    private var duelFromLadder = false
+
+    /** The level (as [level]) in which you were last challenged: each level brings one challenge at most. */
+    private var challengedAtLevel = -1
+
+    /** The challenge the message on screen is about (it may change to the next player while it's open). */
+    private var shownChallenge = 0
 
     /** The buttons on the practice duel's result card, once it shows (empty until then). */
     private val practiceAgain = RectF()
@@ -217,6 +226,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private var language = prefs.getString(KEY_LANGUAGE, null)
         ?: Locale.getDefault().language.takeIf { it in LANGUAGES.map { l -> l.first } } ?: "en"
     private var soundOn = prefs.getBoolean(KEY_SOUND, true)
+
+    /** Other players may challenge you to a duel while you play the ladder ([stepChallenge]). */
+    private var challengesOn = prefs.getBoolean(KEY_CHALLENGES, true)
     /** Your name. A player who hasn't chosen one gets a random mage name, so nobody is "You" on the leaderboard. */
     private var playerName = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
         ?: MageNames.random(language).also { prefs.edit().putString(KEY_NAME, it).putBoolean(KEY_NAME_RANDOM, true).apply() }
@@ -403,7 +415,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     // ---- screens: the start menu (with small dialogs), the PvP screen and the duel ----
     private enum class Screen { MENU, BATTLE, PVP }
-    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER }
+    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER, CHALLENGE }
     private var screen = Screen.MENU
     private var dialog: Dialog? = null
 
@@ -566,6 +578,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         for (i in stars.indices) stars[i] = r.nextFloat()
         startBattle()
         pvp.onDuelFound = { startPvpDuel(it) }
+        pvp.onNobodyFree = {
+            if (screen == Screen.BATTLE && !versus) texts += FloatText(s(R.string.challenge_nobody), width / 2f, challengeNoteY(), Pal.TEXT_DIM, 0.32f * u, 2.6f)
+        }
         // After a reconnect the duel is rebuilt as it is now: the effects of the old copy go.
         pvp.onDuelRebuilt = { resetEffects() }
         checkDailyGift()
@@ -906,6 +921,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .putBoolean(KEY_PLAYED, played)
             .putString(KEY_LANGUAGE, language)
             .putBoolean(KEY_SOUND, soundOn)
+            .putBoolean(KEY_CHALLENGES, challengesOn)
             .putString(KEY_NAME, playerName)
             .putBoolean(KEY_NAME_RANDOM, nameIsRandom)
             .putString(KEY_AVATAR, avatar.id)
@@ -1142,7 +1158,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * Android back: close a dialog, or leave the duel or the PvP screen for the menu; in an online duel
-     * it asks whether to give up (after the result, back to the PvP screen); a practice duel goes back to
+     * it asks whether to give up (after the result, back to where it came from); a practice duel goes back to
      * the PvP screen, where the search goes on. Returns false to let the app close.
      */
     fun onBack(): Boolean = when {
@@ -1184,15 +1200,74 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         screen = Screen.MENU
     }
 
+    /**
+     * Duel challenges (PVP.md): from level [CHALLENGE_LEVEL] on, once a level's fight is on, the server may
+     * offer you to another player who is playing too, with the message "X is challenging you to a duel".
+     * One a level at most. After a yes the level goes on until the other player agrees; then the online duel
+     * takes its place, and the level waits as it was. Runs every frame, whatever is on screen.
+     */
+    private fun stepChallenge() {
+        val inLevel = challengesOn && pvp.configured && level + 1 >= CHALLENGE_LEVEL && screen == Screen.BATTLE && !versus
+        if (inLevel) {
+            val fighting = battle.started && !battle.over && !battle.playerDown
+            val waiting = pvp.challenge?.accepted == true
+            when {
+                waiting -> Unit // also over the victory card and into the next level
+                !fighting -> pvp.retract()
+                challengedAtLevel == level -> if (pvp.challenge == null) pvp.leaveLadder()
+                dialog == null && !naming -> pvp.offer()
+            }
+        } else if (pvpDuel == null) {
+            pvp.leaveLadder()
+        }
+        val asked = pvp.challenge?.takeIf { inLevel && !it.accepted }
+        when {
+            asked == null -> if (dialog == Dialog.CHALLENGE) dialog = null
+            dialog == null && !naming || dialog == Dialog.CHALLENGE && shownChallenge != asked.id -> {
+                challengedAtLevel = level
+                shownChallenge = asked.id
+                openDialog(Dialog.CHALLENGE)
+                sounds.play(Sounds.Fx.REFRESH, 0.9f)
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
+        }
+    }
+
+    /** Your answer to the challenge on screen. */
+    private fun answerChallenge(yes: Boolean) {
+        pvp.answer(yes)
+        dialog = null
+    }
+
+    /** Where notes about a challenge stand: above the wall buttons, like the hints. */
+    private fun challengeNoteY(): Float = wallButtonRect(Rules.WALL_COLUMNS.first, RectF()).top - 0.35f * u
+
+    /** After your yes: who the level is waiting for, while it goes on. */
+    private fun drawChallengeWait(c: Canvas) {
+        val name = pvp.challenge?.takeIf { it.accepted }?.name ?: return
+        if (versus || tutorial?.hint != null) return
+        val note = s(R.string.challenge_waiting_fmt, name)
+        val y = challengeNoteY()
+        text.textSize = 0.3f * u
+        val half = min(text.measureText(note), width - 2f * u) / 2f + 0.3f * u
+        rect.set(width / 2f - half, y - 0.42f * u, width / 2f + half, y + 0.22f * u)
+        fill.color = withAlpha(Pal.CARD, 235)
+        c.drawRoundRect(rect, 0.32f * u, 0.32f * u, fill)
+        fitLabel(c, note, width / 2f, y, 0.3f * u, width - 2f * u, GOLD, Paint.Align.CENTER)
+    }
+
     /** A duel was found: the duel screen shows it (over a practice duel, which ends), the other player's avatar on the right. */
     private fun startPvpDuel(d: PvpDuel) {
         if (!versus) ladderTutorial = tutorial
-        foundInPractice = practice != null
+        duelFromLadder = screen == Screen.BATTLE && !versus
+        foundWhilePlaying = practice != null || duelFromLadder
+        // Time to see "Opponent found!" before it begins.
+        if (foundWhilePlaying) pvp.readyDelay = FOUND_NOTE_MS
         practice = null
         pvpDuel = d
         pvpAvatar = Avatars.byId(pvp.opp?.avatar)
         showVersus()
-        if (foundInPractice) {
+        if (foundWhilePlaying) {
             sounds.play(Sounds.Fx.REFRESH, 0.9f)
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
@@ -1203,7 +1278,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (!versus) ladderTutorial = tutorial
         practice = PracticeDuel(s(R.string.practice_ai))
         pvpAvatar = Avatars.all.random()
-        pvp.readyDelay = FOUND_NOTE_MS
         showVersus()
         analytics.event(Analytics.PVP_PRACTICE)
     }
@@ -1227,17 +1301,23 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (pvp.stage == PvpSession.Stage.LOBBY && pvp.connected && pvp.others >= 0) pvp.play()
     }
 
-    /** The result card was closed: back to the PvP screen. */
+    /** The result card was closed: back to the PvP screen, or to the ladder level the challenge came in. */
     private fun finishPvpDuel() {
         pvp.leaveDuel()
         pvpDuel = null
+        val toLadder = duelFromLadder
         backToPvpScreen()
+        if (toLadder) {
+            pvp.close() // the next level offers itself again
+            screen = Screen.BATTLE
+        }
     }
 
     /** An online or practice duel is over or was left: the PvP screen (the ladder's duel waits as it was). */
     private fun backToPvpScreen() {
         practice = null
-        foundInPractice = false
+        foundWhilePlaying = false
+        duelFromLadder = false
         pvp.readyDelay = 0L
         tutorial = ladderTutorial
         ladderTutorial = null
@@ -1315,6 +1395,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             stepRevive(dt)
             stepFatality()
         }
+        stepChallenge()
         // The duel waits while the menu, or a popup over the duel ("Choose your avatar"), is open; an
         // online duel goes on whatever is open (the other player doesn't wait).
         val online = pvpDuel
@@ -1725,7 +1806,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             return true
         }
         if (online) {
-            // After an online duel a tap on its result card goes back to the PvP screen.
+            // After an online duel a tap on its result card goes back to the PvP screen (or your ladder level).
             if (pvp.result != null && pvpResultT > PVP_CARD_FADE + TAP_DELAY) finishPvpDuel()
             if (battle.over || pvp.result != null) return true
         }
@@ -1821,8 +1902,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val open = dialog
         if (open != null) {
             // The dialog's buttons sit where the menu's buttons were: ignore a quick double tap,
-            // so "Restart game" can't be confirmed by accident.
-            if (clock - dialogOpenedAt < DIALOG_TAP_GUARD) return
+            // so "Restart game" can't be confirmed by accident. A challenge opens in the middle of a fight,
+            // right under your taps: it waits a little longer.
+            if (clock - dialogOpenedAt < if (open == Dialog.CHALLENGE) CHALLENGE_TAP_GUARD else DIALOG_TAP_GUARD) return
             val hit = dialogButtons.entries.firstOrNull { it.value.contains(x, y) }?.key
             when {
                 hit == "restart" -> restartGame()
@@ -1832,6 +1914,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     dialog = null
                 }
                 hit == "keep" -> dialog = null
+                hit == "challenge_yes" -> answerChallenge(true)
+                hit == "challenge_no" -> answerChallenge(false)
                 hit == "ok" || hit == "close" -> closeDialog()
                 hit == "lb_retry" -> leaderboard.open(displayName())
                 hit == "avatar_open" -> {
@@ -1892,6 +1976,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     sounds.enabled = soundOn
                     save()
                 }
+                hit == "challenges" -> {
+                    challengesOn = !challengesOn
+                    save()
+                }
                 hit == "name" -> editName()
                 hit == "privacy_policy" -> openPrivacyPolicy()
                 hit == "privacy_choices" -> showPrivacyOptions?.invoke()
@@ -1900,8 +1988,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 hit == "collect" -> collectGift()
                 hit == "revive" -> startRevive()
                 hit != null && hit.startsWith("pack_") -> buyPack(hit.removePrefix("pack_").toInt())
-                // The daily gift and the revive popup wait for their buttons.
-                open == Dialog.DAILY || open == Dialog.REVIVE -> Unit
+                // The daily gift, the revive popup and a challenge wait for their buttons.
+                open == Dialog.DAILY || open == Dialog.REVIVE || open == Dialog.CHALLENGE -> Unit
                 // A tap outside the card closes it ("coming soon" cards close on any tap).
                 open == Dialog.SHOP || open == Dialog.UNLOCK -> if (!dialogCard.contains(x, y)) closeDialog()
                 open == Dialog.RESTART -> if (!dialogCard.contains(x, y)) openDialog(Dialog.OPTIONS)
@@ -2007,6 +2095,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         drawTexts(c)
         drawHand(c)
         drawTutorial(c)
+        drawChallengeWait(c)
         drawBanner(c)
         when {
             pvpDuel != null -> drawPvpOverlay(c)
@@ -3604,12 +3693,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /**
      * Closes the open popup: the restart question and an avatar choice opened from Options go back to
      * Options, the element pack choice to where it was opened (Options or the avatar choice); closing the
-     * daily gift collects it.
+     * daily gift collects it, and closing a challenge says no.
      * The revive popup stays until you revive (Back steps out to the menu).
      */
     private fun closeDialog() {
         if (dialog == Dialog.DAILY) {
             collectGift()
+            return
+        }
+        if (dialog == Dialog.CHALLENGE) {
+            answerChallenge(false)
             return
         }
         dialog = when {
@@ -3702,7 +3795,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Options: language, sound effects on/off, your name, avatar and element pack, the privacy policy
+     * Options: language, sound effects on/off, duel challenges on/off, your name, avatar and element pack, the privacy policy
      * (and "Privacy choices" where ads need consent), and "Restart game" (with its own confirmation).
      * Changes apply and are saved at once.
      */
@@ -3713,7 +3806,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val avatarH = 3.6f * u
         val packH = 1.3f * u
         val creditH = 0.45f * u
-        val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + 2 * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u +
+        val rows = if (pvp.configured) 3 else 2 // sound, duel challenges, name
+        val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + rows * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u +
             rowH + 0.3f * u + rowH + 0.35f * u + rowH + creditH + pad
         val cx = width / 2f
         val cy = height / 2f
@@ -3741,13 +3835,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         y += rowH + 0.35f * u
 
-        // Sound effects on/off and your name: a label on the left, a button on the right.
+        // Sound effects and duel challenges on/off, and your name: a label on the left, a button on the right.
         val bw = 2.6f * u
         label(c, s(R.string.sound_effects), x0, y + rowH / 2f + 0.1f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
         val sound = RectF(x1 - bw, y, x1, y + rowH)
         drawButton(c, sound, s(if (soundOn) R.string.on else R.string.off), null, primary = soundOn, small = true)
         dialogButtons["sound"] = sound
         y += rowH + 0.3f * u
+        if (pvp.configured) {
+            label(c, s(R.string.duel_challenges), x0, y + rowH / 2f + 0.1f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
+            val duels = RectF(x1 - bw, y, x1, y + rowH)
+            drawButton(c, duels, s(if (challengesOn) R.string.on else R.string.off), null, primary = challengesOn, small = true)
+            dialogButtons["challenges"] = duels
+            y += rowH + 0.3f * u
+        }
         label(c, s(R.string.your_name), x0, y + rowH / 2f + 0.1f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
         val name = RectF(x1 - bw, y, x1, y + rowH)
         drawButton(c, name, displayName(), null, primary = false, small = true)
@@ -4097,6 +4198,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val (title, message) = when (d) {
             Dialog.RESTART -> s(R.string.restart_q) to s(R.string.restart_msg)
             Dialog.SURRENDER -> s(R.string.give_up_q) to s(R.string.give_up_msg)
+            Dialog.CHALLENGE -> s(R.string.challenge_title) to s(R.string.challenge_msg_fmt, pvp.challenge?.name ?: "")
             else -> s(R.string.pvp_title) to s(R.string.pvp_msg)
         }
         val w = min(width - 1.6f * u, 7f * u)
@@ -4123,6 +4225,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             drawButton(c, no, s(if (restart) R.string.cancel else R.string.keep_fighting), null, primary = false, small = true)
             dialogButtons[if (restart) "restart" else "give_up"] = yes
             dialogButtons[if (restart) "cancel" else "keep"] = no
+        } else if (d == Dialog.CHALLENGE) {
+            val half = (w - 0.9f * u) / 2f
+            val no = RectF(card.left + 0.3f * u, bTop, card.left + 0.3f * u + half, bTop + 0.8f * u)
+            val yes = RectF(card.right - 0.3f * u - half, bTop, card.right - 0.3f * u, bTop + 0.8f * u)
+            // No answer counts as no: that button counts the seconds down.
+            drawButton(c, no, s(R.string.no) + "  ${pvp.challengeLeft}", null, primary = false, small = true)
+            drawButton(c, yes, s(R.string.yes), null, primary = true, small = true)
+            dialogButtons["challenge_no"] = no
+            dialogButtons["challenge_yes"] = yes
         } else {
             val ok = RectF(cx - 1.4f * u, bTop, cx + 1.4f * u, bTop + 0.8f * u)
             drawButton(c, ok, s(R.string.ok), null, primary = false, small = true)
@@ -4368,7 +4479,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             r != null || battle.over -> return
             pvp.reconnecting -> s(R.string.pvp_reconnecting)
             away >= 0 -> s(R.string.pvp_opponent_away_fmt, away)
-            !pvp.started -> s(if (foundInPractice) R.string.pvp_found else R.string.pvp_waiting)
+            !pvp.started -> s(if (foundWhilePlaying) R.string.pvp_found else R.string.pvp_waiting)
             else -> return
         }
         val cy = fieldTop + 2.5f * fu
@@ -4380,7 +4491,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /**
      * An online duel's result: your league crest, Victory / Defeated / Draw / "Duel called off", why it
      * ended, and your rating counting from before to after (with a note when your league changed). A
-     * win pops in over a sunburst with confetti. A tap goes back to the PvP screen.
+     * win pops in over a sunburst with confetti. A tap goes back to the PvP screen (or your ladder level).
      */
     private fun drawPvpResult(c: Canvas, r: PvpSession.Result) {
         val t = pvpResultT
@@ -5406,6 +5517,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_PLAYED = "played"
         const val KEY_LANGUAGE = "language"
         const val KEY_SOUND = "sound"
+        const val KEY_CHALLENGES = "duelChallenges"
         const val KEY_NAME = "playerName"
         const val KEY_AVATAR = "avatar"
         const val KEY_NAME_ASKED = "nameAsked"
@@ -5517,6 +5629,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val REFRESH_GAP = 0.3f
         const val QUEUE_SHIFT_TIME = 0.35f
         const val DIALOG_TAP_GUARD = 0.4f
+
+        /** Other players can challenge you from this level (as shown) on, and how long a challenge ignores taps. */
+        const val CHALLENGE_LEVEL = 5
+        const val CHALLENGE_TAP_GUARD = 0.8f
         const val CANCEL_FADE_IN = 0.15f
 
         /** Training dummy sprite height relative to the enemy avatar height, and its hit animation speed. */

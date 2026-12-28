@@ -38,6 +38,12 @@
     <string name="pvp_update">Обновите игру, чтобы играть онлайн.</string>
     <string name="pvp_waiting">Ждём соперника…</string>
     <string name="pvp_found">Соперник найден!</string>
+    <string name="challenge_title">Вызов!</string>
+    <string name="challenge_msg_fmt">%1$s вызывает вас на дуэль! Ваш уровень подождёт.</string>
+    <string name="challenge_waiting_fmt">Ждём: %1$s…</string>
+    <string name="challenge_nobody">Сейчас нет свободных соперников</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
     <string name="practice">Тренировка</string>
     <string name="practice_start">Тренировка с ИИ</string>
     <string name="practice_ai">Маг-ИИ</string>
@@ -75,6 +81,7 @@
 
     <string name="language">Язык</string>
     <string name="sound_effects">Звуковые эффекты</string>
+    <string name="duel_challenges">Вызовы на дуэль</string>
     <string name="on">Вкл</string>
     <string name="off">Выкл</string>
     <string name="your_name">Ваше имя</string>

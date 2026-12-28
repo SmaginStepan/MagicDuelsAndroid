@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 /**
  * The connection to the PvP duel server (PVP.md, server/): this phone's identity (a player id and a
  * secret token the server issued, kept in [prefs]) and one WebSocket, open while the PvP screen or an
- * online duel is up. After a drop it connects again by itself until [close]. Every [Listener] call
+ * online duel is up, or while a ladder level waits for a challenge. After a drop it connects again by itself until [close]. Every [Listener] call
  * runs on the main thread.
  */
 class PvpClient(baseUrl: String, private val prefs: SharedPreferences) {
@@ -59,6 +59,12 @@ class PvpClient(baseUrl: String, private val prefs: SharedPreferences) {
 
     private var socket: WebSocket? = null
     private var wanted = false
+
+    /**
+     * After failed attempts, try again less and less often (up to [RETRY_PATIENT_MS]): for a connection the
+     * player isn't waiting for (challenges in a ladder level, maybe played offline).
+     */
+    var patient = false
 
     /** Bumped by every new attempt and by [close]: callbacks of an older socket are ignored. */
     private var generation = 0
@@ -200,7 +206,7 @@ class PvpClient(baseUrl: String, private val prefs: SharedPreferences) {
             if (was) listener?.onDisconnected()
             if (!wanted) return@post
             // Quickly at first (a duel waits only 20 s for a dropped player), then every few seconds.
-            val delay = (RETRY_FIRST_MS shl retries.coerceAtMost(3)).coerceAtMost(RETRY_MAX_MS)
+            val delay = (RETRY_FIRST_MS shl retries.coerceAtMost(8)).coerceAtMost(if (patient) RETRY_PATIENT_MS else RETRY_MAX_MS)
             retries++
             generation++
             val next = generation
@@ -214,6 +220,7 @@ class PvpClient(baseUrl: String, private val prefs: SharedPreferences) {
         private const val PING_MS = 2000L
         private const val RETRY_FIRST_MS = 500L
         private const val RETRY_MAX_MS = 4000L
+        private const val RETRY_PATIENT_MS = 60_000L
         private val JSON = "application/json; charset=utf-8".toMediaType()
     }
 }

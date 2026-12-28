@@ -43,7 +43,9 @@ import kotlin.random.Random
  * [minGap]–[maxGap] seconds of duel time, and queues again after each duel. It runs its copy of the
  * duel exactly as the phone does ([PvpDuel]) and sends the same checksums.
  *
- *   server/build/install/pvp-server/bin/pvp-server-bot <url> [name] [games]
+ *   server/build/install/pvp-server/bin/pvp-server-bot <url> [name] [games] [play|yes|no]
+ *
+ * With yes or no it plays a ladder player instead of searching: it may be challenged, and gives that answer.
  *
  * <url> is the server's HTTP address, e.g. http://localhost:8092 or https://scores.preferansmaster.com/pvp.
  * Its identity is kept in testbot-<name>.json in the working directory.
@@ -52,6 +54,7 @@ fun main(args: Array<String>) = runBlocking {
     val base = (args.getOrNull(0) ?: "http://localhost:8092").trimEnd('/')
     val name = args.getOrNull(1) ?: "Test Bot"
     val games = args.getOrNull(2)?.toIntOrNull() ?: Int.MAX_VALUE
+    val answer = args.getOrNull(3)?.takeIf { it == "yes" || it == "no" }
     val client = HttpClient(CIO) { install(WebSockets) }
     val idFile = File("testbot-${name.replace(Regex("[^A-Za-z0-9]"), "_")}.json")
     val identity = if (idFile.exists()) {
@@ -63,7 +66,7 @@ fun main(args: Array<String>) = runBlocking {
         }.bodyAsText()
         Json.parseToJsonElement(reply).jsonObject.also { idFile.writeText(it.toString()) }
     }
-    val bot = TestBot(identity.str("player_id")!!, identity.str("token")!!, name, games)
+    val bot = TestBot(identity.str("player_id")!!, identity.str("token")!!, name, games, answer = answer)
     val wsUrl = base.replaceFirst(Regex("^http"), "ws") + "/v1/ws"
     while (bot.played < games) {
         try {
@@ -83,6 +86,8 @@ class TestBot(
     private val games: Int,
     private val minGap: Float = 1.5f,
     private val maxGap: Float = 4f,
+    /** "yes" or "no": a ladder player who gives this answer to challenges; null searches on the PvP screen. */
+    private val answer: String? = null,
 ) {
     var played = 0
         private set
@@ -111,7 +116,11 @@ class TestBot(
         var queued = false
         suspend fun play() {
             queued = true
-            send(buildJsonObject { put("t", "play") })
+            if (answer == null) send(buildJsonObject { put("t", "play") })
+            else send(buildJsonObject {
+                put("t", "avail")
+                put("on", true)
+            })
         }
         send(buildJsonObject {
             put("t", "hello")
@@ -121,6 +130,7 @@ class TestBot(
             put("avatar", "mage")
             put("pack", "classic")
             put("v", PvpServer.PROTOCOL)
+            if (answer != null) put("ladder", true)
         })
         for (frame in ws.incoming) {
             if (frame !is Frame.Text) continue
@@ -132,6 +142,18 @@ class TestBot(
                 }
                 "lobby" -> println("$name: ${msg.int("others")} other(s) on the PvP screen")
                 "searching" -> println("$name: searching")
+                "challenge" -> {
+                    println("$name: challenge ${msg.int("id")} by ${msg.str("name")}" + if (msg.str("yes") == "true") " (waiting)" else ", answer $answer")
+                    if (msg.str("yes") != "true") {
+                        delay(ANSWER_DELAY)
+                        send(buildJsonObject {
+                            put("t", "answer")
+                            put("id", msg.int("id"))
+                            put("yes", answer == "yes")
+                        })
+                    }
+                }
+                "challenge_off" -> println("$name: no duel this time")
                 "match" -> {
                     queued = false
                     val seat = msg.int("seat")!!
@@ -186,6 +208,11 @@ class TestBot(
                 }
             }
         }
+    }
+
+    private companion object {
+        /** How long (ms) the bot takes to answer a challenge. */
+        const val ANSWER_DELAY = 6000L
     }
 
     /** A random tap when it's time for one: mostly spells, now and then walls or Refresh all. */
