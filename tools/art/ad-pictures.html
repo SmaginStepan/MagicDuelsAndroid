@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><meta charset="utf-8"><body style="margin:0;background:#000;overflow:hidden"><canvas id="c" style="display:block"></canvas><script>
+// Draws one ad picture (make-ad-pictures.ps1 opens this page in Chrome): ?k=mages|rayo|muro&w=1200&h=628
+const R=new URL('../../',location.href.split('?')[0]).href;
+const q=new URLSearchParams(location.search),K=q.get('k'),W=+q.get('w'),H=+q.get('h');
+const c=document.getElementById('c');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+const load=p=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(p);i.src=R+p});
+const cv=(w,h)=>{const x=document.createElement('canvas');x.width=w;x.height=h;return x};
+// Cuts a figure from its plain background: flood fill from the border, then a soft edge.
+function cut(img,white){const w=img.width,h=img.height,x=cv(w,h),t=x.getContext('2d');t.drawImage(img,0,0);const d=t.getImageData(0,0,w,h),p=d.data;
+ const keep=new Path2D('M150 72 L205 128 L214 152 L206 190 L171 240 L156 216 L141 180 L137 150 Z');
+ const bg=new Uint8Array(w*h),st=[];const is=i=>{const r=p[i*4],a=p[i*4+1],b=p[i*4+2];return white?Math.min(r,a,b)>=238&&!t.isPointInPath(keep,i%w,i/w|0):Math.max(r,a,b)<=(i/w>655?23:13)};
+ const push=i=>{if(!bg[i]&&is(i)){bg[i]=1;st.push(i)}};
+ for(let i=0;i<w;i++){push(i);push((h-1)*w+i)}for(let j=0;j<h;j++){push(j*w);push(j*w+w-1)}
+ while(st.length){const i=st.pop(),X=i%w;if(X>0)push(i-1);if(X<w-1)push(i+1);if(i>=w)push(i-w);if(i<w*(h-1))push(i+w)}
+ const A=new Float32Array(w*h).fill(1);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=j*w+i;if(bg[n]){A[n]=0;continue}
+  let near=false,dark=255;for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const I=i+u,J=j+v;if(I<0||J<0||I>=w||J>=h)continue;const m=J*w+I;if(bg[m]){if(Math.abs(u)<=2&&Math.abs(v)<=2)near=true}else dark=Math.min(dark,Math.min(p[m*4],p[m*4+1],p[m*4+2]))}
+  if(!near)continue;const mn=Math.min(p[n*4],p[n*4+1],p[n*4+2]),mx=Math.max(p[n*4],p[n*4+1],p[n*4+2]);
+  if(white){if(dark<120)A[n]=Math.max(0,Math.min(1,(255-mn)/(255-dark)))}else A[n]=Math.min(1,mx/45)}
+ if(!white){// the red light around the spear: see-through glow instead of a black patch; the ground fades out
+  let fr=[];const seen=new Uint8Array(w*h);for(let n=0;n<w*h;n++)if(bg[n])fr.push(n);
+  for(let s=0;s<70&&fr.length;s++){const nx=[];for(const n of fr){const X=n%w;for(const m of [X>0?n-1:-1,X<w-1?n+1:-1,n-w,n+w]){if(m<0||m>=w*h||seen[m]||bg[m])continue;const r=p[m*4],o=Math.max(p[m*4+1],p[m*4+2]);if(r<190&&r>1.5*o){seen[m]=1;nx.push(m)}}}fr=nx}
+  for(let n=0;n<w*h;n++){if(seen[n]){const r=p[n*4],k=255/Math.max(r,1);A[n]=Math.min(1,r/190);for(let j=0;j<3;j++)p[n*4+j]=Math.min(255,p[n*4+j]*k)}const Y=n/w;if(Y>660)A[n]*=Math.max(0,1-(Y-660)/28)}}
+ else for(let n=0;n<w*h*4;n++)if(n%4<3)p[n]=255*Math.pow(p[n]/255,A[n>>2]<1?1:.74);
+ for(let n=0;n<w*h;n++){const a=A[n];if(white&&a>0&&a<1)for(let k=0;k<3;k++)p[n*4+k]=Math.max(0,Math.min(255,(p[n*4+k]-255*(1-a))/a));p[n*4+3]=Math.round(a*255)}
+ t.putImageData(d,0,0);return x}
+function figure(f,x,y,h,glow,bright=1,flip=false){const w=h*f.width/f.height;g.save();g.translate(x,y-h*.055);g.scale(1,.13);const sh=g.createRadialGradient(0,0,0,0,0,w*.5);sh.addColorStop(0,'rgba(2,1,8,.85)');sh.addColorStop(1,'rgba(2,1,8,0)');g.fillStyle=sh;g.fillRect(-w*.5,-w*.5,w,w);g.restore();g.save();g.translate(x,y);if(flip)g.scale(-1,1);
+ g.shadowColor=glow;g.shadowBlur=h*0.05;g.filter=`brightness(${bright})`;g.drawImage(f,-w/2,-h,w,h);if(!glow.startsWith("rgba(255")){g.shadowBlur=h*0.02;g.drawImage(f,-w/2,-h,w,h)}g.restore()}
+function title(txt,x,y,size,align='center'){const lines=txt.split('|');g.save();g.font=`bold ${size}px Georgia`;g.textAlign=align;g.lineJoin='round';
+ lines.forEach((l,i)=>{const Y=y+i*size*1.12;for(const [lw,a] of [[.34,.35],[.22,.45],[.12,.6]]){g.lineWidth=size*lw;g.strokeStyle=`rgba(6,3,18,${a})`;g.strokeText(l,x,Y)}
+ const gr=g.createLinearGradient(0,Y-size*.8,0,Y+size*.15);gr.addColorStop(0,'#fff4d6');gr.addColorStop(1,'#e8b25c');g.fillStyle=gr;g.fillText(l,x,Y)});g.restore()}
+function night(){const b=g.createLinearGradient(0,0,0,H);b.addColorStop(0,'#0d0a26');b.addColorStop(1,'#241040');g.fillStyle=b;g.fillRect(0,0,W,H);
+ let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<70;i++){g.fillStyle=`rgba(200,200,235,${.15+r()*.3})`;g.beginPath();g.arc(r()*W,r()*H,1+r()*2.6,0,7);g.fill()}}
+// A part of a real screenshot, its edges melting into the background.
+function shot(img,sx,sy,sw,sh,dx,dy,dw,dh,f){const x=cv(Math.round(dw),Math.round(dh)),t=x.getContext('2d');t.imageSmoothingQuality='high';t.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);t.globalCompositeOperation='destination-in';
+ for(const [a,b,X1,Y1] of [[f.l||0,0,1,0],[f.r||0,1,1,0],[f.t||0,0,0,1],[f.b||0,1,0,1]]){if(!a)continue;const L=X1?dw:dh,s=b?L:0,e=b?L-a:a;const gr=X1?t.createLinearGradient(s,0,e,0):t.createLinearGradient(0,s,0,e);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'#000');t.fillStyle=gr;t.fillRect(0,0,dw,dh)}
+ g.drawImage(x,dx,dy)}
+const wide=W>H*1.3,tall=H>W*1.1;
+(async()=>{
+ if(K=='mages'){const [s,m,b]=await Promise.all([load('art/icon/originals/sigil.png'),load('art/avatars/originals/mage.png'),load('art/enemies/anim/bot_42/cast1/frame_00.png')]);
+  g.save();g.translate(W,0);g.scale(-1,1);if(wide){const sh=1024*H/W;g.drawImage(s,0,580-sh/2,1024,sh,0,0,W,H)}else{const k=tall?H:W*1.05;g.drawImage(s,(W-k)/2,(H-k)/2+(tall?0:20),k,k)}g.restore();
+  const v=g.createRadialGradient(W/2,H*.55,Math.min(W,H)*.25,W/2,H*.55,Math.max(W,H)*.75);v.addColorStop(0,'rgba(5,4,14,0)');v.addColorStop(1,'rgba(5,4,14,.75)');g.fillStyle=v;g.fillRect(0,0,W,H);
+  const M=cut(m,true),B=cut(b,false);
+  if(wide){figure(M,205,H+22,590,'rgba(90,160,255,.75)',1);figure(B,W-215,H+10,585,'rgba(255,60,50,.22)',1.1);title('Duelo de magos',W/2,92,68)}
+  else if(tall){figure(M,320,H-60,880,'rgba(90,160,255,.75)',1);figure(B,W-325,H-60,880,'rgba(255,60,50,.22)',1.1);title('Duelo|de magos',W/2,190,150)}
+  else{figure(M,300,H-10,800,'rgba(90,160,255,.75)',1);figure(B,W-315,H-10,800,'rgba(255,60,50,.22)',1.1);title('Duelo de magos',W/2,165,124)}}
+ if(K=='rayo'){const s=await load('art/store/screenshots/raw/lightning.png');night();
+  if(wide){const h=H,w=h*1080/1390;shot(s,0,20,1080,1390,W-w-30,0,w,h,{l:26,r:20,t:4,b:14});title('Combina 3|y lanza|hechizos',62,222,104,'left')}
+  else if(tall){shot(s,0,20,1080,1390,60,0,1080,1390*1080/1080,{l:26,r:26,b:20,t:4});g.fillStyle='rgba(0,0,0,0)';title('Combina 3 y ataca',W/2,H-42,104)}
+  else{const h=1075,w=h*1080/1390;shot(s,0,20,1080,1390,(W-w)/2,0,w,h,{l:26,r:26,t:4,b:20});title('Combina 3 y ataca',W/2,H-42,104)}}
+ if(K=='muro'){const s=await load('art/store/screenshots/raw/duel.png');night();
+  if(wide){const h=1080*H/W;shot(s,0,676,1080,h,0,0,W,H,{});const b=g.createLinearGradient(0,H-190,0,H);b.addColorStop(0,'rgba(10,5,28,0)');b.addColorStop(.55,'rgba(10,5,28,.85)');b.addColorStop(1,'rgba(10,5,28,.95)');g.fillStyle=b;g.fillRect(0,H-190,W,190);title('¿Bloqueas o atacas?',W/2,H-34,78)}
+  else if(tall){shot(s,0,20,1080,1390,60,0,1080,1390,{l:0,r:26,b:20,t:4});title('¿Bloqueas o atacas?',W/2,H-42,96)}
+  else{const y=560,h=860;shot(s,0,y,1080,h,0,190,W,h*W/1080,{t:40,b:20});title('¿Bloqueas o atacas?',W/2,132,98)}}
+ document.title='done'})().catch(e=>{document.title='failed '+e;g.fillStyle='red';g.fillRect(0,0,W,H)});
+</script></body></html>
