@@ -138,6 +138,8 @@ Pero tu rival también lanza hechizos, y puedes ver sus cinco siguientes. Descif
     the EEA, the UK and Switzerland there is no consent form. Sent for review on Dec 25 together with 0.2.5.
   - 0.2.7 (duel challenges) needs no change: the display name, the player id and who declined whom are Name, User IDs
     and App interactions for app functionality, all declared already (checked against the live form on Dec 28).
+  - 0.2.8 (duel of the day) needs no change either: a day's result goes to the leaderboard server like the highest level
+    does, the new statistics are App interactions, and the reminder is planned on the phone and sends nothing.
   - Shared with third parties: the advertising ID, approximate location, app interactions and diagnostics go
     to Google AdMob (advertising). Nothing is sold.
   - Encrypted in transit: Yes (HTTPS/WSS). Can users request deletion: Yes, by email (the privacy policy says how).
@@ -214,7 +216,9 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   moves the paid avatars', rivals 4–10's and element packs' animations into a second asset pack, `extraanims`,
   so the app's own download falls from 82.5 to 34.8 MB; versionCode 10 / 0.2.7 (Dec 28) teaches walls and Refresh all
   in a guided level 2, and adds duel challenges from level 5 on (the duel server and the new privacy policy went
-  online first). Every upload needs a higher versionCode.
+  online first); versionCode 11 / 0.2.8 (Dec 30) adds the duel of the day with its reminder (new permissions: notifications,
+  asked for only when the player wants the reminder, and starting after a reboot; the new privacy policy has to go online
+  first), the hit for clearing the field, and quicker opponents. Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -402,5 +406,30 @@ Para quienes empiezan: el nivel 2 ahora te enseña paso a paso a usar los muros 
 <es-419>
 Retos a duelo: a partir del nivel 5, otro jugador puede retarte mientras juegas. Si aceptas, empieza el duelo en línea y tu nivel te espera hasta que vuelvas. Puedes desactivar los retos en Opciones.
 Para quienes empiezan: el nivel 2 ahora te enseña paso a paso a usar los muros y Renovar todo.
+</es-419>
+```
+
+- Release notes for 0.2.8 (versionCode 11):
+
+```
+<en-US>
+Duel of the day: from level 4 on, a special opponent waits for you every day, the same for all players. Win to get 3 essence, and try to do it with the fewest spells. If you like, the game reminds you the next day.
+New rule in single play: leave 5 globes or fewer on the field, and they hit your opponent for 30 while a new field falls in. Careful, your opponent can do it too.
+Opponents also cast a little quicker.
+</en-US>
+<ru-RU>
+Дуэль дня: с 4 уровня каждый день вас ждёт особый соперник, одинаковый для всех игроков. За победу — 3 эссенции, а лучший тот, кому хватило меньше заклинаний. По желанию игра напомнит о дуэли на следующий день.
+Новое правило одиночной игры: оставьте на поле 5 сфер или меньше, и они ударят соперника на 30, а на поле упадут новые. Осторожно: соперник тоже так может.
+Соперники колдуют чуть быстрее.
+</ru-RU>
+<es-ES>
+Duelo del día: desde el nivel 4, cada día te espera un rival especial, igual para todos los jugadores. Gana y llévate 3 de esencia, e inténtalo con los menos hechizos posibles. Si quieres, el juego te avisa al día siguiente.
+Nueva regla para un jugador: deja 5 esferas o menos en el campo y golpearán a tu rival por 30 mientras cae un campo nuevo. Ojo: tu rival también puede hacerlo.
+Además, los rivales lanzan hechizos algo más rápido.
+</es-ES>
+<es-419>
+Duelo del día: desde el nivel 4, cada día te espera un rival especial, igual para todos los jugadores. Gana y llévate 3 de esencia, e inténtalo con los menos hechizos posibles. Si quieres, el juego te avisa al día siguiente.
+Nueva regla para un jugador: deja 5 esferas o menos en el campo y golpearán a tu rival por 30 mientras cae un campo nuevo. Ojo: tu rival también puede hacerlo.
+Además, los rivales lanzan hechizos algo más rápido.
 </es-419>
 ```

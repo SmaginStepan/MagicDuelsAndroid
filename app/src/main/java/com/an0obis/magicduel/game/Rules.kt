@@ -110,7 +110,7 @@ object Rules {
     /**
      * Whoever clears the field (their explosions leave no more than [FEW_GLOBES] globes) hits the other side for this
      * much on top of the explosions: the last globes fly at it, walls and all else goes, and then a new field
-     * falls in ([Battle.clearHits]: levels from 3 on and the duel of the day).
+     * falls in ([Battle.clearHits]: levels from 2 on and the duel of the day).
      */
     const val CLEAR_DAMAGE = 30
 
