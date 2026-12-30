@@ -62,6 +62,29 @@ class Board(val rows: Int = Rules.ROWS, val cols: Int = Rules.COLS) {
 
     fun isEmpty(row: Int, col: Int): Boolean = cells[row][col] == null && !walls[row][col]
 
+    /** How many globes there are (walls don't count). */
+    val globeCount: Int get() = cells.sumOf { row -> row.count { it != null } }
+
+    /** True if there is nothing on the field: no globe and no wall. */
+    fun isClear(): Boolean = (0 until rows).all { r -> (0 until cols).all { isEmpty(r, it) } }
+
+    /** Takes every globe and wall off the field. */
+    internal fun clear() {
+        for (r in 0 until rows) for (c in 0 until cols) {
+            cells[r][c] = null
+            walls[r][c] = false
+        }
+    }
+
+    /** The globes of [other] (a field of the same size, without walls) fall into this empty field from above it. */
+    internal fun dropIn(other: Board) = other.forEachGlobe { r, c, g ->
+        g.fromCol = c.toFloat()
+        g.fromRow = (r - rows).toFloat()
+        g.drawCol = g.fromCol
+        g.drawRow = g.fromRow
+        cells[r][c] = g
+    }
+
     /**
      * Conjures walls for [owner] in every empty cell of [col]. Returns those cells (top to bottom);
      * none if the column is already full.

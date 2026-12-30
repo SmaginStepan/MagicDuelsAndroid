@@ -1,0 +1,364 @@
+1a 4b 4a
+1b 3b 1a 2b
+2b 3a 4a
+2b 3c 3b
+4c 3a 2c 3b
+2a 3b 1b
+1a 1b 4a 1b
+4c R 3a
+2b 4a 2c 4c
+1c 3a 3b
+3a 4a 3b
+4a 1c 3c
+1b 3b 4a
+4a 1c 1a 3a
+1a 3c 3a
+4c 2a 4a
+2a 4b 4a
+3a 3c 1c
+4b 3a 4a
+2c 4c 3a
+1a 4a 2c 2a 4a
+4a 3c 2a
+2c 3c 3a
+2a 3c #2 3a
+3c 3b 1b
+1b 5b 2b
+3b 4c 1b
+3b R 4b 2a
+#3 2c 3a 4a
+2a 2a 2c
+4a 2b 3b 4b
+2c 3a 2b
+3a 2b 3a
+1c 3a 1c 3c
+3a 3b 1c 3c
+R 4b 3b 3a 3a
+R 4b 4c 5a
+3c 4b 4a
+3c 2a 3b
+1a 4a 4a
+2b 3c 4b
+2a 3c 3c
+1c 2c 3a
+2b 4b 1b
+3a R 3c
+3a 2b 3a
+3a 1b R 2b 3c
+5b #2 3c 3b
+R 2c 1c 4b
+4c 1c 4c
+4a 3a 4a
+4c 1c 3c
+1c 3b 4b
+2a 4c 4a
+5a 4a 1c
+2c 4b 4a
+2a 4a 4a
+2b 4b 3b
+4b 2c 2b 3a
+2a 3b 3a
+4a 3a 3b
+4b R 3a
+4c 1b 5a
+3c 4a 1a 2a
+#3 4a 3a
+3c 3c 4c
+2a 3a 3a
+3a 1a 4a
+#2 1a 5b
+R 4b 1b 3b R 2b 2b
+4c 2c 1c 4c
+3a 3a 1a
+1c 3b 3a 1b
+2a 4a 3a
+1a 3b 2b
+2a 1a 3a
+3c 3a 3c
+2a 1c 2c
+3a 3b 4a
+1a 3a 2b 3a 4a
+2c 1a 3b
+2a 1c 3a
+4c 2a 4b
+3c 4a 4a
+2a 4c 1a
+#3 4b 4a
+4a 2b 2b
+3c 2b 4a
+3a 4a 4a
+#2 5a 3a
+3a 3c 3c
+4a R 3c
+4b 3b 4a 3c
+4c 1b 1c 3a
+3b 2a R 2b
+2a 1a 4a
+3a 3a 2c
+3a 3a 3c
+1c 4c 3a
+1c 2a 3b
+4c 1a 3a
+2a 2c 3c
+3a 3b 4a
+1b 2a 4c
+3c 2a 2a
+4c 3b 5c
+4c 3a 3a
+2b 4a 2a
+3a #3 2b
+4c 4a 3a
+5a 1a 4a
+3b 3c 4a
+#4 2b 3c 3c
+4a 1a 4a
+3c 3b 2a 3a
+3c #2 1a 1b 4c 4a
+4b 3a 1a
+2b 3a 3a
+3b 2b 3b
+3c 2c 3c 1c
+4a 3b 3c 3a
+4c 1c 3a 4b
+R 2a 3a
+2b 4a 1b 1a
+1c 3c 4a
+2a #2 2b
+2b 1a 4a
+4b 1b 2c
+3c 2b 5c
+1b R 1a
+4b 1b 3b
+4a 5c 4c 1a
+3a 3b 3b 3a 3b 4b
+4a 4a 2a
+3a 3b 4a
+2a 4b 2c 4a
+3c 4c 2b
+4b 3a 4b
+4a 1c 5c
+2c 1a 3c 3a 1c
+1c 3c 2c
+4a 3a 5a
+2a 1a 5b
+3b #3 2b
+4b 2c 3a
+5c 3a 4a 4b
+3a 4b 1c 1c
+4a 1a 3c 3a
+3b 1a 3a
+1b 3a 4a
+3b 1b 4a 4c
+#3 2a 4a
+2a 3b 2b 3b
+3b 3a 3b
+3b 2b 3a
+3a 1a 4a
+1a 4a 3b 4a
+3c 2c 2c 1b
+4a 2b 3a
+5c 1c 3a
+3b 3b 4b 5a
+4c 2c 2a 4c
+4a 1a 1a
+#4 2b 4b
+3a 1a 5b
+4a 3a 4a
+1b 5a 4a 1c
+R 4b 3a
+4a 1c 1a
+3a 4a 2c
+3b 3c 1a 4b
+#2 3c 3a
+3b #2 2a
+2c 4b 4a
+2c 5c 5c
+3b 2b 2c
+3c 1a 1a
+3a 1b 1a
+1a 2a 1a 2a
+#4 3c 3a
+2c 4a 2a
+3b #4 4a 2a 4b
+3a 4a 4a
+#2 4c 3b
+R 4a 1b
+#2 3a 2a
+1a 2c 1a 3a
+2a 3a 3a
+2a 1b 3a
+1b 4c 3a 3a
+2a 5a 4c
+1a 2a 4b
+2c 2c 3a 3a
+#3 4a 3a
+4b 5c 3c 4a
+3a 2b 2c
+#2 4a 1b
+2c 2a 4b
+4a #4 3c 4b
+3a 2a 4a
+3b 2a 1b
+1c 4a 1a
+4a 1a 1b 1c
+R 2c 3c 4a
+3b 2b 4b
+1c 1a 2a
+2a 5a 4b
+4c 1b 3b 2a
+3a 3b 4a
+#2 3c 1a
+4b 2b #3 3a
+3c 4b 2b
+1a 3a 4a
+2a 3b 3a
+R 3b 3b
+1c 4b 2c
+#3 3a 4a
+4c 4b 5b 3b
+4c 3b 4b 3c
+3c 2a 2b 1a
+#3 1c 4a
+4a 3a 3c 3c
+5c 5b 3a
+4a #2 3a
+4a 1a 1c 3a
+4a R 4b
+4a 1a 5a
+3b #4 3a
+#3 1a 3a
+3a 3c 4a
+4b 4c 3a
+#3 1c 3b
+2a 1a 4c
+3a 1b 1b 1a
+3a #4 3c
+4b 2c 1a 1b
+4c #3 4c
+3b 3a #3 3b
+4c 1a 3b
+2b 1b 1b 3a
+4a R 4a 3c
+#3 3a 3a
+#3 1b 4a
+4a 3a 3c
+4c #4 1c
+4b 4c 3a
+#4 2b 4a
+2c 2b 4a 3a
+2c 3a 4c
+3b 1a 3a
+5b 4a 1b
+4b 4a 2a
+3c R 3a
+4a 4a 2a
+1c 3a 2c 4c 4a
+1a 2b 3a
+4b 1c 1c
+4a 1b 4b
+3b 4a 1c 4a
+2c 1a 3a
+3b 2a 3b
+2a 3a 2a 3a
+#4 1a 3c
+1a 3c 4c
+5a 4c 2c
+1a #3 4a 3a
+1a 3c 3c
+4a 3a 3a
+#2 4c 3a
+#3 3a 3b
+3b 1a 3b
+3a 4a 4a
+#2 1b 4b
+3a 1b 2b 3c
+4c 1b 3a 3a
+4a 1c R 5b
+#3 2a 3b
+2a 1a 2b 5b
+3b #3 3b
+#4 2a 3b
+2c 4a 1a 3a 4a 1a 3a
+2b 1b 2c
+3a 3a 4a
+4a 3a 3c
+3c 2b 4a
+2a 5b 2a 2c
+2a 3b 5a
+2a 1a 1a
+#3 2c 5a 1a
+#2 3a 4a
+2c 2b 3c
+3a 1a 3a
+2c 2a 4b 1a
+3c 2a 3a
+4b 1b 2a
+2b 3a 2b 2b 3c 3b 1a
+2a 4a 1b 3b
+1c 2a 3c 4a 3a
+1a 3b 4b
+5a 2c 3b 5b
+2c 2b 1a
+4c 2c 3b 2b
+3c 1b 4b 4a
+4b 3a 4b
+1a 3b 4c
+3a #2 3b
+1a 5a 2a
+R 2a 3c
+2b 4a 3c 1a
+4a 1a 1b
+1c #3 3b 3a
+2b 1c 2a
+#2 1b 4a
+1a 5b 1a
+2b 3a 2b
+2b 2c 4a 4b
+2c 1c 3c
+#3 2b 3b
+3a 1b 1a 1a
+1b 3a 1b
+3a 3c 3c
+4a R 4c
+2b 1c 4b
+4a #3 1a 3a
+1a 3b 3a 4b
+3a 2c 1a 4c
+#2 4c 1c
+5a 4a 1c 3a
+3a #4 3a 3b
+1b 3b 3c
+4a 4a 3a
+#3 3a 2a
+1a 5a 3a
+#4 1a 4b
+#2 1c 3c
+1c 2b 4c 2c
+3c 1a 1b
+2c 4a 1a
+2b R 1a 1c 3b
+3a #2 5a
+3b #4 2b
+1c 3a 3a
+R 1a 3b
+3b 1a 2b
+3a 3b 1b
+#2 3b 2b
+2a 4b 2b
+1a 2a 2a
+2a 1c 3b
+3a 3a 2b
+4c 3c 4a
+3a 4a 1a
+1b R 2a 3c
+2c R 5c
+R 3c 2a
+5b 2b 4a 4b
+3b 4b 3b 3c
+4b 2a 4a
+#2 4a 3b 4a
+4b #4 2a 1b
+3a 3a 3a
+#2 2a 3a
+1c 3b 4b 4a 1b
+1c 3b 4a

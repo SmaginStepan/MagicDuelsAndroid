@@ -60,3 +60,17 @@ val goldenData by tasks.registering(JavaExec::class) {
     mainClass.set("com.an0obis.magicduel.server.GoldenDataKt")
     args(rootDir.resolve("../testdata/pvp").canonicalPath)
 }
+
+// The app's duels of the day, a year of them (DailyMaker.kt), and the casts that win each: -Pweeks=2 makes a few to try,
+// -Pkeep only searches the casts again and leaves the duels as they are.
+val dailyDuels by tasks.registering(JavaExec::class) {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.an0obis.magicduel.server.DailyMakerKt")
+    // It plays thousands of duels at once: leave the computer a few cores.
+    systemProperty("java.util.concurrent.ForkJoinPool.common.parallelism", maxOf(1, Runtime.getRuntime().availableProcessors() - 3))
+    args(
+        rootDir.resolve("../app/src/main/assets/daily/duels.txt").canonicalPath,
+        rootDir.resolve("../testdata/daily/wins.txt").canonicalPath,
+        if (providers.gradleProperty("keep").isPresent) "keep" else providers.gradleProperty("weeks").getOrElse("52"),
+    )
+}

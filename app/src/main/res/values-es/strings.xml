@@ -3,6 +3,7 @@
 
     <string name="tagline">Choque de elementos</string>
     <string name="continue_game">Continuar</string>
+    <string name="single_play">Un jugador</string>
     <string name="level_fmt">Nivel %1$d</string>
     <string name="nightmare_fmt">Pesadilla %1$d</string>
     <string name="nightmare">Pesadilla</string>
@@ -103,6 +104,7 @@
     <string name="backfire">¡Rebote!</string>
     <string name="pushed_out">¡Expulsada!</string>
     <string name="chain_fmt">¡Cadena ×%1$d!</string>
+    <string name="field_cleared">¡Campo despejado!</string>
     <string name="dummy_info">Muñeco de práctica: no contraataca</string>
     <string name="victory">¡Victoria!</string>
     <string name="defeated">Derrota</string>
@@ -119,6 +121,7 @@
     <string name="tut_walls_watch">Un disparo vuela hasta que algo lo detiene. Un muro lo hace: el disparo que lo alcanza lo rompe y se queda en su lugar.</string>
     <string name="tut_walls_use">¡Los muros están listos! Lanza ahora el hechizo que señala la mano: el muro lo detendrá justo donde lo necesitas.</string>
     <string name="tut_walls_break">Las esferas empujadas contra un muro también se detienen. Si la fila delante del muro está llena, el empujón lo rompe. Una explosión rompe los muros de al lado.</string>
+    <string name="tut_cleared">¡Campo despejado! Cuando quedan 5 esferas o menos, golpean a tu rival por 30 y cae un campo nuevo. Los números sobre el campo indican cuántas faltan por quitar.</string>
     <string name="tut_refresh">¿Ningún hechizo te sirve? Pulsa Renovar todo: los 15 crecen de nuevo en lo que tarda tu hechizo más rápido.</string>
     <string name="tut_refresh_done">¡Hechizos nuevos, justo los que necesitas! Lanza el que señala la mano.</string>
     <string name="avatar">Avatar</string>
@@ -155,6 +158,54 @@
     <string name="daily_total">Total</string>
     <string name="daily_hint">Vuelve mañana para un bonus mayor. Si faltas un día, la racha empieza de nuevo.</string>
     <string name="collect">Recoger</string>
+
+    <!-- El duelo del día -->
+    <string name="day_title">Duelo del día</string>
+    <string name="day_intro">Nuevo: un rival especial cada día, con el mismo campo y los mismos hechizos para todos.</string>
+    <string name="day_reward">Primera victoria de hoy</string>
+    <string name="day_master">Marca del maestro</string>
+    <string name="day_yours">Tu mejor marca</string>
+    <string name="day_place_fmt">%1$s · puesto %2$d</string>
+    <string name="day_fight">¡A luchar!</string>
+    <string name="day_again">Mejorar mi marca</string>
+    <string name="day_later">Más tarde</string>
+    <string name="day_waits_fmt">en curso · %1$s</string>
+    <string name="day_restart">Empezar de nuevo</string>
+    <string name="day_leave_q">¿Salir del duelo del día?</string>
+    <string name="day_leave_msg">Vas a salir del duelo del día: este intento termina y no cuenta. Puedes volver a intentarlo cuantas veces quieras.</string>
+    <string name="day_leave">Salir</string>
+    <string name="day_next_fmt">próximo duelo en %1$s</string>
+    <string name="hours_fmt">%1$d h %2$d min</string>
+    <string name="minutes_fmt">%1$d min</string>
+    <string name="lb_casts">Hechizos</string>
+    <plurals name="casts">
+        <item quantity="one">%d hechizo</item>
+        <item quantity="many">%d hechizos</item>
+        <item quantity="other">%d hechizos</item>
+    </plurals>
+    <string-array name="daily_names">
+        <item>Bricta, la Constructora de Muros</item>
+        <item>Scorch, el Tragafuegos</item>
+        <item>Grumm, el Gigante</item>
+        <item>Globbo, el Coleccionista</item>
+        <item>Fleeta, la Veloz</item>
+        <item>Morrow, Guardián de las Ruinas</item>
+        <item>Tempesta, Reina de las Tormentas</item>
+    </string-array>
+    <string-array name="daily_abouts">
+        <item>Levanta muros una y otra vez.</item>
+        <item>Lanza fuego y poco más.</item>
+        <item>Tiene muchísima vida, pero se toma su tiempo.</item>
+        <item>Su campo está casi lleno desde el principio.</item>
+        <item>Tiene poca vida, pero lanza hechizos muy rápido.</item>
+        <item>En su campo hay muros viejos desde el principio.</item>
+        <item>Solo lanza agua y aire. ¡El duelo más difícil de la semana!</item>
+    </string-array>
+    <string name="remind_me">Recuérdamelo</string>
+    <string name="remind_is_on">Aviso: sí</string>
+    <string name="remind_option">Aviso diario</string>
+    <string name="remind_text_fmt">Rival de hoy: %1$s. ¡Gana y llévate %2$d de esencia!</string>
+
     <string name="revive_title">¡Has caído!</string>
     <string name="revive_msg">Levántate gratis y empieza este duelo de nuevo desde el principio.</string>
     <string name="revive">Revivir</string>

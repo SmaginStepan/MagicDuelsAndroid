@@ -199,20 +199,30 @@ class TutorialTest {
             assertEquals(Point.WALL, d.lesson.pointsAt)
             assertEquals(1, Aim.bestWall(d.battle))
             d.followHand()
-            // The walls make one spell strong: 4 fires, then 5 waters as a chain.
+            // The walls make one spell strong: 4 fires, then 5 waters as a chain. Two globes are left: the field is cleared.
             assertEquals(Point.SPELL, d.lesson.pointsAt)
             assertEquals(WallTutorial.USE_WALL, d.lesson.hint)
+            assertEquals(5, d.battle.globesToClear)
             d.followHand()
-            assertEquals("seed $seed", 80 - 70, d.battle.enemy.hp)
-            // Nothing fits now, so Refresh all is next, and it brings what finishes the dummy.
+            assertEquals("seed $seed", 130 - 70 - 30, d.battle.enemy.hp)
+            assertEquals(WallTutorial.REFILL, d.battle.board.describe())
+            assertEquals(5, d.battle.globesToClear)
+            // Nothing fits now, so the hand is on Refresh all, which brings what finishes the dummy. The hint about the
+            // cleared field stays until it has been read, or the refresh begins.
             assertEquals("seed $seed ${d.grid()}", 0, Aim.bestDamage(d.battle))
             assertEquals(Point.REFRESH, d.lesson.pointsAt)
-            assertEquals(WallTutorial.TAP_REFRESH, d.lesson.hint)
+            assertEquals(WallTutorial.CLEARED, d.lesson.hint)
+            if (seed % 2 == 0L) {
+                repeat((WallTutorial.CLEARED_HINT_TIME / 0.05f).toInt()) { d.step() }
+                assertEquals(WallTutorial.TAP_REFRESH, d.lesson.hint)
+                assertEquals(Point.REFRESH, d.lesson.pointsAt)
+            }
             d.followHand()
             assertTrue(d.lesson.refreshTaught)
             assertEquals(Point.SPELL, d.lesson.pointsAt)
             assertEquals(WallTutorial.FINISH, d.lesson.hint)
             assertFalse(d.lesson.done)
+            assertTrue("a chain that clears the field again", Aim.bestDamage(d.battle) >= 100)
             d.followHand()
             assertEquals("seed $seed", Side.PLAYER, d.battle.winner)
             assertTrue(d.lesson.done)
@@ -220,7 +230,7 @@ class TutorialTest {
             assertNull(d.lesson.hint)
             assertNull(d.lesson.pointsAt)
             assertEquals(
-                listOf(WallTutorial.TAP_WALL, WallTutorial.WATCH_WALL, WallTutorial.USE_WALL, WallTutorial.HOW_THEY_BREAK, WallTutorial.TAP_REFRESH, WallTutorial.FINISH),
+                listOf(WallTutorial.TAP_WALL, WallTutorial.WATCH_WALL, WallTutorial.USE_WALL, WallTutorial.HOW_THEY_BREAK, WallTutorial.CLEARED, WallTutorial.TAP_REFRESH, WallTutorial.FINISH),
                 d.hints.toList(),
             )
         }
@@ -233,7 +243,7 @@ class TutorialTest {
             assertTrue(d.battle.tryCastWall(column))
             d.settle()
             d.followHand()
-            assertTrue("column $column", d.battle.enemy.hp <= 80 - 25)
+            assertTrue("column $column", d.battle.enemy.hp <= 130 - 25)
             var moves = 2
             while (!d.battle.over) {
                 d.followHand()

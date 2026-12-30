@@ -47,7 +47,7 @@ object RefreshAll : Move
  * A duellist: hit points plus the move currently being cast. Casting a spell into a lane takes
  * [Rules.castTime] of the caster's [baseCastTime] (longer for the top lanes); a wall takes
  * [Rules.wallCastTime], longer than any spell; both times [castScale] (the player's casts are
- * quicker, [Rules.PLAYER_CAST_SCALE]). [laneScale] shrinks the lane part of every cast (late bots).
+ * quicker, [Rules.PLAYER_CAST_SCALE], and a bot's [Opponent.castScale]). [laneScale] shrinks the lane part of every cast (late bots).
  */
 class Caster(val side: Side, val maxHp: Int, val baseCastTime: Float, val castScale: Float = 1f, val laneScale: Float = 1f) {
     var hp = maxHp
@@ -199,6 +199,21 @@ sealed interface BattleEvent {
 
     /** The globe pushed out of the field hit [target]. */
     data class PushOutHit(val target: Side, val damage: Int, val element: Element) : BattleEvent
+
+    /**
+     * [by]'s explosions left too few globes: these, [globes] with their [elements], fly at the other side, which takes
+     * [damage] more, the [walls] that were left break, and new globes come ([FieldRefilled]).
+     */
+    data class FieldCleared(
+        val by: Side,
+        val damage: Int,
+        val globes: List<Cell>,
+        val elements: List<Element>,
+        val walls: List<Cell>,
+    ) : BattleEvent
+
+    /** New globes start falling into the empty field. */
+    object FieldRefilled : BattleEvent
     data class GameOver(val winner: Side) : BattleEvent
 
     /**
@@ -232,6 +247,14 @@ class PvpSetup(
 )
 
 /**
+ * A duel with nothing left to chance (the duel of the day, [DailyDuel]): [dealer] says which spells come to
+ * the player's grid, [moves] are the opponent's, and [refills] the fields (as rows of text, see [Board.parse]) that fall in
+ * when the field was cleared; moves and refills come one after another and from the start again when they run out.
+ * Whatever the player does, the same spells, moves and refills come in the same order.
+ */
+class DuelScript(val dealer: SpellGrid.Dealer, val moves: List<Move>, val refills: List<List<String>>)
+
+/**
  * One duel. Call [update] every frame. Impacts are resolved one at a time:
  * a projectile that arrives while the field is still moving waits at the edge.
  */
@@ -242,26 +265,47 @@ class Battle(
     val introTime: Float = 1.6f,
     /** Set for an online duel against another player (see [PvpSetup]); null for the ladder. */
     val pvp: PvpSetup? = null,
+    /** Set for a duel whose spells and opponent's moves are fixed beforehand (see [DuelScript]); null for random ones. */
+    val script: DuelScript? = null,
+    /** What falls in when the field is cleared the first time (a lesson's; rows of text, see [Board.parse]); null for a random field. */
+    private val firstRefill: List<String>? = null,
 ) {
     /**
      * What the field is doing. FREEZE: a shot that stopped above an empty cell freezes into its globe
-     * in place first ([Rules.FREEZE_TIME]); only then does it fall.
+     * in place first ([Rules.FREEZE_TIME]); only then does it fall. CLEARED: the field was cleared, and the new
+     * globes are about to fall in ([clearHits]).
      */
-    enum class Phase { IDLE, PUSH, FREEZE, FALL, POP }
+    enum class Phase { IDLE, PUSH, FREEZE, FALL, POP, CLEARED }
 
     private val random = Random(seed)
     val elements: List<Element> = Element.active(opponent.elementCount)
-    val board: Board = startBoard ?: Board.randomStart(random, elements)
-    val spells = if (pvp == null) SpellGrid(random, elements) else SpellGrid(Random(pvp.playerSeed), elements)
+    val board: Board = startBoard ?: if (clearHits) newField() else Board.randomStart(random, elements)
+    val spells = if (pvp == null) SpellGrid(random, elements, script?.dealer) else SpellGrid(Random(pvp.playerSeed), elements)
 
     /** The other player's spell grid in an online duel (not shown); null against a bot. */
     val enemySpells: SpellGrid? = pvp?.let { SpellGrid(Random(it.enemySeed), elements) }
     val player = Caster(Side.PLAYER, Rules.PLAYER_HP, Rules.PLAYER_CAST_TIME, Rules.PLAYER_CAST_SCALE)
-    val enemy = if (pvp == null) Caster(Side.ENEMY, opponent.hp, opponent.castTime, laneScale = opponent.laneScale)
+    val enemy = if (pvp == null) Caster(Side.ENEMY, opponent.hp, opponent.castTime, opponent.castScale, opponent.laneScale)
     else Caster(Side.ENEMY, Rules.PLAYER_HP, Rules.PLAYER_CAST_TIME, Rules.PLAYER_CAST_SCALE)
 
     /** True in an online duel against another player. */
     val isPvp: Boolean get() = pvp != null
+
+    /**
+     * Leaving too few globes on the field hits the other side and brings new ones ([Rules.CLEAR_DAMAGE]): on every level
+     * but the first ([Opponent.clears]) and in the duel of the day, and not online (both phones and the server would
+     * need the rule at the same time).
+     */
+    val clearHits: Boolean get() = pvp == null && opponent.clears
+
+    /**
+     * How many more globes have to go until the field is cleared ([clearHits]), 0 if there are few enough; null where
+     * that rule doesn't hold. The screen counts it down above the field.
+     */
+    val globesToClear: Int? get() = if (clearHits) max(0, board.globeCount - Rules.FEW_GLOBES) else null
+
+    /** A random field to begin or go on with where [clearHits] holds: it never has too few globes itself. */
+    private fun newField(): Board = generateSequence { Board.randomStart(random, elements) }.first { it.globeCount >= Rules.REFILL_GLOBES }
 
     /** The sides in the order their moves are handled within an update: seat 0 first in an online duel. */
     private val sideOrder: List<Side> = if (pvp?.firstSide == Side.ENEMY) listOf(Side.ENEMY, Side.PLAYER) else listOf(Side.PLAYER, Side.ENEMY)
@@ -269,6 +313,9 @@ class Battle(
     private fun spellsOf(side: Side): SpellGrid = if (side == Side.PLAYER) spells else enemySpells ?: spells
 
     private val plannedMoves = ArrayDeque<Move>()
+
+    /** How many moves the bot has planned so far. */
+    private var planned = 0
 
     /**
      * The bot's visible plan: its next [Rules.BOT_SEQUENCE_LENGTH] moves (shots, and now and then a
@@ -278,7 +325,13 @@ class Battle(
     val botQueue: List<Move> get() = plannedMoves
 
     init {
-        if (pvp == null && opponent.fires) repeat(Rules.BOT_SEQUENCE_LENGTH) { plannedMoves.addLast(randomMove()) }
+        if (pvp == null && opponent.fires) repeat(Rules.BOT_SEQUENCE_LENGTH) { plannedMoves.addLast(planMove()) }
+    }
+
+    /** The bot's next move to plan: the script's, or a random one. */
+    private fun planMove(): Move {
+        val n = planned++
+        return script?.let { it.moves[n % it.moves.size] } ?: randomMove()
     }
 
     private fun randomMove(): Move =
@@ -530,9 +583,15 @@ class Battle(
         animateGlobes(dt)
     }
 
+    /** How many casts the player has completed so far: spells, walls and refreshes (cancelled ones don't count). */
+    var playerCasts = 0
+        private set
+
     /** Advances [side]'s cast; a completed one fires its shot, starts its walls or refreshes its grid. */
     private fun advanceCast(side: Side, dt: Float) {
-        when (val move = caster(side).advance(dt)) {
+        val move = caster(side).advance(dt)
+        if (move != null && side == Side.PLAYER) playerCasts++
+        when (move) {
             is Spell -> {
                 launch(side, move.shot)
                 val cells = spellsOf(side).refill()
@@ -604,7 +663,7 @@ class Battle(
                     enemy.cancelCast()
                     events += BattleEvent.WallCastCancelled(Side.ENEMY, wall.column)
                     plannedMoves.removeFirst()
-                    plannedMoves.addLast(randomMove())
+                    plannedMoves.addLast(planMove())
                     botWait = 0f
                     return
                 }
@@ -619,7 +678,7 @@ class Battle(
                 RefreshAll -> Unit // the bot never refreshes
             }
             plannedMoves.removeFirst()
-            plannedMoves.addLast(randomMove())
+            plannedMoves.addLast(planMove())
             botWait = opponent.idleTime
         } else {
             botWait -= dt
@@ -629,8 +688,13 @@ class Battle(
                 (plannedMoves.first() as? WallSpell)?.let { wall ->
                     if (!canRaiseWall(wall.column)) {
                         val free = Rules.WALL_COLUMNS.filter(::canRaiseWall)
-                        plannedMoves[0] = if (free.isEmpty()) Spell(elements.random(random), random.nextInt(Rules.ROWS))
-                        else WallSpell(free.random(random))
+                        plannedMoves[0] = when {
+                            // In a scripted duel the way out is fixed too: the first free column, or a shot that goes with the wall's column.
+                            script != null -> free.firstOrNull()?.let(::WallSpell)
+                                ?: Spell(elements[wall.column % elements.size], Rules.ROWS - 1 - wall.column)
+                            free.isEmpty() -> Spell(elements.random(random), random.nextInt(Rules.ROWS))
+                            else -> WallSpell(free.random(random))
+                        }
                     }
                 }
                 when (val move = plannedMoves.first()) {
@@ -790,6 +854,7 @@ class Battle(
                 popping = emptySet()
                 settle()
             }
+            Phase.CLEARED -> refill()
             Phase.IDLE -> Unit
         }
     }
@@ -805,6 +870,7 @@ class Battle(
         if (matches.isEmpty()) {
             phase = Phase.IDLE
             phaseProgress = 0f
+            if (chain > 0 && clearHits && !over && !playerDown && board.globeCount <= Rules.FEW_GLOBES) cleared(resolvingSide)
             return
         }
         chain++
@@ -816,6 +882,46 @@ class Battle(
         events += BattleEvent.Matched(ordered, elementsHit, resolvingSide.opponent, damage, chain)
         hurt(resolvingSide.opponent, damage)
         startPhase(Phase.POP, Rules.POP_TIME)
+    }
+
+    /**
+     * [by]'s explosions left too few globes: the last ones leave the field and hit the other side, and if the duel goes
+     * on new globes come.
+     */
+    private fun cleared(by: Side) {
+        val cells = (0 until board.rows).flatMap { r -> (0 until board.cols).map { Cell(r, it) } }
+        val globes = cells.filter { board[it.row, it.col] != null }
+        events += BattleEvent.FieldCleared(
+            by, Rules.CLEAR_DAMAGE, globes, globes.map { board[it.row, it.col]!!.element }, cells.filter { board.isWall(it.row, it.col) },
+        )
+        board.clear()
+        hurt(by.opponent, Rules.CLEAR_DAMAGE)
+        if (!over && !playerDown) startPhase(Phase.CLEARED, Rules.CLEAR_TIME)
+    }
+
+    /** How many times the field has been filled again. */
+    private var refilled = 0
+
+    /** What falls in next, once someone asked ([nextField]). */
+    private var coming: Board? = null
+
+    /**
+     * The field that falls in when this one is cleared: the script's or the lesson's, or a random one as at the start of
+     * a duel. Asking for it (the lessons do, to bring spells that fit it) doesn't change anything.
+     */
+    fun nextField(): Board = coming ?: run {
+        val rows = script?.let { it.refills[refilled % it.refills.size] } ?: firstRefill?.takeIf { refilled == 0 }
+        (rows?.let { Board.parse(*it.toTypedArray()) } ?: newField()).also { coming = it }
+    }
+
+    /** New globes fall into the empty field. */
+    private fun refill() {
+        board.dropIn(nextField())
+        coming = null
+        refilled++
+        chain = 0
+        events += BattleEvent.FieldRefilled
+        startPhase(Phase.FALL, Rules.REFILL_FALL_TIME)
     }
 
     private fun hurt(side: Side, amount: Int) {

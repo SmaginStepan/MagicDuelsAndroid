@@ -87,6 +87,7 @@ android {
         buildConfigField("String", "PVP_URL", scoreProp("pvp.url"))
         buildConfigField("String", "ADS_INTERSTITIAL", "\"$adsInterstitial\"")
         buildConfigField("boolean", "ADS_CONSENT_TEST_EEA", "$adsConsentTestEea")
+        buildConfigField("boolean", "TRY_OUT", "${project.hasProperty("tryOut")}")
         manifestPlaceholders["admobAppId"] = adsAppId
     }
 
@@ -121,6 +122,14 @@ android {
                 assets.directories.add("../extraanims/src/main/assets")
             }
         }
+    }
+
+    // -PtryOut: a debug build to try something new on a phone, "Arcane TEST" (com.an0obis.magicduel.tryout), next to the
+    // real game: its leaderboards are test ones, the duel of the day's card has arrows to the other days, and
+    // the reminder also comes a minute after leaving (BuildConfig.TRY_OUT).
+    if (project.hasProperty("tryOut")) {
+        buildTypes.getByName("debug").applicationIdSuffix = ".tryout"
+        sourceSets.getByName("debug").res.directories.add("src/tryout/res")
     }
 
     signingConfigs {

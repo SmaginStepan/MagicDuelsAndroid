@@ -121,6 +121,16 @@ class Analytics(private val marks: Marks, private val sink: Sink) {
         /** Began a practice duel against the AI while waiting for an opponent (each time). */
         const val PVP_PRACTICE = "pvp_practice_started"
 
+        /** Began a try at the duel of the day (each time). */
+        const val DAILY_STARTED = "daily_duel_started"
+
+        /** Won the duel of the day, the first time that day; with [CASTS], how many casts it took. */
+        const val DAILY_WON = "daily_duel_won"
+
+        /** Asked to be reminded of the next duel of the day, and later came in through a reminder (each time). */
+        const val REMINDER_ON = "reminder_on"
+        const val REMINDER_OPENED = "reminder_opened"
+
         /** Came back on the day after the first one. */
         const val NEXT_DAY_RETURN = "next_day_return"
 

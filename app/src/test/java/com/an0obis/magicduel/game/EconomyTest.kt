@@ -66,6 +66,28 @@ class EconomyTest {
     }
 
     @Test
+    fun theDuelOfTheDayIsRewardedOnceADay() {
+        val e = Economy()
+        assertTrue(e.duelRewardDue(100))
+        assertEquals(Economy.DUEL_REWARD, e.wonDuel(100))
+        assertEquals("a second win brings nothing", 0, e.wonDuel(100))
+        assertEquals("nor does turning the date back", 0, e.wonDuel(99))
+        assertEquals(Economy.DUEL_REWARD, e.wonDuel(101))
+        assertEquals(Economy.START_ESSENCE + 2 * Economy.DUEL_REWARD, e.essence)
+    }
+
+    /** A player who wins on their first two days and takes the gifts can unlock a first avatar on the second. */
+    @Test
+    fun twoDaysOfWinsAreEnoughForAnAvatar() {
+        val e = Economy()
+        for (day in 100L..101L) {
+            e.claim(day)
+            e.wonDuel(day)
+        }
+        assertTrue("has ${e.essence}", e.essence >= Economy.PRICE_NORMAL)
+    }
+
+    @Test
     fun theVeryFirstGiftWaitsForTheFirstWins() {
         val e = Economy()
         assertTrue(e.firstGiftWaits(wins = 0, onMenu = false))

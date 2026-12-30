@@ -19,7 +19,9 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   lane 3: 4.32 s, lane 4: 3.045 s, lane 5: 1.785 s, `Rules.LANE_TIME`) minus the short flight
   (0.09 s): 9.45 s, 8.19 s, 6.93 s, 5.65 s and 4.39 s (`Rules.castTime`). **Your casts are 20% quicker**
   (`Rules.PLAYER_CAST_SCALE`): 7.56 s into lane 1, 6.55 s, 5.54 s, 4.52 s and 3.51 s into lane 5.
-  Lane 1 takes 5.06 s longer than lane 5: 50% more than the original 3.37 s, around the same middle lane.
+  The bots' take 6.5% less than those times (`Rules.BOT_CAST_SCALE`), on the first levels less still (see Opponents), and
+  those of the duel of the day 10% longer than that (`Rules.DAILY_CAST_SCALE`).
+  Lane 1 takes 5.06 s longer than lane 5 at full time: 50% more than the original 3.37 s, around the same middle lane.
 - While a mage casts, its target lane lights up with a **countdown**: the seconds until the shot reaches
   the field, a small quiet number at the bottom of the lane strip (no border or animation). The bot's
   lanes show one too.
@@ -65,6 +67,16 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   5 per exploded globe, times the step of the chain reaction — the first explosion ×1,
   the second (triggered by falling globes) ×2, the third ×3, and so on.
   Example: 4 globes then 3 globes = 4×5×1 + 3×5×2 = 20 + 30 = 50.
+- **Clearing the field**: if explosions leave **5 globes or fewer** (`Rules.FEW_GLOBES`; walls don't count), whoever fired the shot that
+  started them hits the other side for **30 more** (`Rules.CLEAR_DAMAGE`): "Field cleared!", the last globes burst and fly at the
+  mage (or, if none is left, magic of all elements), and walls that are left shatter. The bot's shots can do it to you too. 0.9 s later
+  a whole new field falls in, as at the start of a duel (1 to 3 globes in each column, at least 8 in all, `Rules.REFILL_GLOBES`) and
+  again without a line ready to explode; in the duel of the day the new fields are fixed too. If the hit ends the duel, nothing falls
+  in. Only explosions do it, and no level starts with fewer than 8 globes. **Two numbers above the field**, the same on both sides of the wall
+  buttons, count how many globes must still go (`Battle.globesToClear`): gray and half see-through at 10 and more, then green (7), yellow
+  (4) and at last a solid dark red (1), lighting up when they change. This goes for level 2 and up and the duel of the day
+  (`Battle.clearHits`), not for the tutorial of level 1, nor for online and practice duels: there the field stays
+  as it is, since the server, Android and iPhone would all need the rule at once (`Pvp.PROTOCOL`).
 - Impacts are resolved one at a time; a shot that arrives while the field is moving waits at the edge.
 
 ## Walls
@@ -106,9 +118,10 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
 - After that the game opens on a start menu: your **essence** in the top right corner (a tap opens the shop), the
   four element globes under the title in your element pack's look (a tap opens "Choose element pack";
   closing it goes back to the menu),
-  **Continue** (shows your level and next opponent) and **PvP duel** (your league crest, league and
-  rating once you have played; see PvP duels) as two big rows, and a
-  row of three: **Leaderboard**, **Shop** and **Options** (language, sound, duel challenges, your name, your avatar,
+  **Continue** (shows your level and next opponent), **Duel of the day** (from level 4 on: today's opponent and the
+  essence for winning, or your result and when the next one comes) and **PvP duel** (your league crest, league and
+  rating once you have played; see PvP duels) as big rows, and a
+  row of three: **Leaderboard**, **Shop** and **Options** (language, sound, duel challenges, the daily reminder (from level 4 on), your name, your avatar,
   your element pack and **Restart game**, which asks first and then goes back to level 1 with the
   tutorial; it keeps your essence, streak and unlocked avatars and packs). In a duel, the **Menu**
   button or Android Back returns to the menu (the duel pauses); Back on the menu closes the app.
@@ -200,12 +213,14 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   1. No spell explodes anything yet. The hand taps the best **wall button** (column 2); while the walls are
      cast a hint says that a wall holds the shot that reaches it.
   2. With the walls up, the hand is on the spell they make strong: the wall holds the fire shot right beside
-     two fires, and the waters above drop into a chain, 70 of the dummy's 80 HP in all. Meanwhile a hint
+     two fires, and the waters above drop into a chain, 70 of the dummy's 130 HP in all. Meanwhile a hint
      explains how walls break. Walls in columns 3 or 4 set up a smaller explosion (25) instead.
-  3. The new spells after that cast fit nothing, so the hand goes to **Refresh all**, which brings what the
+  3. Only two globes are left, so the **field is cleared** for 30 more. A hint explains that and the numbers above the field, which glow
+     meanwhile, and a prepared new field falls in (`WallTutorial.REFILL`).
+  4. The new spells after that cast fit nothing there, so the hand goes to **Refresh all**, which brings what the
      field needs: in every row the element that does the most damage there, and in one of the three cells the
      second best. (If a spell still explodes something, the hand shows that one first.)
-  4. The hand stays on the best spell until the dummy is beaten, and the new spells keep fitting the field.
+  5. The hand stays on the best spell until the dummy is beaten (what the refresh brings sets off a chain that does it), and the new spells keep fitting the field.
      Following it wins in 4 moves: walls, spell, refresh, spell. You are free to do anything else; then it
      shows the best move from there (10 to 12 moves at most).
 
@@ -214,15 +229,17 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   next duel, once, with ordinary random spells.
 
 ## Opponents (endless ladder, `Opponents.kt`)
-- Level 1 Target dummy (40 HP) and level 2 Oak dummy (80 HP) never fire back.
+- Level 1 Target dummy (40 HP) and level 2 Oak dummy (130 HP) never fire back.
 - From level 3 on, mages that level up. Each shows its plan: the next 5 shots (element + lane), generated
   randomly in advance. The first one is cast next; when it has been cast it leaves the queue and a newly
   planned random shot joins at the end. Bots follow the same impact rules, except that their shots push
   full rows instead of backfiring (see Impact).
 - The first mage casts for 12 s (its base, 20% under the 15 s it was) and waits 28 s between shots.
-  Like yours, a bot's cast also takes its lane's time on top (minus the short flight), so its shots
-  reach the field when they always did (bots don't get your 20% quicker casting).
-  Each next mage casts and waits shorter, by the most at the bottom of the ladder (`Opponents.speed`):
+  Like yours, a bot's cast also takes its lane's time on top (minus the short flight). Every cast of a bot's, walls
+  included, then takes **6.5% less** (`Rules.BOT_CAST_SCALE`; yours take 20% less); its waits are not shortened.
+- **The first levels' mages are 15% quicker still**, casts and waits alike (`Opponents.early`): all of it on levels 3 to 6, then
+  12, 9, 6 and 3% on levels 7 to 10, and nothing from level 11 on. So the first mage's casts take 13 s on average and it waits 24 s.
+- Before that, each next mage casts and waits shorter, by the most at the bottom of the ladder (`Opponents.speed`):
   20% after the first mage, 18.5% after the second, then smaller and smaller steps, about 10% by mage 11
   and towards 5% far up. Base cast times: 12, 9.6, 7.8, 6.5, 5.5, 4.6, 4.0 s … 2.4 s at level 13, 1.6 s
   at level 17, 1.0 s at level 23, and the floor of 0.8 s cast / 0.6 s wait around levels 28 / 43. Each
@@ -238,6 +255,54 @@ A match-3 duel for Android (Kotlin, portrait). All numbers live in
   field, and the dummies share one.
 
 Start: 4 elements (fire, water, earth, air). Lightning and shadow are already drawn and ready to unlock later.
+
+## Duel of the day (`DailyDuel.kt`, `Dailies.kt`, `Reminder.kt`)
+- One special duel a day, **the same for every player**: the opponent, the starting field, which spells come to each
+  place of the spell grid one after another, the opponent's moves, and the fields that fall in when the field is cleared (three,
+  then again from the first) are all fixed beforehand. Whatever you cast,
+  nothing in them changes; a cancelled cast or refresh brings the same spells again. If the column of a planned wall
+  is full, the opponent takes the first free one (or, if none is, a shot that goes with the column).
+- Everybody's day starts at their own midnight (the phone's date). The rules are the ladder's, with walls and Refresh
+  all from the start; the opponent's cast and wait times are in `DailyMage`, and every cast takes 10% longer than
+  a ladder mage's with the same times would (`Rules.DAILY_CAST_SCALE`).
+- **Seven opponents**, one for each weekday, who aren't on the ladder (art/daily/PLAN.md):
+
+| Day | Opponent | Theme |
+|---|---|---|
+| Monday | Bricta, the Wall Builder | about every other move is a wall |
+| Tuesday | Scorch, the Fire Eater | seven shots in ten are fire |
+| Wednesday | Grumm, the Giant | the most HP (180 and up), slow casts |
+| Thursday | Globbo, the Collector | the field starts with 16 to 18 globes |
+| Friday | Fleeta, the Swift | the least HP (140 at most), very quick casts |
+| Saturday | Morrow, Warden of the Ruins | 4 to 6 old walls in the field |
+| Sunday | Tempesta, Queen of Storms | only water and air; the hardest of the week |
+
+- It **opens at level 4** (`DAILY_LEVEL`), with the win over the level 3 opponent, and stays open, also after Restart game (your
+  best level counts). Its card then shows once on its own, before the level 4 duel begins; players from before it existed
+  who had come that far get it once in the menu. Before that nothing speaks of it: no row in the menu, no reminder in Options.
+- The **card** shows the opponent, the starting field, the essence for winning, the master's result and your best, and
+  has **Fight!**, today's **Leaderboard** and **Remind me**. You can try as often as you like; going down leads to the
+  free revive, which starts the duel over.
+- In the **menu** a started try waits, until the end of its day: its row shows "in progress" with the casts so far, and the card then
+  has **Continue** and **Start over** in place of Fight!. Meanwhile the ladder's **Continue** is called **Single play**; it asks first
+  ("Leave the duel of the day?"), since going back to the ladder ends the try. Restart game ends it too; an online or practice duel doesn't.
+  A try that waits is lost when the phone closes the game.
+- **Reward:** the first win of the day brings **3 essence** (`Economy.DUEL_REWARD`). With the daily gifts, wins on the first
+  two days are enough for a first avatar (10).
+- **Result:** the **fewest casts** win, of equals the quicker duel. Spells, walls and refreshes count once they are
+  completed; the count stands next to the Menu button. The **leaderboard** is a board of its own for each date on the
+  ScoreServer (`daily-2026-12-31`); a result is sent as (100 − casts) × 1000 + (999 − seconds). Debug builds use boards of their own
+  (`test-daily-…`). A place on the board brings no essence.
+- **Reminder** (off until you ask for it, on the card or in Options): one notification on the day after your last visit,
+  about the time you played, between 10:00 and 20:30, then none until you have been back. It is planned on the phone.
+- The **duels** are in `assets/daily/duels.txt`: 52 weeks from Monday, December 28, 2026, then again from the start. They
+  are made by `server/src/test/…/DailyMaker.kt` (`.\gradlew.bat -p server dailyDuels`, about 6 minutes), which plays each with
+  the game's own rules: of many fields it keeps those where one spell sets off the biggest chain; a simulated beginner (no
+  walls, no refresh) gives the HP, so that they win nearly two times in three (Sunday: every other time); and a search finds the
+  **master's result**, 3 to 7 casts that also win for a quicker or slower player (1 to 3 seconds of thought before each). Of
+  several duels for a day it takes the one with the best show: long chains, big hits, and casts that clear the field. The casts that win each duel are in `testdata/daily/wins.txt`. After a change to the
+  duel rules make them again: DailyDuelTest replays every one. After a change of the opponents' speed only, `-Pkeep` leaves the
+  duels and their HP as they are and only searches for the master's casts again (those that have none any more are replaced).
 
 ## PvP duels (`Pvp.kt`, `PvpSession.kt`, `net/PvpClient.kt`, `server/`; design in PVP.md)
 - **PvP duel** in the menu opens the PvP screen: your league crest, league, rating, wins / losses /
@@ -311,6 +376,10 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
 | `level_3_reached`, `level_5_reached` | the same, for the wins that lead there (once each) |
 | `pvp_attempted` | Play on the PvP screen, each time, with `others_online` |
 | `pvp_practice_started` | a practice duel begins, each time |
+| `daily_duel_started` | a try at the duel of the day begins, each time |
+| `daily_duel_won` | the duel of the day is won, the first time that day, with `casts` |
+| `reminder_on` | the daily reminder is turned on, each time |
+| `reminder_opened` | the game is opened with a tap on the reminder, each time |
 | `next_day_return` | the game is opened on the day after the first day (once, by the phone's date) |
 | `name_chosen` | the random name was replaced by a chosen one (once) |
 

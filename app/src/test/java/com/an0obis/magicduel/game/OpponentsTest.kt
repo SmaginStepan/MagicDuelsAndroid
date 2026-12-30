@@ -16,10 +16,23 @@ class OpponentsTest {
     }
 
     @Test
-    fun firstMageCasts12sAndWaits28s() {
+    fun firstMageCasts12sAndWaits28sLess15Percent() {
         val first = Opponents.forLevel(2)
         assertEquals(12f, first.castTime, 0.001f)
-        assertEquals(28f, first.idleTime, 0.001f)
+        assertEquals(0.85f * Rules.BOT_CAST_SCALE, first.castScale, 0.001f)
+        assertEquals(0.85f * 28f, first.idleTime, 0.001f)
+    }
+
+    /** Casts and waits: 15% less on levels 3 to 6 (forLevel counts from 0), then 12, 9, 6 and 3%, and the full time from level 11 on. */
+    @Test
+    fun theFirstLevelsOpponentsAreQuickerStill() {
+        val shares = listOf(0.85f, 0.85f, 0.85f, 0.85f, 0.88f, 0.91f, 0.94f, 0.97f, 1f, 1f)
+        for ((k, share) in shares.withIndex()) {
+            val o = Opponents.forLevel(2 + k)
+            assertEquals("level ${3 + k}", share * Rules.BOT_CAST_SCALE, o.castScale, 0.0001f)
+            assertEquals("level ${3 + k}", share * Opponents.FIRST_IDLE_TIME * Opponents.speed(k), o.idleTime, 0.001f)
+        }
+        for (level in 10..200) assertEquals(Rules.BOT_CAST_SCALE, Opponents.forLevel(level).castScale, 0f)
     }
 
     @Test
@@ -47,7 +60,8 @@ class OpponentsTest {
             assertTrue("lanes $level", next.laneScale <= previous.laneScale)
             assertTrue(next.hp >= previous.hp)
             for (lane in Rules.LANE_TIME.indices) {
-                assertTrue("lane $lane at $level", Rules.castTime(next.castTime, lane, next.laneScale) < Rules.castTime(previous.castTime, lane, previous.laneScale))
+                fun cast(o: Opponent) = o.castScale * Rules.castTime(o.castTime, lane, o.laneScale)
+                assertTrue("lane $lane at $level", cast(next) < cast(previous))
             }
             previous = next
         }

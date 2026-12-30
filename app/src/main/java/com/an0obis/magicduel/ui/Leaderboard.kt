@@ -18,21 +18,21 @@ class Leaderboard(
     private val client: ScoreClient,
     private val prefs: SharedPreferences,
     private val post: (Runnable) -> Unit,
-) {
+) : ScoreBoard {
     enum class State { IDLE, LOADING, READY, ERROR, UNAVAILABLE }
 
-    var state = State.IDLE
+    override var state = State.IDLE
         private set
 
     /** The best [TOP] players. */
-    var top: List<ScoreEntry> = emptyList()
+    override var top: List<ScoreEntry> = emptyList()
         private set
 
     /** Your row with its neighbours (empty until you're on the board). */
-    var mine: List<ScoreEntry> = emptyList()
+    override var mine: List<ScoreEntry> = emptyList()
         private set
 
-    val playerId: String = prefs.getString(KEY_ID, null) ?: UUID.randomUUID().toString().also {
+    override val playerId: String = prefs.getString(KEY_ID, null) ?: UUID.randomUUID().toString().also {
         prefs.edit().putString(KEY_ID, it).apply()
     }
 

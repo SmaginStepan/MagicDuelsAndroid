@@ -26,6 +26,15 @@ object Aim {
         return settle(field)
     }
 
+    /**
+     * [damageOf], and the hit for the cleared field on top if the shot leaves too few globes and that counts in the duel
+     * ([clears], see [Battle.clearHits]).
+     */
+    fun worth(field: Board, lane: Int, element: Element, clears: Boolean): Int {
+        val damage = damageOf(field, lane, element)
+        return if (clears && damage > 0 && field.globeCount <= Rules.FEW_GLOBES) damage + Rules.CLEAR_DAMAGE else damage
+    }
+
     /** Lets [field] fall and explode until it is still; returns the damage of its explosions. */
     private fun settle(field: Board): Int {
         var damage = 0
@@ -42,10 +51,10 @@ object Aim {
     }
 
     /** The best spell for the player to cast now, or null while they can't cast or every shot would backfire. */
-    fun bestCast(battle: Battle): Cell? = bestCast(battle.board, usable(battle), battle.enemy.hp)
+    fun bestCast(battle: Battle): Cell? = bestCast(battle.board, usable(battle), battle.enemy.hp, battle.clearHits)
 
     /** The most damage a spell of the player's grid would do at once if cast now (0 while they can't cast). */
-    fun bestDamage(battle: Battle): Int = bestDamage(battle.board, usable(battle))
+    fun bestDamage(battle: Battle): Int = bestDamage(battle.board, usable(battle), battle.clearHits)
 
     /**
      * The column the player should raise walls in now: the one after which a spell of their grid does the most
@@ -54,7 +63,7 @@ object Aim {
     fun bestWall(battle: Battle): Int? {
         val spells = usable(battle)
         return Rules.WALL_COLUMNS.filter { battle.canStartWall(Side.PLAYER, it) }
-            .maxByOrNull { bestDamage(battle.board.copy().apply { raiseWalls(it) }, spells) }
+            .maxByOrNull { bestDamage(battle.board.copy().apply { raiseWalls(it) }, spells, battle.clearHits) }
     }
 
     /** The field once every shot of the player's still on its way has landed and nothing moves any more. */
@@ -91,24 +100,24 @@ object Aim {
             .filter { battle.canCast(Side.PLAYER, it.row, it.col) }
             .associateWith { battle.spells[it.row, it.col] }
 
-    private fun bestDamage(field: Board, spells: Map<Cell, Element>): Int =
-        spells.filterKeys { !backfires(field, it.row) }.maxOfOrNull { (cell, e) -> damageOf(field.copy(), cell.row, e) } ?: 0
+    private fun bestDamage(field: Board, spells: Map<Cell, Element>, clears: Boolean): Int =
+        spells.filterKeys { !backfires(field, it.row) }.maxOfOrNull { (cell, e) -> worth(field.copy(), cell.row, e, clears) } ?: 0
 
     /**
      * The best of [spells] (each at its place in the grid) to cast into [field] against an opponent with
      * [hp] left: the one that does the most damage at once. If none explodes anything, the one that sets
      * up the most damage for the next cast, from the spells that stay in the grid (a cast dissolves its row
      * and column). If that finds nothing either, the one that leaves the most neighbours of one element.
-     * Damage past [hp] doesn't count, and of equals the quickest wins: the lowest lane.
+     * Damage past [hp] doesn't count, and of equals the quickest wins: the lowest lane. [clears]: clearing the field counts too.
      */
-    fun bestCast(field: Board, spells: Map<Cell, Element>, hp: Int): Cell? {
+    fun bestCast(field: Board, spells: Map<Cell, Element>, hp: Int, clears: Boolean = false): Cell? {
         val safe = spells.filterKeys { !backfires(field, it.row) }
         val plans = safe.map { (cell, element) ->
             val after = field.copy()
-            Plan(cell, damageOf(after, cell.row, element).coerceAtMost(hp), after)
+            Plan(cell, worth(after, cell.row, element, clears).coerceAtMost(hp), after)
         }
         val order = if (plans.any { it.damage > 0 }) compareBy<Plan> { it.damage }
-        else compareBy<Plan> { followUp(it, spells, hp) }.thenBy { pairs(it.after) }
+        else compareBy<Plan> { followUp(it, spells, hp, clears) }.thenBy { pairs(it.after) }
         return plans.maxWithOrNull(order.thenBy { it.cell.row })?.cell
     }
 
@@ -116,9 +125,9 @@ object Aim {
     private class Plan(val cell: Cell, val damage: Int, val after: Board)
 
     /** The most damage the next cast could do after [plan], from the spells that don't dissolve with it. */
-    private fun followUp(plan: Plan, spells: Map<Cell, Element>, hp: Int): Int =
+    private fun followUp(plan: Plan, spells: Map<Cell, Element>, hp: Int, clears: Boolean): Int =
         spells.filterKeys { it.row != plan.cell.row && it.col != plan.cell.col && !backfires(plan.after, it.row) }
-            .maxOfOrNull { (cell, element) -> damageOf(plan.after.copy(), cell.row, element).coerceAtMost(hp) } ?: 0
+            .maxOfOrNull { (cell, element) -> worth(plan.after.copy(), cell.row, element, clears).coerceAtMost(hp) } ?: 0
 
     /** How many neighbours in [field], side by side or one on the other, share their element. */
     private fun pairs(field: Board): Int {

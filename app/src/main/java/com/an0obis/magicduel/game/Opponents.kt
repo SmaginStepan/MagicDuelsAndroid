@@ -26,12 +26,16 @@ data class Opponent(
     val nameIndex: Int = -1,
     /** Its lane times as a share of the normal ones ([Opponents.laneScale]): under 1 for late bots. */
     val laneScale: Float = 1f,
+    /** What share of the usual times all its casts take, spells and walls ([Rules.BOT_CAST_SCALE]). */
+    val castScale: Float = Rules.BOT_CAST_SCALE,
     /** 0 on the first run up the ladder; n on its n-th repeat, "Nightmare n" (see [Opponents.forLevel]). */
     val nightmare: Int = 0,
     /** The chance that a move this bot plans is a wall instead of a shot. */
     val wallChance: Float = Rules.BOT_WALL_CHANCE,
     /** False on the first duel (the tutorial): walls unlock from level 2, which teaches them. */
     val walls: Boolean = true,
+    /** Whether clearing the field counts in its duel ([Battle.clearHits]): not on the first level, whose lesson has enough to say. */
+    val clears: Boolean = kind == AvatarKind.MAGE,
 ) {
     val fires: Boolean get() = kind == AvatarKind.MAGE
 }
@@ -44,13 +48,13 @@ data class Opponent(
 object Opponents {
     private val dummies = listOf(
         Opponent("Target dummy", AvatarKind.DUMMY, hp = 40, dummyIndex = 0, walls = false),
-        Opponent("Oak dummy", AvatarKind.DUMMY, hp = 80, dummyIndex = 1),
+        Opponent("Oak dummy", AvatarKind.DUMMY, hp = 130, dummyIndex = 1, clears = true),
     )
 
     /** How many training dummies open the ladder (the k-th mage is level dummyCount + k). */
     val dummyCount: Int get() = dummies.size
 
-    /** The first mage's base cast (12 s, 20% under the 15 s it was) and its wait between shots. */
+    /** The first mage's base cast (12 s, 20% under the 15 s it was) and its wait between shots, both before [early]. */
     const val FIRST_CAST_TIME = 12f
     const val FIRST_IDLE_TIME = 28f
 
@@ -94,6 +98,17 @@ object Opponents {
 
     /** Mage [k]'s lane times as a share of the normal ones: 1 until the cast's turn, then [LATE_SPEED_STEP] per level. */
     fun laneScale(k: Int): Float = if (k < castTurn) 1f else LATE_SPEED_STEP.pow(k - castTurn)
+
+    /**
+     * The first [EARLY_MAGES] mages (levels 3 to 6) need 15% less time for everything, casts and waits; from there it is a
+     * little more with each mage, until the [EARLY_FADE]th after them (level 11) takes its full time.
+     */
+    const val EARLY_SCALE = 0.85f
+    const val EARLY_MAGES = 4
+    const val EARLY_FADE = 5
+
+    /** What share of its casts and waits mage [k] takes: [EARLY_SCALE] for the first ones, 1 from level 11 on. */
+    fun early(k: Int): Float = EARLY_SCALE + (1f - EARLY_SCALE) * ((k - EARLY_MAGES + 1f) / EARLY_FADE).coerceIn(0f, 1f)
 
     /** The first mage's HP (half the 90 it was); each next one has [HP_PER_LEVEL] more, up to [MAX_HP]. */
     const val FIRST_MAGE_HP = 45
@@ -143,8 +158,9 @@ object Opponents {
             kind = AvatarKind.MAGE,
             hp = min(MAX_HP, FIRST_MAGE_HP + HP_PER_LEVEL * k),
             castTime = curve(k, FIRST_CAST_TIME, castTurn, MIN_CAST_TIME),
-            idleTime = curve(k, FIRST_IDLE_TIME, idleTurn, MIN_IDLE_TIME),
+            idleTime = early(k) * curve(k, FIRST_IDLE_TIME, idleTurn, MIN_IDLE_TIME),
             laneScale = laneScale(k),
+            castScale = early(k) * Rules.BOT_CAST_SCALE,
             robeColor = robes[m % robes.size].toInt(),
             titleIndex = min(m / 2, titles.lastIndex),
             nameIndex = m,

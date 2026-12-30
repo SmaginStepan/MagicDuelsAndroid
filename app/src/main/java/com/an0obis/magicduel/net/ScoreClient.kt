@@ -8,7 +8,7 @@ import java.security.MessageDigest
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-/** One row of a leaderboard: [score] is the player's highest level. */
+/** One row of a leaderboard: [score] is the player's highest level, or on a day's board their result (DailyResult). */
 data class ScoreEntry(val rank: Int, val playerId: String, val name: String, val score: Int)
 
 /**
@@ -32,8 +32,8 @@ class ScoreClient(
     /** False when the build has no server settings (see app/build.gradle.kts). */
     val configured: Boolean = base.isNotEmpty() && game.isNotEmpty() && apiKey.isNotEmpty() && secret.isNotEmpty()
 
-    /** Sends [score] for [playerId] under [name] (the board keeps the best; the name always updates). */
-    fun submit(playerId: String, name: String, score: Int) {
+    /** Sends [score] for [playerId] under [name] (the board keeps the best; the name always updates). Returns their rank (0: not told). */
+    fun submit(playerId: String, name: String, score: Int): Int {
         val body = JSONObject()
             .put("player_id", playerId)
             .put("name", name)
@@ -42,6 +42,7 @@ class ScoreClient(
             .toString()
         val reply = request("POST", "/v1/$game/boards/$board/scores", body)
         if (!reply.optBoolean("accepted", false)) throw IOException("score refused: ${reply.optString("reason")}")
+        return reply.optInt("rank", 0)
     }
 
     /** The best [limit] players. */

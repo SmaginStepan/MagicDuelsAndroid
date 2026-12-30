@@ -15,7 +15,7 @@ class PackArtTest {
 
     private val figures: Set<String> = (
         Avatars.all.flatMap { a -> a.castRes.toList() + listOfNotNull(a.defeatRes, a.reviveRes, a.idleAnimRes) + a.fatalityClips.values } +
-            EnemyAvatars.all.flatMap { b -> listOfNotNull(b.castRes, b.idleAnimRes) + b.fatalityClips.values }
+            (EnemyAvatars.all + DailyAvatars.all).flatMap { b -> listOfNotNull(b.castRes, b.idleAnimRes) + b.fatalityClips.values }
         ).filter { PackArt.isPacked(it) }.map { PackArt.nameOf(it) }.toSet()
 
     /** Each element pack's sheets, going by the still pictures of them in the app, as Art.kt does. */
@@ -50,5 +50,6 @@ class PackArtTest {
         assertEquals(PackArt.ENEMIES, PackArt.packOf("bot_11_cast1"))
         assertEquals(PackArt.EXTRAS, PackArt.packOf("avatar_witch_defeat"))
         assertEquals(PackArt.EXTRAS, PackArt.packOf("grove_orb_fire_anim"))
+        assertEquals(PackArt.EXTRAS, PackArt.packOf("day_grumm_cast1"))
     }
 }

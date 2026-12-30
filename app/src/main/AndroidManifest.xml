@@ -3,6 +3,10 @@
 
     <!-- The online leaderboard (ScoreServer). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The reminder of the duel of the day (Reminder.kt): showing it, asked for only when the player turns it on,
+         and keeping it planned over a restart of the phone. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -35,6 +39,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".ReminderService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 
 </manifest>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The try-out build (-PtryOut, app/build.gradle.kts): a name of its own, to tell it from the real game. -->
+<resources>
+    <string name="app_name">Arcane TEST</string>
+</resources>

@@ -18,7 +18,7 @@ class BattleTest {
         }
     }
 
-    /** How long the player's cast into [lane] takes (20% quicker than a bot's with the same base). */
+    /** How long the player's cast into [lane] takes. */
     private fun playerCast(lane: Int) = Rules.PLAYER_CAST_SCALE * Rules.castTime(Rules.PLAYER_CAST_TIME, lane)
 
     /** Enough time for the player's shot into [lane] to be cast, fly and fully resolve. */
@@ -341,19 +341,21 @@ class BattleTest {
     @Test
     fun botPlanIsRandomNotARepeatingLoop() {
         val mage = Opponent("Test mage", AvatarKind.MAGE, hp = 100, castTime = 0.2f, idleTime = 0.2f, wallChance = 0f)
-        val b = Battle(mage, seed = 11, introTime = 0f)
         // Everything the bot plans: its first queue, then the shot added at the tail after each cast.
-        // (The duel itself may end before 20 shots are fired: the idle player gets pushed out.)
-        val fired = b.botQueue.toMutableList()
-        var t = 0f
-        while (fired.size < 20 && t < 200f && b.winner == null) {
-            b.update(0.02f)
-            t += 0.02f
-            if (b.drainEvents().any { it is BattleEvent.Launched && it.side == Side.ENEMY }) fired += b.botQueue.last()
-        }
-        assertTrue(fired.size >= 20)
+        val plans = (1L..40L).map { seed ->
+            val b = Battle(mage, seed = seed, introTime = 0f)
+            val fired = b.botQueue.toMutableList()
+            var t = 0f
+            while (fired.size < 20 && t < 200f && !b.playerDown) {
+                b.update(0.02f)
+                t += 0.02f
+                if (b.drainEvents().any { it is BattleEvent.Launched && it.side == Side.ENEMY }) fired += b.botQueue.last()
+            }
+            fired
+        }.filter { it.size >= 20 } // (In the others the idle player went down before 20 shots.)
+        assertTrue("${plans.size} duels", plans.size >= 5)
         // A 5-shot loop would repeat exactly every 5 shots.
-        assertTrue((5 until 20).any { fired[it] != fired[it - 5] })
+        for (fired in plans) assertTrue((5 until 20).any { fired[it] != fired[it - 5] })
     }
 
     @Test
@@ -596,6 +598,187 @@ class BattleTest {
         assertTrue(events.contains(BattleEvent.WallCastStarted(Side.ENEMY, column)))
         assertTrue(events.any { it is BattleEvent.WallsRaised && it.side == Side.ENEMY && it.column == column && it.cells.size == 5 })
         assertTrue(board.describe().all { it[column] == '#' })
+    }
+
+    // ---------------------------------------------------------------- the cleared field
+
+    /** A mage who hardly ever casts, so that only your shots matter. */
+    private fun sleepyMage(hp: Int = 100) = Opponent("Test mage", AvatarKind.MAGE, hp = hp, idleTime = 1000f, wallChance = 0f)
+
+    /** Your fire into the bottom lane, played until everything has come to rest. */
+    private fun fireBelow(b: Battle): List<BattleEvent> {
+        b.spells[4, 0] = Element.FIRE
+        assertTrue(b.tryCast(4, 0))
+        return runCollecting(b, shotTime(4) + Rules.CLEAR_TIME + Rules.REFILL_FALL_TIME)
+    }
+
+    @Test
+    fun clearingTheFieldHitsTheOpponentAndBringsNewGlobes() {
+        for (seed in 1L..40L) {
+            val board = Board.parse(".....", ".....", ".....", ".....", "...FF")
+            val b = Battle(sleepyMage(), seed = seed, startBoard = board, introTime = 0f)
+            val events = fireBelow(b)
+            assertEquals(
+                listOf(BattleEvent.FieldCleared(Side.PLAYER, Rules.CLEAR_DAMAGE, emptyList(), emptyList(), emptyList())),
+                events.filterIsInstance<BattleEvent.FieldCleared>(),
+            )
+            assertEquals(1, events.count { it == BattleEvent.FieldRefilled })
+            assertEquals(100 - Rules.matchDamage(3, 1) - 30, b.enemy.hp)
+            assertEquals(Rules.PLAYER_HP, b.player.hp)
+            // As at the start of a duel: 1 to 3 globes in every column, at rest, and nothing explodes by itself; but never few.
+            assertTrue(board.globeCount in Rules.REFILL_GLOBES..15)
+            for (c in 0 until board.cols) assertTrue((0 until board.rows).count { !board.isEmpty(it, c) } in 1..3)
+            assertFalse(board.applyGravity())
+            assertTrue(board.findMatches().isEmpty())
+            assertTrue(b.still)
+            board.forEachGlobe { r, c, g -> assertEquals(r.toFloat() to c.toFloat(), g.drawRow to g.drawCol) }
+        }
+    }
+
+    @Test
+    fun aFewGlobesThatAreLeftFlyAtTheOpponentToo() {
+        // The three fires explode, and what stood on them comes down: four globes, too few.
+        val four = Board.parse(".....", ".....", "...AW", "...WE", "...FF")
+        val b = Battle(sleepyMage(), seed = 1, startBoard = four, introTime = 0f)
+        val cleared = fireBelow(b).filterIsInstance<BattleEvent.FieldCleared>().single()
+        assertEquals(listOf(Cell(3, 3), Cell(3, 4), Cell(4, 3), Cell(4, 4)), cleared.globes)
+        assertEquals(listOf(Element.AIR, Element.WATER, Element.WATER, Element.EARTH), cleared.elements)
+        assertEquals(100 - Rules.matchDamage(3, 1) - 30, b.enemy.hp)
+        assertTrue(four.globeCount >= Rules.REFILL_GLOBES)
+
+        // Five are too few as well, six are not.
+        for ((top, left) in listOf("...E." to 5, "...EA" to 6)) {
+            val board = Board.parse(".....", top, "...AW", "...WE", "...FF")
+            val duel = Battle(sleepyMage(), seed = 1, startBoard = board, introTime = 0f)
+            val events = fireBelow(duel)
+            assertEquals("$left left", if (left == 5) 1 else 0, events.count { it is BattleEvent.FieldCleared })
+            assertEquals("$left left", if (left == 5) 55 else 85, duel.enemy.hp)
+            if (left == 6) assertEquals(listOf(".....", ".....", "...EA", "...AW", "...WE"), board.describe())
+        }
+    }
+
+    @Test
+    fun theCounterSaysHowManyGlobesMustStillGo() {
+        val board = Board.parse(".....", "...EA", "...AW", "...WE", "...FF")
+        val b = Battle(sleepyMage(), seed = 1, startBoard = board, introTime = 0f)
+        assertEquals(3, b.globesToClear)
+        fireBelow(b)
+        assertEquals("three fires went, your shot came: six are left", 1, b.globesToClear)
+        assertEquals(0, Battle(sleepyMage(), startBoard = Board.parse(".....", ".....", ".....", ".....", "...WE")).globesToClear)
+        // Nothing to count where the field isn't refilled.
+        assertNull(Battle(dummy, seed = 1).globesToClear)
+        assertNull(Battle(Pvp.opponent("Other"), seed = 1, pvp = PvpSetup(Side.PLAYER, 1, 2)).globesToClear)
+        // No level starts with too few globes.
+        for (seed in 0L..500L) assertTrue(Battle(Opponents.forLevel(2), seed = seed).globesToClear!! >= Rules.REFILL_GLOBES - Rules.FEW_GLOBES)
+    }
+
+    @Test
+    fun theNextFieldCanBeKnownBeforehand() {
+        val first = listOf(".....", ".....", ".....", "..W..", "EEFWA")
+        val board = Board.parse(".....", ".....", ".....", ".....", "...FF")
+        val b = Battle(sleepyMage(), seed = 3, startBoard = board, introTime = 0f, firstRefill = first)
+        assertEquals(first, b.nextField().describe())
+        fireBelow(b)
+        assertEquals(first, board.describe())
+        // The one after that is random, and stays the same however often it is asked for.
+        val second = b.nextField().describe()
+        assertEquals(second, b.nextField().describe())
+        assertTrue(b.nextField().globeCount >= Rules.REFILL_GLOBES)
+        assertEquals("asking changes nothing", first, board.describe())
+    }
+
+    @Test
+    fun onlyAnExplosionClearsTheField() {
+        // Two globes and a shot that explodes nothing: however few there are, nothing happens.
+        val board = Board.parse(".....", ".....", ".....", ".....", "...WE")
+        val b = Battle(sleepyMage(), seed = 1, startBoard = board, introTime = 0f)
+        assertTrue(fireBelow(b).none { it is BattleEvent.FieldCleared })
+        assertEquals("..FWE", board.describe()[4])
+        assertEquals(100, b.enemy.hp)
+    }
+
+    @Test
+    fun aShotThatComesWhileTheFieldIsEmptyWaitsForTheNewGlobes() {
+        val board = Board.parse(".....", ".....", ".....", ".....", "...FF")
+        val b = Battle(sleepyMage(), seed = 5, startBoard = board, introTime = 0f)
+        b.spells[4, 0] = Element.FIRE
+        assertTrue(b.tryCast(4, 0))
+        while (b.phase != Battle.Phase.CLEARED) b.update(0.02f)
+        assertTrue(board.isClear())
+        assertFalse(b.still)
+        val events = runCollecting(b, Rules.CLEAR_TIME - 0.1f)
+        assertTrue(board.isClear())
+        assertTrue(events.none { it == BattleEvent.FieldRefilled })
+        run(b, 0.2f)
+        assertFalse(board.isClear())
+        board.forEachGlobe { r, _, g -> assertTrue("it is still falling", g.drawRow < r) }
+    }
+
+    @Test
+    fun theOpponentCanClearTheFieldTooAndAScriptSaysWhatFallsIn() {
+        // Whichever of these fields there is, his fire from the right completes the three and leaves nothing.
+        val first = listOf(".....", ".....", ".....", ".....", "FF...")
+        val second = listOf(".....", ".....", ".....", ".....", "...FF")
+        val script = DuelScript({ _, _, _ -> Element.WATER }, listOf(Spell(Element.FIRE, 4)), listOf(first, second))
+        val mage = Opponent("Test mage", AvatarKind.MAGE, hp = 100, castTime = 0.3f, idleTime = 6f, wallChance = 0f)
+        val b = Battle(mage, startBoard = Board.parse(*second.toTypedArray()), introTime = 0f, script = script)
+        val fields = ArrayList<List<String>>()
+        var t = 0f
+        while (t < 60f && !b.playerDown) {
+            b.update(0.02f)
+            t += 0.02f
+            for (e in b.drainEvents()) if (e == BattleEvent.FieldRefilled) fields += b.board.describe() else if (e is BattleEvent.FieldCleared) assertEquals(Side.ENEMY, e.by)
+        }
+        assertEquals("then you are down: 3 × 45", listOf(first, second), fields)
+        assertTrue(b.playerDown)
+        assertEquals(100, b.enemy.hp)
+    }
+
+    @Test
+    fun theHitForTheClearedFieldCanWin() {
+        val board = Board.parse(".....", ".....", ".....", ".....", "...FF")
+        val b = Battle(sleepyMage(hp = 40), seed = 1, startBoard = board, introTime = 0f)
+        val events = fireBelow(b)
+        assertEquals(Side.PLAYER, b.winner)
+        assertEquals(1, events.count { it is BattleEvent.FieldCleared })
+        assertTrue("nothing new falls in after the end", events.none { it == BattleEvent.FieldRefilled } && board.isClear())
+    }
+
+    @Test
+    fun wallsThatAreLeftGoToo() {
+        val board = Board.parse(".....", ".....", ".....", "#....", "F.F..")
+        val b = Battle(sleepyMage(), seed = 1, startBoard = board, introTime = 0f)
+        val cleared = fireBelow(b).filterIsInstance<BattleEvent.FieldCleared>().single()
+        assertEquals(listOf(Cell(4, 0)), cleared.walls)
+        assertEquals(100 - Rules.matchDamage(3, 1) - 30, b.enemy.hp)
+        assertTrue(board.describe().none { '#' in it })
+        assertTrue(board.globeCount >= Rules.REFILL_GLOBES)
+    }
+
+    @Test
+    fun theRuleIsNotForTheFirstLevelAndOnlineDuels() {
+        for (pvp in listOf(null, PvpSetup(Side.PLAYER, 1, 2))) {
+            val board = Board.parse(".....", ".....", ".....", ".....", "...FF")
+            val b = Battle(if (pvp == null) dummy else Pvp.opponent("Other"), seed = 1, startBoard = board, introTime = 0f, pvp = pvp)
+            assertFalse(b.clearHits)
+            val events = fireBelow(b)
+            assertTrue(events.none { it is BattleEvent.FieldCleared || it == BattleEvent.FieldRefilled })
+            assertEquals(100 - Rules.matchDamage(3, 1), b.enemy.hp)
+            assertTrue(board.isClear())
+        }
+        assertFalse(Battle(Opponents.forLevel(0)).clearHits)
+        assertTrue((1..60).all { Battle(Opponents.forLevel(it)).clearHits })
+    }
+
+    @Test
+    fun aBotsCastsTakeALittleLess() {
+        // Level 20, then level 3, whose opponent is 15% quicker still.
+        for ((level, share) in listOf(19 to 0.935f, 2 to 0.85f * 0.935f)) {
+            val b = Battle(Opponents.forLevel(level), seed = 1)
+            val base = b.opponent.castTime
+            for (lane in 0 until Rules.ROWS) assertEquals(share * Rules.castTime(base, lane), b.enemy.castTimeOf(Spell(Element.FIRE, lane)), 1e-4f)
+            assertEquals(share * Rules.wallCastTime(base), b.enemy.castTimeOf(WallSpell(2)), 1e-4f)
+        }
     }
 
     // ---------------------------------------------------------------- refresh all and cancelling

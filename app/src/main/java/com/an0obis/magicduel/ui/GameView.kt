@@ -22,10 +22,12 @@ import android.graphics.PointF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RadialGradient
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Build
+import android.text.format.DateFormat
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -36,7 +38,12 @@ import com.an0obis.magicduel.game.AvatarKind
 import com.an0obis.magicduel.game.Battle
 import com.an0obis.magicduel.game.BattleEvent
 import com.an0obis.magicduel.game.Caster
+import com.an0obis.magicduel.game.Board as Field
 import com.an0obis.magicduel.game.Cell
+import com.an0obis.magicduel.game.DailyCalendar
+import com.an0obis.magicduel.game.DailyDuel
+import com.an0obis.magicduel.game.DailyMage
+import com.an0obis.magicduel.game.DailyResult
 import com.an0obis.magicduel.game.Economy
 import com.an0obis.magicduel.game.Element
 import com.an0obis.magicduel.game.Globe
@@ -45,6 +52,7 @@ import com.an0obis.magicduel.Analytics
 import com.an0obis.magicduel.Billing
 import com.an0obis.magicduel.BuildConfig
 import com.an0obis.magicduel.R
+import com.an0obis.magicduel.Reminder
 import com.an0obis.magicduel.net.PvpClient
 import com.an0obis.magicduel.net.ScoreClient
 import com.an0obis.magicduel.game.Opponent
@@ -63,7 +71,10 @@ import com.an0obis.magicduel.game.Tutorial
 import com.an0obis.magicduel.game.WallSpell
 import com.an0obis.magicduel.game.WallTutorial
 import org.json.JSONObject
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -101,7 +112,8 @@ private object Pal {
 @SuppressLint("ViewConstructor")
 class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
-    private class HitGroup(val target: Side, val damage: Int) {
+    /** Magic that hits together, when its first piece arrives; the damage shows [shift] beside its usual place. */
+    private class HitGroup(val target: Side, val damage: Int, val shift: Float = 0f) {
         var landed = false
     }
 
@@ -151,15 +163,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** The ladder's duel (it waits as it was while an online duel is on). */
     private var ladder = Battle(Opponents.forLevel(level))
 
-    /** The duel on screen: the online or the practice one while it's up, else the ladder's. */
-    private val battle: Battle get() = pvpDuel?.battle ?: practice?.battle ?: ladder
+    /** The duel on screen: the online, the practice or the day's one while it's up, else the ladder's. */
+    private val battle: Battle get() = pvpDuel?.battle ?: practice?.battle ?: daily?.battle ?: ladder
     private var tutorial: Lesson? = null
     private val art = Art(context.resources, context.packageName)
     private val sounds = Sounds(context)
 
     /** The online leaderboard: your best level and name (server settings in local.properties). */
     private val leaderboard = Leaderboard(
-        ScoreClient(BuildConfig.SCORE_URL, BuildConfig.SCORE_GAME, BuildConfig.SCORE_API_KEY, BuildConfig.SCORE_SECRET),
+        ScoreClient(BuildConfig.SCORE_URL, BuildConfig.SCORE_GAME, BuildConfig.SCORE_API_KEY, BuildConfig.SCORE_SECRET, if (BuildConfig.TRY_OUT) "test-alltime" else "alltime"),
         prefs,
     ) { post(it) }
 
@@ -200,7 +212,52 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** A duel by the PvP rules is on screen, online or practice, instead of the ladder's. */
     private val versus: Boolean get() = pvpDuel != null || practice != null
 
-    /** The ladder's lesson, put aside while an online or practice duel is on. */
+    /** A try at the duel of the day ([duel], the one of [day]). */
+    private class DailyTry(val day: Long, val duel: DailyDuel) {
+        /** The date it began on: with that day it ends ([endOldTry]). */
+        val began: Long = LocalDate.now().toEpochDay()
+
+        val battle: Battle = duel.battle()
+
+        /** Once it's won: how, and the essence it brought (0 if today's was already given). */
+        var result: DailyResult? = null
+        var reward = 0
+    }
+
+    /** The try at the duel of the day, on screen or waiting in the menu; null when there is none (the ladder's duel waits meanwhile). */
+    private var daily: DailyTry? = null
+
+    /** The duels of the day, your best results in them and their leaderboards. */
+    private val dailies = Dailies(context, prefs, leaderboard.playerId, { board ->
+        // Debug builds have boards of their own, so that testing never shows up among the players.
+        ScoreClient(BuildConfig.SCORE_URL, BuildConfig.SCORE_GAME, BuildConfig.SCORE_API_KEY, BuildConfig.SCORE_SECRET, if (BuildConfig.DEBUG) "test-$board" else board)
+    }) { post(it) }
+
+    /**
+     * The duel of the day opens when you reach level [DAILY_LEVEL] (and stays open, also after "Restart game").
+     * Until then nothing in the game speaks of it.
+     */
+    private val dailyOpen: Boolean get() = leaderboard.bestLevel >= DAILY_LEVEL
+
+    /** Its card was shown once on its own, so everyone knows about it ([stepDailyIntro]); and it is that first time now. */
+    private var dailyIntroSeen = prefs.getBoolean(KEY_DAILY_INTRO, false)
+    private var dailyIntro = false
+
+    /** The leaderboard popup shows the day's board (opened from the duel of the day's card), not the ladder's. */
+    private var dayBoard = false
+
+    /** You want to be reminded of the next duel of the day ([Reminder]); it works only while the phone allows it. */
+    private var remindWanted = prefs.getBoolean(KEY_REMIND, false)
+
+    /**
+     * Whether the phone lets the game show notifications, and asking the player for it (or, once refused for good,
+     * opening the phone's settings for it); both set by the activity, which also plans the reminders ([remind]).
+     */
+    var notificationsAllowed: () -> Boolean = { false }
+    var askNotifications: (() -> Unit)? = null
+    val remind: Boolean get() = remindWanted && notificationsAllowed()
+
+    /** The ladder's lesson, put aside while an online or practice duel or the duel of the day is on. */
     private var ladderTutorial: Lesson? = null
 
     /**
@@ -327,6 +384,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         prefs.getInt(KEY_ESSENCE, Economy.START_ESSENCE),
         prefs.getLong(KEY_LAST_CLAIM_DAY, Economy.NEVER),
         prefs.getInt(KEY_STREAK_DAY, 0),
+        prefs.getLong(KEY_LAST_DUEL_DAY, Economy.NEVER),
     )
 
     /** Every purchase (its Play purchase token) whose essence was granted, so none is granted twice. */
@@ -357,7 +415,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** The current opponent's Midjourney avatar: null for the dummies and for mages without one yet. */
     private val enemyAvatar: EnemyAvatar?
-        get() = if (versus || battle.opponent.kind == AvatarKind.DUMMY) null else EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
+        get() = when {
+            versus -> null
+            daily != null -> DailyAvatars.of(daily!!.duel.mage)
+            battle.opponent.kind == AvatarKind.DUMMY -> null
+            else -> EnemyAvatars.forMage(Opponents.mageOf(level - Opponents.dummyCount))
+        }
 
     /** The game's texts in [language], whatever language the phone uses. */
     private var str: Resources = localized(language)
@@ -372,10 +435,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** The opponent's name in the chosen language. */
     private fun opponentName(o: Opponent): String = when {
+        o === daily?.battle?.opponent -> dailyName(daily!!.duel.mage)
         o.dummyIndex >= 0 -> str.getStringArray(R.array.dummy_names)[o.dummyIndex]
         o.titleIndex >= 0 -> s(R.string.opponent_fmt, str.getStringArray(R.array.mage_titles)[o.titleIndex], str.getStringArray(R.array.mage_names)[o.nameIndex])
         else -> o.name
     }
+
+    /** A name such as "Grumm, the Giant" in the chosen language. */
+    private fun dailyName(m: DailyMage): String = str.getStringArray(R.array.daily_names)[m.ordinal]
 
     /** "Nightmare" for the ladder's first repeat, "Nightmare n" for its n-th after that, else null. */
     private fun nightmareLabel(o: Opponent): String? = when {
@@ -415,7 +482,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     // ---- screens: the start menu (with small dialogs), the PvP screen and the duel ----
     private enum class Screen { MENU, BATTLE, PVP }
-    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER, CHALLENGE }
+    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER, CHALLENGE, DAY, LEAVE_DAY }
     private var screen = Screen.MENU
     private var dialog: Dialog? = null
 
@@ -522,6 +589,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private val texts = ArrayList<FloatText>()
     private val rings = ArrayList<Ring>()
     private val bolts = ArrayList<Bolt>()
+    /** The number the counter above the field showed last ([drawClearCount]), and 1 fading to 0 after it changed. */
+    private var clearCount: Int? = null
+    private var clearCountPop = 0f
+
+    /** The number its colour is for: it follows the real one quickly, so that the colours run into each other. */
+    private var clearCountShade = 0f
     private val flash = FloatArray(2)
     private val shake = FloatArray(2)
     private val shownHp = FloatArray(2)
@@ -588,6 +661,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (!played) startFirstDuel()
         // The leaderboard gets your level (players from before it existed join with theirs).
         leaderboard.reached(level + 1, displayName())
+        dailies.sync(displayName()) // a result from when the phone was offline
     }
 
     /** Marks a new player's first day, and leaves out what an older player passed long ago. */
@@ -621,11 +695,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /**
      * Asks for your name after the first win (once, and only if you haven't chosen one; the box holds your
-     * random mage name, and you can change it in Options).
+     * random mage name, and you can change it in Options). Meanwhile everything else waits ([naming]).
      */
     private fun askName() {
         if (!prefs.getBoolean(KEY_NAME_ASKED, false) && nameIsRandom) {
             prefs.edit().putBoolean(KEY_NAME_ASKED, true).apply()
+            naming = true
             post { editName(R.string.win_name_title) }
         }
     }
@@ -791,6 +866,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         dummyHitT = -1f
         tilePop.forEach { it.fill(1f) }
         wallRise.forEach { it.fill(1f) }
+        clearCount = battle.globesToClear
+        clearCountPop = 0f
+        clearCountShade = (clearCount ?: 0).toFloat()
         brokenWalls.clear()
         closedHints.clear()
         for (col in wallButtonShow.indices) wallButtonShow[col] = if (battle.canPlayerCastWall(col)) 1f else 0f
@@ -877,6 +955,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** A fresh duel at the current level; levels 1 and 2 run their lessons until they have been beaten once. */
     private fun startBattle() {
+        // After a revive in the duel of the day: another try at it.
+        if (daily != null) {
+            startDaily()
+            return
+        }
         val firstDuel = level == 0 && !tutorialDone
         val wallsDuel = level == 1 && !wallTutorialDone
         ladder = when {
@@ -895,6 +978,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     private fun nextBattle() {
+        // The duel of the day is won: back to its card, with the result.
+        if (daily != null) {
+            leaveDaily()
+            showDay()
+            return
+        }
         val won = battle.winner == Side.PLAYER
         if (won) {
             level++
@@ -928,6 +1017,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .putInt(KEY_ESSENCE, economy.essence)
             .putLong(KEY_LAST_CLAIM_DAY, economy.lastClaimDay)
             .putInt(KEY_STREAK_DAY, economy.streakDay)
+            .putLong(KEY_LAST_DUEL_DAY, economy.lastDuelDay)
+            .putBoolean(KEY_DAILY_INTRO, dailyIntroSeen)
+            .putBoolean(KEY_REMIND, remindWanted)
             .putStringSet(KEY_OWNED_AVATARS, HashSet(ownedAvatars))
             .putStringSet(KEY_OWNED_PACKS, HashSet(ownedPacks))
             .putStringSet(KEY_OWNED_FATALITIES, HashSet(ownedFatalities))
@@ -1114,12 +1206,133 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val speed = max(2.5f, abs(target - shownEssence) * 1.6f) * dt
         shownEssence = if (shownEssence < target) min(target, shownEssence + speed) else max(target, shownEssence - speed)
         essencePulse = max(0f, essencePulse - dt / ESSENCE_PULSE_TIME)
-        // Not over the PvP screen, an online duel (it doesn't wait) or practice: it shows back at the menu.
-        // A new player's very first gift waits until they know the game (Economy.firstGiftWaits).
-        if (dailyGift != null && dialog == null && screen != Screen.PVP && !versus &&
+        // Not over the PvP screen, an online duel (it doesn't wait), practice or the duel of the day: it shows in
+        // the menu. A new player's very first gift waits until they know the game (Economy.firstGiftWaits).
+        if (dailyGift != null && dialog == null && screen != Screen.PVP && !versus && (daily == null || screen == Screen.MENU) &&
             !economy.firstGiftWaits(level, screen == Screen.MENU)
         ) openDialog(Dialog.DAILY)
     }
+
+    // ================================================================ the duel of the day
+
+    private fun today(): Long = LocalDate.now().toEpochDay() + dayShift
+
+    /** Debug builds only (MainActivity's `dayShift` launch extra, the arrows of a try-out build): so many days later, to see the other days' duels. */
+    var dayShift = 0L
+
+    /**
+     * Shows the duel of the day's card once on its own: when a player reaches level [DAILY_LEVEL], before that
+     * level's duel begins, or in the menu for a player from before it existed.
+     */
+    private fun stepDailyIntro() {
+        if (dailyIntroSeen || !dailyOpen || dialog != null || naming || versus || daily != null) return
+        val betweenLevels = screen == Screen.BATTLE && level > 0 && !battle.started
+        if (screen != Screen.MENU && !betweenLevels) return
+        dailyIntroSeen = true
+        dailyIntro = true
+        save()
+        openDialog(Dialog.DAY)
+    }
+
+    /** Opens the duel of the day's card (a tapped reminder: the activity calls it). */
+    fun openDaily() {
+        analytics.event(Analytics.REMINDER_OPENED)
+        endOldTry()
+        // Not over something that waits for an answer, or in the middle of another duel than the ladder's.
+        if (!dailyOpen || versus || (daily != null && screen != Screen.MENU) || naming || dialog == Dialog.DAILY || dialog == Dialog.REVIVE) return
+        screen = Screen.MENU
+        showDay()
+    }
+
+    /** Opens the duel of the day's card; if you've won it already, your place on today's board is looked up for it. */
+    private fun showDay() {
+        dailyIntroSeen = true
+        // A try-out build's arrows go back to the day of the duel that waits.
+        daily?.let { dayShift = it.day - it.began }
+        openDialog(Dialog.DAY)
+        if (dailies.best(today()) != null) dailies.open(today(), displayName())
+    }
+
+    /** A try that waits in the menu ends with its day: then there is another duel. */
+    private fun endOldTry() {
+        val t = daily ?: return
+        if (screen == Screen.MENU && dialog == null && t.began != LocalDate.now().toEpochDay()) leaveDaily()
+    }
+
+    /** Back from the menu into the try that waits there. */
+    private fun resumeDaily() {
+        dialog = null
+        screen = Screen.BATTLE
+    }
+
+    /** A try at today's duel begins (a second one brings no more essence, but maybe a better result). It takes the place of one that waits. */
+    private fun startDaily() {
+        if (daily == null) ladderTutorial = tutorial
+        dailyIntro = false
+        val day = today()
+        daily = DailyTry(day, dailies.duel(day))
+        analytics.event(Analytics.DAILY_STARTED)
+        showVersus()
+    }
+
+    /** Today's duel is won: your result counts at once, and the first win of the day brings its essence. */
+    private fun dailyWon(t: DailyTry) {
+        val b = t.battle
+        val result = DailyResult(b.playerCasts.coerceAtLeast(1), (b.time - b.introTime).toInt())
+        t.result = result
+        if (dailies.best(t.day) == null) analytics.event(Analytics.DAILY_WON, mapOf(Analytics.CASTS to result.casts.toLong()))
+        dailies.won(t.day, result, displayName())
+        t.reward = economy.wonDuel(t.day)
+        save()
+    }
+
+    /** The try at the duel of the day ends, won or not: the menu, and the ladder's duel is back as it was. */
+    private fun leaveDaily() {
+        val reward = daily?.reward ?: 0
+        daily = null
+        tutorial = ladderTutorial
+        ladderTutorial = null
+        dialog = null
+        screen = Screen.MENU
+        lastCastAnim = null
+        enemyLastCastAnim = null
+        if (battle.opponent.walls) art.prepareWallBreak()
+        prepareSprites()
+        resetEffects()
+        if (reward > 0) {
+            essencePulse = 1f
+            sounds.play(Sounds.Fx.FREEZE, 0.8f)
+        }
+    }
+
+    /** "Remind me" (on the card or in Options): on, asking the phone's leave if it's needed, or off again. */
+    private fun toggleRemind() {
+        if (remind) {
+            remindWanted = false
+        } else {
+            remindWanted = true
+            if (notificationsAllowed()) analytics.event(Analytics.REMINDER_ON) else askNotifications?.invoke()
+        }
+        save()
+    }
+
+    /** The player answered the phone's question about notifications. */
+    fun notificationsAnswered() {
+        if (remind) analytics.event(Analytics.REMINDER_ON)
+    }
+
+    /** "7 h 42 min" or "42 min": how long today's duel is still on. */
+    private fun untilNextDaily(): String {
+        val now = LocalDateTime.now()
+        val minutes = Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay()).toMinutes().toInt() + 1
+        return if (minutes >= 60) s(R.string.hours_fmt, minutes / 60, minutes % 60) else s(R.string.minutes_fmt, minutes)
+    }
+
+    private fun casts(n: Int): String = str.getQuantityString(R.plurals.casts, n, n)
+
+    private fun DailyResult.text(): String = casts(casts) + " · " + clock(seconds)
+
+    private fun clock(seconds: Int): String = "%d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
 
     /**
      * Down at 0 HP: once your collapse has played, the revive popup opens. A revive plays in it, then
@@ -1137,14 +1350,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
     }
 
-    /** From a ladder duel to the menu; the duel waits. */
+    /** From a ladder duel or the duel of the day to the menu; the duel waits. */
     private fun leaveForMenu() {
+        // Once the duel of the day is won or lost there is nothing to wait for.
+        if (daily != null && (battle.over || battle.playerDown)) {
+            leaveDaily()
+            return
+        }
         leavingFirstDuel()
         screen = Screen.MENU
     }
 
     /** "Restart game": back to level 1, tutorial included. */
     private fun restartGame() {
+        if (daily != null) leaveDaily()
         level = 0
         tutorialDone = false
         wallTutorialDone = false
@@ -1166,7 +1385,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         dialog == Dialog.REVIVE -> {
             if (reviveT < 0f) {
                 dialog = null
-                screen = Screen.MENU
+                if (daily != null) leaveDaily() else screen = Screen.MENU
             }
             true
         }
@@ -1207,7 +1426,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * takes its place, and the level waits as it was. Runs every frame, whatever is on screen.
      */
     private fun stepChallenge() {
-        val inLevel = challengesOn && pvp.configured && level + 1 >= CHALLENGE_LEVEL && screen == Screen.BATTLE && !versus
+        val inLevel = challengesOn && pvp.configured && level + 1 >= CHALLENGE_LEVEL && screen == Screen.BATTLE && !versus && daily == null
         if (inLevel) {
             val fighting = battle.started && !battle.over && !battle.playerDown
             val waiting = pvp.challenge?.accepted == true
@@ -1258,7 +1477,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** A duel was found: the duel screen shows it (over a practice duel, which ends), the other player's avatar on the right. */
     private fun startPvpDuel(d: PvpDuel) {
-        if (!versus) ladderTutorial = tutorial
+        if (!versus && daily == null) ladderTutorial = tutorial
         duelFromLadder = screen == Screen.BATTLE && !versus
         foundWhilePlaying = practice != null || duelFromLadder
         // Time to see "Opponent found!" before it begins.
@@ -1275,14 +1494,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** "Practise against AI" while the search goes on, or once more after a practice duel: a new one begins. */
     private fun startPractice() {
-        if (!versus) ladderTutorial = tutorial
+        if (!versus && daily == null) ladderTutorial = tutorial
         practice = PracticeDuel(s(R.string.practice_ai))
         pvpAvatar = Avatars.all.random()
         showVersus()
         analytics.event(Analytics.PVP_PRACTICE)
     }
 
-    /** The duel screen shows the online or practice duel that was just set up. */
+    /** The duel screen shows the online or practice duel or the duel of the day that was just set up. */
     private fun showVersus() {
         tutorial = null
         dialog = null
@@ -1319,8 +1538,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         foundWhilePlaying = false
         duelFromLadder = false
         pvp.readyDelay = 0L
-        tutorial = ladderTutorial
-        ladderTutorial = null
+        // (A duel of the day that waits has no lesson, and the ladder's stays put aside.)
+        if (daily == null) {
+            tutorial = ladderTutorial
+            ladderTutorial = null
+        }
         dialog = null
         screen = Screen.PVP
         lastCastAnim = null
@@ -1391,6 +1613,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private fun step(dt: Float) {
         clock += dt
         stepEssence(dt)
+        stepDailyIntro()
+        endOldTry()
         if (screen == Screen.BATTLE) {
             stepRevive(dt)
             stepFatality()
@@ -1439,6 +1663,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
         }
         queueShift = max(0f, queueShift - dt / QUEUE_SHIFT_TIME)
+        val toClear = battle.globesToClear
+        if (toClear != clearCount) {
+            clearCount = toClear
+            clearCountPop = 1f
+        }
+        clearCountPop = max(0f, clearCountPop - dt / CLEAR_COUNT_POP_TIME)
+        if (toClear != null) clearCountShade += (toClear - clearCountShade).coerceIn(-CLEAR_COUNT_SHADE_SPEED * dt, CLEAR_COUNT_SHADE_SPEED * dt)
 
         // Copy first: a delayed effect may schedule another one.
         for (l in later.toList()) {
@@ -1459,7 +1690,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     if (!group.landed) {
                         group.landed = true
                         first = true
-                        onHit(group.target, group.damage)
+                        onHit(group.target, group.damage, group.shift)
                         hitBurst(group.target, s.element)
                         sounds.hit(s.element)
                     }
@@ -1525,6 +1756,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             else -> false
         }
         if (botMoveDone) queueShift = 1f
+        if (e is BattleEvent.GameOver && e.winner == Side.PLAYER) daily?.let { dailyWon(it) }
         if (e is BattleEvent.GameOver && e.winner == Side.PLAYER && tutorial is Tutorial) {
             tutorialDone = true
             save()
@@ -1596,16 +1828,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             }
             // A wall is magic crystal: it shatters into shards with a flash of its light, and its own
             // sound: a heavy glass crash with an icy shatter on top (not the globes' lighter pop).
-            is BattleEvent.WallsBroken -> {
-                sounds.play(Sounds.Fx.WALL_BREAK, 1f)
-                sounds.play(Sounds.Fx.WALL_SHARDS, 0.55f)
-                e.cells.forEach {
-                    val x = cellX(it.col.toFloat())
-                    val y = cellY(it.row.toFloat())
-                    brokenWalls += BrokenWall(x, y, battle.board.wallLook(it.row, it.col), battle.board.wallOwner(it.row, it.col) == Side.PLAYER)
-                    rings += Ring(x, y, mix(WALL_COLOR, WHITE, 0.4f), 0.2f * fu, 0.75f * fu, 0.3f)
-                }
-            }
+            is BattleEvent.WallsBroken -> shatter(e.cells)
             is BattleEvent.Launched -> {
                 // The bot's drawn (vector) mage shoots a bolt line from its staff to the lane; the avatars'
                 // cast animations (yours and a bot's Midjourney one) already throw the magic, so no line.
@@ -1638,6 +1861,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 sounds.play(Sounds.Fx.POP, 0.8f)
                 if (storeShots) slowMo = max(slowMo, STORE_SLOW_MATCH)
             }
+            is BattleEvent.FieldCleared -> spawnCleared(e)
+            BattleEvent.FieldRefilled -> sounds.play(Sounds.Fx.REFRESH, 0.6f)
             // The grown symbols pop into buttons; the cast spell's own tile is swapped at once.
             is BattleEvent.SpellsRefilled -> e.cells.forEach {
                 tilePop[it.row][it.col] = if (it.row == tappedRow && it.col == tappedCol) 1f else 0f
@@ -1724,6 +1949,54 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
     }
 
+    /** The walls in [cells] have broken. */
+    private fun shatter(cells: List<Cell>) {
+        sounds.play(Sounds.Fx.WALL_BREAK, 1f)
+        sounds.play(Sounds.Fx.WALL_SHARDS, 0.55f)
+        cells.forEach {
+            val x = cellX(it.col.toFloat())
+            val y = cellY(it.row.toFloat())
+            brokenWalls += BrokenWall(x, y, battle.board.wallLook(it.row, it.col), battle.board.wallOwner(it.row, it.col) == Side.PLAYER)
+            rings += Ring(x, y, mix(WALL_COLOR, WHITE, 0.4f), 0.2f * fu, 0.75f * fu, 0.3f)
+        }
+    }
+
+    /**
+     * The field was cleared: a wave of light runs over it, and the last globes burst and fly at the other mage (or, if
+     * none was left, magic of every element gathered from all round the field). Walls that were left shatter.
+     */
+    private fun spawnCleared(e: BattleEvent.FieldCleared) {
+        val target = chest(e.by.opponent)
+        // It arrives just after the magic of the explosion that cleared the field, its damage beside that one's.
+        val group = HitGroup(e.by.opponent, e.damage, if (e.by == Side.PLAYER) -1.3f * u else 1.3f * u)
+        val color = if (e.by == Side.PLAYER) GOLD else Pal.DAMAGE
+        val cx = fieldLeft + 2.5f * fu
+        val cy = fieldTop + 2.5f * fu
+        rings += Ring(cx, cy, color, 0.4f * fu, 3.4f * fu, 0.7f)
+        later += Later(0.12f) { rings += Ring(cx, cy, color, 0.2f * fu, 2.6f * fu, 0.6f) }
+        fun fly(i: Int, x: Float, y: Float, el: Element, angle: Float) {
+            val tx = target.x + (Random.nextFloat() * 2f - 1f) * 0.3f * u
+            val ty = target.y + (Random.nextFloat() * 2f - 1f) * 0.3f * u
+            // Each starts outward, so that they fan out before they meet at the mage.
+            val mx = (x + tx) / 2f + cos(angle) * 2f * u
+            val my = (y + ty) / 2f + sin(angle) * 2f * u
+            sparks += Spark(x, y, mx, my, tx, ty, el, 0.4f + i * 0.03f, if (effects.travelsAsBolt(el)) ZAP_TIME else 0.6f, group, Random.nextInt())
+        }
+        if (e.globes.isEmpty()) repeat(CLEAR_SPARKS) { i ->
+            val angle = 2f * PI.toFloat() * i / CLEAR_SPARKS
+            fly(i, cx + cos(angle) * 1.5f * fu, cy + sin(angle) * 1.5f * fu, battle.elements[i % battle.elements.size], angle)
+        }
+        e.globes.forEachIndexed { i, cell ->
+            val x = cellX(cell.col.toFloat())
+            val y = cellY(cell.row.toFloat())
+            effects.explode(e.elements[i], x, y)
+            repeat(3) { k -> fly(i * 3 + k, x, y, e.elements[i], 2f * PI.toFloat() * (k + Random.nextFloat()) / 3f) }
+        }
+        if (e.walls.isNotEmpty()) shatter(e.walls)
+        texts += FloatText(s(R.string.field_cleared), cx, fieldTop + 3.4f * fu, color, 0.6f * u, 1.6f)
+        sounds.play(Sounds.Fx.LAUNCH, 0.9f)
+    }
+
     /**
      * Magic of [element] hits [side]: its Midjourney burst (a fiery blast, a splash, shattering rock,
      * a lightning strike) plays over the mage, randomly turned and mirrored so repeated hits differ.
@@ -1761,7 +2034,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         bitmapPaint.alpha = 255
     }
 
-    private fun onHit(side: Side, damage: Int) {
+    private fun onHit(side: Side, damage: Int, shift: Float = 0f) {
         val i = side.ordinal
         shownHp[i] = max(battle.caster(side).hp.toFloat(), shownHp[i] - damage)
         flash[i] = 1f
@@ -1770,7 +2043,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         shake[i] = 1f
         val h = if (side == Side.PLAYER) playerH else enemyH
         val c = chest(side)
-        texts += FloatText("-$damage", c.x, c.y - h * 0.45f, if (side == Side.PLAYER) Pal.DAMAGE else GOLD, 0.6f * u)
+        texts += FloatText("-$damage", c.x + shift, c.y - h * 0.45f, if (side == Side.PLAYER) Pal.DAMAGE else GOLD, 0.6f * u)
         if (side == Side.PLAYER) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
 
@@ -1917,7 +2190,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 hit == "challenge_yes" -> answerChallenge(true)
                 hit == "challenge_no" -> answerChallenge(false)
                 hit == "ok" || hit == "close" -> closeDialog()
-                hit == "lb_retry" -> leaderboard.open(displayName())
+                hit == "lb_retry" -> if (dayBoard) dailies.open(today(), displayName()) else leaderboard.open(displayName())
+                hit == "day_before" -> dayShift--
+                hit == "day_after" -> dayShift++
+                hit == "day_fight" -> startDaily()
+                hit == "day_resume" -> resumeDaily()
+                hit == "day_leave" -> {
+                    leaveDaily()
+                    screen = Screen.BATTLE
+                }
+                hit == "day_board" -> openDayBoard()
+                hit == "remind" -> toggleRemind()
                 hit == "avatar_open" -> {
                     avatarFromOptions = true
                     openDialog(Dialog.AVATAR)
@@ -1995,19 +2278,21 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 open == Dialog.RESTART -> if (!dialogCard.contains(x, y)) openDialog(Dialog.OPTIONS)
                 open == Dialog.OPTIONS -> if (!dialogCard.contains(x, y)) dialog = null
                 open == Dialog.AVATAR || open == Dialog.PACKS -> if (!dialogCard.contains(x, y)) closeDialog()
-                open == Dialog.LEADERBOARD -> if (!dialogCard.contains(x, y)) closeDialog()
+                open == Dialog.LEADERBOARD || open == Dialog.DAY -> if (!dialogCard.contains(x, y)) closeDialog()
                 else -> dialog = null
             }
             if (hit != null) {
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                sounds.play(if (hit == "sound" || hit.startsWith("lang_") || hit.startsWith("shoptab_")) Sounds.Fx.UI_TOGGLE else Sounds.Fx.UI_CLICK, 0.8f)
+                sounds.play(if (hit == "sound" || hit == "remind" || hit.startsWith("lang_") || hit.startsWith("shoptab_")) Sounds.Fx.UI_TOGGLE else Sounds.Fx.UI_CLICK, 0.8f)
             }
             return
         }
         when (menuButtons.entries.firstOrNull { it.value.contains(x, y) }?.key) {
-            "continue" -> screen = Screen.BATTLE
+            // "Single play" while the duel of the day waits: it asks first.
+            "continue" -> if (daily != null) dialog = Dialog.LEAVE_DAY else screen = Screen.BATTLE
             "leaderboard" -> openLeaderboard()
             "pvp" -> openPvp()
+            "day" -> showDay()
             "options" -> dialog = Dialog.OPTIONS
             "shop" -> dialog = Dialog.SHOP
             // The essence counter opens the shop on its essence packs.
@@ -2079,6 +2364,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         drawEnemyAvatar(c)
         drawField(c)
         drawWallButtons(c)
+        drawClearCount(c)
         drawWalls(c)
         drawGlobes(c)
         drawRings(c)
@@ -2522,6 +2808,29 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
+     * How many more globes have to go until the field is cleared ([Battle.globesToClear]): the same plain number on both
+     * sides of the wall buttons, over the two edge columns. While there are many it stays in the background, gray and half
+     * see-through; as they get fewer it turns green, yellow and at last dark red ([CLEAR_COUNT_COLORS]), and solid. It
+     * lights up and pops a little whenever it changes, and glows while the lesson explains it ([WallTutorial.CLEARED]).
+     */
+    private fun drawClearCount(c: Canvas) {
+        val n = battle.globesToClear ?: return
+        val size = CLEAR_COUNT_SIZE * u * (1f + 0.3f * clearCountPop * clearCountPop)
+        val explained = tutorial?.hint == WallTutorial.CLEARED
+        val stops = CLEAR_COUNT_COLORS
+        val shade = clearCountShade.coerceIn(stops.last().first, stops.first().first)
+        val next = stops.indexOfFirst { shade >= it.first }.coerceAtLeast(1)
+        val (from, fromColor) = stops[next - 1]
+        val (to, toColor) = stops[next]
+        val color = mix(fromColor, toColor, (from - shade) / (from - to))
+        val near = (stops.first().first - shade) / (stops.first().first - stops.last().first)
+        val rest = CLEAR_COUNT_ALPHA + (1f - CLEAR_COUNT_ALPHA) * near
+        val alpha = if (explained) 0.75f + 0.25f * sin(clock * 5f) else rest + (1f - rest) * clearCountPop
+        val y = wallButtonRect(0, rect).centerY() + 0.36f * size
+        for (col in listOf(0, battle.board.cols - 1)) label(c, "$n", cellX(col.toFloat()), y, size, color, Paint.Align.CENTER, alpha)
+    }
+
+    /**
      * The three wall buttons over the middle columns 2–4 ([Rules.WALL_COLUMNS]; none on the first duel).
      * A button is disabled, grey and faded, while the cell right below it is taken by a wall or a globe.
      * Like the spell grid, they dim while you cast; the wall being cast keeps its button in a glyph
@@ -2673,6 +2982,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 alpha = smooth01((1f - g.freeze - 0.6f) / 0.4f)
                 freezing += g
             }
+            // Globes falling into a cleared field come into sight at its upper edge.
+            if (g.drawRow < 0f) alpha *= (1f + g.drawRow).coerceAtLeast(0f)
             val x = cellX(g.drawCol)
             val y = cellY(g.drawRow)
             val half = size * scale / 2f
@@ -2880,11 +3191,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         label(c, panelTag(), battleMenuButton.left - MENU_LABEL_GAP * u, iy + 0.13f * u * k, 0.26f * u * k, if (hurry) Pal.ENEMY_HP else Pal.TEXT_DIM, Paint.Align.RIGHT)
     }
 
-    /** The title next to the duel's Menu button: the level, or in an online or practice duel the time left ("4:59"). */
+    /** The title next to the duel's Menu button: the level, the time left in an online or practice duel ("4:59"), or your casts in the duel of the day. */
     private fun panelTag(): String {
+        if (daily != null) return casts(battle.playerCasts)
         if (!versus) return s(R.string.level_fmt, level + 1)
-        val t = ceil(battle.timeLeft).toInt()
-        return "%d:%02d".format(Locale.ROOT, t / 60, t % 60)
+        return clock(ceil(battle.timeLeft).toInt())
     }
 
     /**
@@ -2924,8 +3235,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val k = MENU_SCALE
         val menuLeft = right - 0.3f * u - 1.6f * u * k
         text.textSize = 0.26f * u * k
-        // Online the clock's width is taken as "0:00", so the button doesn't shift as the digits change.
-        val titleLeft = menuLeft - MENU_LABEL_GAP * u - text.measureText(if (versus) "0:00" else panelTag())
+        // Online the clock's width is taken as "0:00", and the duel of the day's as "10 casts", so the button doesn't shift as they change.
+        val titleLeft = menuLeft - MENU_LABEL_GAP * u - text.measureText(if (versus) "0:00" else if (daily != null) casts(10) else panelTag())
         val size = REFRESH_BUTTON * u
         val cx = titleLeft - REFRESH_GAP * u - size / 2f
         val cy = playerTop + 0.28f * u * k + REFRESH_DROP * u // a little below the title's line
@@ -3110,12 +3421,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Start menu: your essence in the top right corner, Continue (or Start) and PvP duel (coming later)
-     * as two big rows, then a row of three: leaderboard, shop and options.
+     * Start menu: your essence in the top right corner, Continue (or Start), the duel of the day (once it's open)
+     * and PvP duel as big rows, then a row of three: leaderboard, shop and options.
      */
     private fun drawMenu(c: Canvas) {
         val cx = width / 2f
-        val contentH = 11f * u
+        val contentH = (if (dailyOpen) 12.6f else 11f) * u
         val availH = height - safeTop - safeBottom
         val top = safeTop + max(0.6f * u, (availH - contentH) * 0.4f)
         val titleY = top + 1.1f * u
@@ -3146,11 +3457,19 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             (nightmareLabel(opponent)?.let { " · $it" } ?: "") +
             if (level == 0 && !tutorialDone) " · " + s(R.string.tutorial_tag) else ""
         val cont = RectF(bx, by, bx + bw, by + 1.25f * u)
-        drawButton(c, cont, s(R.string.continue_game), sub, primary = true, small = false)
+        // While a duel of the day waits, "Continue" could mean either: this one is the ladder's.
+        drawButton(c, cont, s(if (daily != null) R.string.single_play else R.string.continue_game), sub, primary = daily == null, small = false)
         menuButtons["continue"] = cont
+        by = cont.bottom + 0.35f * u
+        if (dailyOpen) {
+            val dayRow = RectF(bx, by, bx + bw, by + 1.25f * u)
+            drawDayRow(c, dayRow)
+            menuButtons["day"] = dayRow
+            by = dayRow.bottom + 0.35f * u
+        }
         // PvP duel: a row as big as Continue, with your league crest and rating once you have played
         // (it says "soon" in a build without the server's address).
-        val pvpRow = RectF(bx, cont.bottom + 0.35f * u, bx + bw, cont.bottom + 0.35f * u + 1.25f * u)
+        val pvpRow = RectF(bx, by, bx + bw, by + 1.25f * u)
         val rating = pvp.savedRating
         val pvpSub = when {
             !pvp.configured -> s(R.string.soon)
@@ -3178,6 +3497,202 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         drawEssenceCounter(c)
         dialog?.let { drawDialog(c, it) }
+    }
+
+    /**
+     * The menu's row for the duel of the day: its opponent with their picture and what winning brings, or once you've
+     * won it your result and when the next one comes. While a try waits, it says how far that one is.
+     */
+    private fun drawDayRow(c: Canvas, r: RectF) {
+        val waiting = daily
+        val day = waiting?.day ?: today()
+        val mage = DailyCalendar.mage(day)
+        val due = economy.duelRewardDue(day)
+        val lit = due || waiting != null
+        val best = dailies.best(day)
+        val sub = when {
+            waiting != null -> s(R.string.day_waits_fmt, casts(waiting.battle.playerCasts))
+            best != null -> best.text() + " · " + s(R.string.day_next_fmt, untilNextDaily())
+            else -> dailyName(mage)
+        }
+        val rr = 0.25f * u
+        fill.color = if (lit) mix(Pal.CARD, DailyAvatars.of(mage).glow, 0.16f) else Pal.CARD
+        c.drawRoundRect(r, rr, rr, fill)
+        stroke.color = if (lit) mix(Pal.PANEL_EDGE, DailyAvatars.of(mage).glow, 0.55f + 0.35f * sin(clock * 3f)) else Pal.PANEL_EDGE
+        stroke.strokeWidth = (if (lit) 0.05f else 0.035f) * u
+        c.drawRoundRect(r, rr, rr, stroke)
+        // The opponent's head and shoulders, looking out of the row's left end.
+        val img = art.image(DailyAvatars.of(mage).idleRes)
+        val head = DailyAvatars.head(mage)
+        val side = (img.height * HEAD_SHARE).toInt()
+        val from = (head.x * img.width - side / 2f).toInt().coerceIn(0, img.width - side)
+        val top = (head.y * img.height - side * 0.45f).toInt().coerceAtLeast(0)
+        c.save()
+        path.reset()
+        path.addRoundRect(RectF(r.left + 0.08f * u, r.top + 0.08f * u, r.left + 1.17f * u, r.bottom - 0.08f * u), 0.2f * u, 0.2f * u, Path.Direction.CW)
+        c.clipPath(path)
+        c.drawBitmap(img, Rect(from, top, from + side, top + side), RectF(r.left + 0.08f * u, r.top + 0.08f * u, r.left + 1.17f * u, r.top + 1.17f * u), bitmapPaint)
+        c.restore()
+        val x0 = r.left + 1.4f * u
+        val x1 = r.right - if (due) 1.25f * u else 0.3f * u
+        fitLabel(c, s(R.string.day_title), (x0 + x1) / 2f, r.centerY() - 0.04f * u, 0.38f * u, x1 - x0, Pal.TEXT, Paint.Align.CENTER)
+        fitLabel(c, sub, (x0 + x1) / 2f, r.centerY() + 0.34f * u, 0.26f * u, x1 - x0, Pal.TEXT_DIM, Paint.Align.CENTER)
+        if (due) drawAmount(c, "+${Economy.DUEL_REWARD}", r.right - 0.25f * u, r.centerY() + 0.14f * u, 0.4f * u, GOLD, Paint.Align.RIGHT, glow = 0.5f + 0.5f * sin(clock * 3f))
+    }
+
+    /**
+     * The duel of the day's card: whose day it is, their picture and the field the duel starts with, what the first win
+     * brings, the master's result to beat and yours, then Fight (or, while a try waits, Start over and Continue), today's
+     * leaderboard and "Remind me".
+     */
+    private fun drawDay(c: Canvas) {
+        val day = today()
+        val duel = dailies.duel(day)
+        val a = DailyAvatars.of(duel.mage)
+        val best = dailies.best(day)
+        val due = economy.duelRewardDue(day)
+        val w = min(width - 1.0f * u, 7.8f * u)
+        val pad = 0.35f * u
+        val inner = w - 2 * pad
+        val picH = 3.3f * u
+        val about = wrap(str.getStringArray(R.array.daily_abouts)[duel.mage.ordinal], 0.28f * u, inner)
+        val intro = if (dailyIntro) wrap(s(R.string.day_intro), 0.28f * u, inner) else emptyList()
+        val lineH = 0.5f * u
+        val introH = if (intro.isEmpty()) 0.42f * u else intro.size * 0.38f * u + 0.12f * u
+        val h = 1.15f * u + introH + picH + 0.72f * u + about.size * 0.38f * u + 0.2f * u + 3 * lineH + 0.25f * u + 1.05f * u + 0.2f * u + 0.75f * u + pad
+        val card = drawCard(c, w, h, s(R.string.day_title))
+        val cx = card.centerX()
+        val x0 = card.left + pad
+        val x1 = card.right - pad
+        if (BuildConfig.TRY_OUT) {
+            // Arrows to the day before and after, on both sides of the title.
+            for ((id, x, sign) in listOf(Triple("day_before", x0 + 0.45f * u, "‹"), Triple("day_after", x1 - 0.45f * u, "›"))) {
+                val r = RectF(x - 0.45f * u, card.top + 0.22f * u, x + 0.45f * u, card.top + 1.02f * u)
+                drawButton(c, r, sign, null, primary = true, small = false, titleSize = 0.7f * u)
+                dialogButtons[id] = r
+            }
+        }
+        var y = card.top + 1.15f * u
+        if (intro.isEmpty()) {
+            val locale = Locale(language)
+            val date = LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale))
+            label(c, date, cx, y + 0.2f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.CENTER)
+        } else {
+            intro.forEachIndexed { i, line -> label(c, line, cx, y + 0.24f * u + i * 0.38f * u, 0.28f * u, Pal.TEXT, Paint.Align.CENTER) }
+        }
+        y += introH
+
+        // The opponent on the left in their own light, the starting field on the right.
+        val pic = RectF(x0, y, x1 - picH - 0.2f * u, y + picH)
+        fill.color = withAlpha(BLACK, 90)
+        c.drawRoundRect(pic, 0.25f * u, 0.25f * u, fill)
+        fill.shader = RadialGradient(pic.centerX(), pic.top + picH * 0.5f, picH * 0.65f, withAlpha(a.glow, 100), withAlpha(a.glow, 0), Shader.TileMode.CLAMP)
+        c.drawRoundRect(pic, 0.25f * u, 0.25f * u, fill)
+        fill.shader = null
+        val won = best != null
+        val image = if (won) a.defeatedRes else a.idleRes
+        val src = art.opaqueBounds(image)
+        val room = RectF(pic).apply { inset(0.12f * u, 0.12f * u) }
+        // Beaten, they kneel as small as they do in the duel.
+        val full = room.height() / art.opaqueBounds(a.idleRes).height()
+        val k = min(full, room.width() / src.width())
+        c.drawBitmap(art.image(image), src, RectF(cxOf(room, src.width() * k), room.bottom - src.height() * k, cxOf(room, src.width() * k) + src.width() * k, room.bottom), bitmapPaint)
+        stroke.color = withAlpha(a.glow, 140)
+        stroke.strokeWidth = 0.035f * u
+        c.drawRoundRect(pic, 0.25f * u, 0.25f * u, stroke)
+        drawSmallField(c, dayField(day, duel), RectF(x1 - picH, y, x1, y + picH))
+        y += picH
+
+        fitLabel(c, dailyName(duel.mage), cx, y + 0.55f * u, 0.42f * u, inner, mix(a.glow, WHITE, 0.45f), Paint.Align.CENTER)
+        y += 0.72f * u
+        about.forEachIndexed { i, line -> label(c, line, cx, y + 0.24f * u + i * 0.38f * u, 0.28f * u, Pal.TEXT_DIM, Paint.Align.CENTER) }
+        y += about.size * 0.38f * u + 0.2f * u
+
+        val lx = x0 + 0.15f * u
+        val rx = x1 - 0.15f * u
+        val half = (rx - lx) * 0.5f
+        fitLabel(c, s(R.string.day_reward), lx, y + 0.35f * u, 0.3f * u, half * 1.4f, Pal.TEXT, Paint.Align.LEFT)
+        if (due) {
+            drawAmount(c, "+${Economy.DUEL_REWARD}", rx, y + 0.35f * u, 0.34f * u, GOLD, Paint.Align.RIGHT, glow = 0.5f + 0.5f * sin(clock * 4f))
+        } else {
+            // Already collected: a green tick.
+            stroke.color = Pal.PLAYER_HP
+            stroke.strokeWidth = 0.07f * u
+            path.reset(); path.moveTo(rx - 0.42f * u, y + 0.24f * u); path.lineTo(rx - 0.28f * u, y + 0.38f * u); path.lineTo(rx, y + 0.08f * u)
+            c.drawPath(path, stroke)
+        }
+        y += lineH
+        label(c, s(R.string.day_master), lx, y + 0.35f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
+        label(c, casts(duel.par), rx, y + 0.35f * u, 0.3f * u, Pal.TEXT, Paint.Align.RIGHT)
+        y += lineH
+        label(c, s(R.string.day_yours), lx, y + 0.35f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
+        val yours = when {
+            best == null -> "—"
+            dailies.place > 0 -> s(R.string.day_place_fmt, best.text(), dailies.place)
+            else -> best.text()
+        }
+        fitLabel(c, yours, rx, y + 0.35f * u, 0.3f * u, half * 1.35f, if (best != null) GOLD else Pal.TEXT_DIM, Paint.Align.RIGHT)
+        y += lineH + 0.25f * u
+
+        val fight = RectF(x0, y, x1, y + 1.05f * u)
+        val waiting = daily?.takeIf { it.day == day }
+        if (waiting != null) {
+            fight.right = x0 + (inner - 0.2f * u) * 0.4f
+            drawButton(c, fight, s(R.string.day_restart), null, primary = false, small = true)
+            val resume = RectF(fight.right + 0.2f * u, y, x1, y + 1.05f * u)
+            drawButton(c, resume, s(R.string.continue_game), casts(waiting.battle.playerCasts), primary = true, small = false)
+            dialogButtons["day_resume"] = resume
+        } else {
+            val next = if (best != null) s(R.string.day_next_fmt, untilNextDaily()) else null
+            drawButton(c, fight, s(if (best != null) R.string.day_again else R.string.day_fight), next, primary = best == null, small = false)
+        }
+        dialogButtons["day_fight"] = fight
+        y += 1.05f * u + 0.2f * u
+        val gap = 0.2f * u
+        val bw = (inner - 2 * gap) / 3f
+        val board = RectF(x0, y, x0 + bw, y + 0.75f * u)
+        val bell = RectF(x0 + bw + gap, y, x0 + 2 * bw + gap, y + 0.75f * u)
+        val close = RectF(x1 - bw, y, x1, y + 0.75f * u)
+        drawButton(c, board, s(R.string.leaderboard), null, primary = false, small = true)
+        drawButton(c, bell, s(if (remind) R.string.remind_is_on else R.string.remind_me), null, primary = !remind && best != null, small = true)
+        drawButton(c, close, s(if (dailyIntro) R.string.day_later else R.string.close), null, primary = false, small = true)
+        dialogButtons["day_board"] = board
+        dialogButtons["remind"] = bell
+        dialogButtons["close"] = close
+    }
+
+    /** The left edge of something [w] wide in the middle of [r]. */
+    private fun cxOf(r: RectF, w: Float): Float = r.centerX() - w / 2f
+
+    /** The starting field of today's duel, for its card (its globes and walls keep their looks while it's shown). */
+    private var dayFieldShown: Pair<Long, Field>? = null
+    private fun dayField(day: Long, duel: DailyDuel): Field =
+        dayFieldShown?.takeIf { it.first == day }?.second ?: Field.parse(*duel.field.toTypedArray()).also { dayFieldShown = day to it }
+
+    /** A small picture of [field] in [r]. */
+    private fun drawSmallField(c: Canvas, field: Field, r: RectF) {
+        fill.color = Pal.PANEL
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, fill)
+        stroke.color = Pal.PANEL_EDGE
+        stroke.strokeWidth = 0.035f * u
+        c.drawRoundRect(r, 0.25f * u, 0.25f * u, stroke)
+        val pad = 0.12f * u
+        val cell = (r.width() - 2 * pad) / field.cols
+        for (row in 0 until field.rows) for (col in 0 until field.cols) {
+            val x = r.left + pad + (col + 0.5f) * cell
+            val y = r.top + pad + (row + 0.5f) * cell
+            val g = field[row, col]
+            val half = cell * (if (g != null) 0.45f else 0.47f)
+            rect.set(x - half, y - half, x + half, y + half)
+            when {
+                g != null -> art.drawGlobe(c, g.element, rect, animFrame(g.look), g.look, bitmapPaint, mine = false)
+                field.isWall(row, col) -> c.drawBitmap(art.wallBlock((WALL_TILE * fu).toInt().coerceAtLeast(8), field.wallLook(row, col), false), null, rect, bitmapPaint)
+                else -> {
+                    fill.color = withAlpha(WHITE, 14)
+                    c.drawCircle(x, y, cell * 0.12f, fill)
+                }
+            }
+        }
     }
 
     /** Your essence in the menu's top right corner: the crystal and the count. A tap opens the shop. */
@@ -3256,7 +3771,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         stroke.color = GOLD
         stroke.strokeWidth = 0.05f * u
         c.drawRoundRect(dialogCard, 0.35f * u, 0.35f * u, stroke)
-        label(c, title, cx, dialogCard.top + 0.85f * u, 0.46f * u, GOLD, Paint.Align.CENTER)
+        fitLabel(c, title, cx, dialogCard.top + 0.85f * u, 0.46f * u, w - 0.7f * u, GOLD, Paint.Align.CENTER)
         return dialogCard
     }
 
@@ -3705,7 +4220,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             answerChallenge(false)
             return
         }
+        if (dialog == Dialog.DAY) dailyIntro = false
         dialog = when {
+            dialog == Dialog.LEADERBOARD && dayBoard -> Dialog.DAY
             dialog == Dialog.RESTART -> Dialog.OPTIONS
             dialog == Dialog.AVATAR && avatarFromOptions -> Dialog.OPTIONS
             dialog == Dialog.PACKS -> packsFrom
@@ -3729,8 +4246,19 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     private fun openLeaderboard() {
         fun show() {
+            dayBoard = false
             dialog = Dialog.LEADERBOARD
             leaderboard.open(displayName())
+        }
+        if (nameIsRandom) editName(R.string.leaderboard_name_title) { show() } else show()
+    }
+
+    /** Today's board, from the duel of the day's card (closing it goes back there). It asks for a name like [openLeaderboard]. */
+    private fun openDayBoard() {
+        fun show() {
+            dayBoard = true
+            openDialog(Dialog.LEADERBOARD)
+            dailies.open(today(), displayName())
         }
         if (nameIsRandom) editName(R.string.leaderboard_name_title) { show() } else show()
     }
@@ -3781,6 +4309,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 }
                 save()
                 leaderboard.sync(displayName()) // the leaderboard shows the new name
+                dailies.sync(displayName())
             }
             .setNegativeButton(s(R.string.cancel), null)
             .setOnDismissListener {
@@ -3795,8 +4324,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * Options: language, sound effects on/off, duel challenges on/off, your name, avatar and element pack, the privacy policy
-     * (and "Privacy choices" where ads need consent), and "Restart game" (with its own confirmation).
+     * Options: language, sound effects, duel challenges and (once the duel of the day is open) the reminder on/off,
+     * your name, avatar and element pack, the privacy policy (and "Privacy choices" where ads need consent), and "Restart game" (with its own confirmation).
      * Changes apply and are saved at once.
      */
     private fun drawOptions(c: Canvas) {
@@ -3806,7 +4335,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val avatarH = 3.6f * u
         val packH = 1.3f * u
         val creditH = 0.45f * u
-        val rows = if (pvp.configured) 3 else 2 // sound, duel challenges, name
+        val rows = 2 + (if (pvp.configured) 1 else 0) + (if (dailyOpen) 1 else 0) // sound, duel challenges, the reminder, name
         val h = 1.25f * u + 0.45f * u + rowH + 0.35f * u + rows * (rowH + 0.3f * u) + avatarH + 0.3f * u + packH + 0.3f * u + 0.25f * u +
             rowH + 0.3f * u + rowH + 0.35f * u + rowH + creditH + pad
         val cx = width / 2f
@@ -3835,7 +4364,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         y += rowH + 0.35f * u
 
-        // Sound effects and duel challenges on/off, and your name: a label on the left, a button on the right.
+        // Sound effects, duel challenges and the reminder on/off, and your name: a label on the left, a button on the right.
         val bw = 2.6f * u
         label(c, s(R.string.sound_effects), x0, y + rowH / 2f + 0.1f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
         val sound = RectF(x1 - bw, y, x1, y + rowH)
@@ -3847,6 +4376,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             val duels = RectF(x1 - bw, y, x1, y + rowH)
             drawButton(c, duels, s(if (challengesOn) R.string.on else R.string.off), null, primary = challengesOn, small = true)
             dialogButtons["challenges"] = duels
+            y += rowH + 0.3f * u
+        }
+        if (dailyOpen) {
+            fitLabel(c, s(R.string.remind_option), x0, y + rowH / 2f + 0.1f * u, 0.3f * u, x1 - x0 - bw - 0.2f * u, Pal.TEXT, Paint.Align.LEFT)
+            val reminder = RectF(x1 - bw, y, x1, y + rowH)
+            drawButton(c, reminder, s(if (remind) R.string.on else R.string.off), null, primary = remind, small = true)
+            dialogButtons["remind"] = reminder
             y += rowH + 0.3f * u
         }
         label(c, s(R.string.your_name), x0, y + rowH / 2f + 0.1f * u, 0.3f * u, Pal.TEXT, Paint.Align.LEFT)
@@ -4087,7 +4623,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      * when the server can't be reached, a short message shows instead (with Retry after an error).
      */
     private fun drawLeaderboard(c: Canvas) {
-        val lb = leaderboard
+        val lb: ScoreBoard = if (dayBoard) dailies else leaderboard
         val rowH = 0.62f * u
         val ready = lb.state == Leaderboard.State.READY
         val rows = if (ready) lb.top.size + (if (lb.mine.isNotEmpty()) lb.mine.size + 1 else 0) else 0
@@ -4103,7 +4639,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         stroke.color = GOLD
         stroke.strokeWidth = 0.05f * u
         c.drawRoundRect(card, 0.35f * u, 0.35f * u, stroke)
-        label(c, s(R.string.leaderboard), cx, card.top + 0.85f * u, 0.46f * u, GOLD, Paint.Align.CENTER)
+        fitLabel(c, s(if (dayBoard) R.string.day_title else R.string.leaderboard), cx, card.top + 0.85f * u, 0.46f * u, w - 0.8f * u, GOLD, Paint.Align.CENTER)
         val x0 = card.left + 0.35f * u
         val x1 = card.right - 0.35f * u
         var y = card.top + 1.3f * u
@@ -4124,7 +4660,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             val nameX = x0 + 1.0f * u
             label(c, "#", rankX, y + 0.3f * u, 0.24f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
             label(c, s(R.string.lb_player), nameX, y + 0.3f * u, 0.24f * u, Pal.TEXT_DIM, Paint.Align.LEFT)
-            label(c, s(R.string.lb_level), x1 - 0.1f * u, y + 0.3f * u, 0.24f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
+            label(c, s(if (dayBoard) R.string.lb_casts else R.string.lb_level), x1 - 0.1f * u, y + 0.3f * u, 0.24f * u, Pal.TEXT_DIM, Paint.Align.RIGHT)
             y += 0.55f * u
             fun row(e: com.an0obis.magicduel.net.ScoreEntry) {
                 val me = e.playerId == lb.playerId
@@ -4138,11 +4674,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 label(c, "${e.rank}", rankX, base, 0.3f * u, col, Paint.Align.RIGHT)
                 text.textSize = 0.3f * u
                 var name = e.name
-                val room = x1 - 1.3f * u - nameX
+                val value = if (dayBoard) DailyResult.of(e.score).let { "${it.casts} · ${clock(it.seconds)}" } else "${e.score}"
+                val room = x1 - (if (dayBoard) 2.0f else 1.3f) * u - nameX
                 while (name.length > 1 && text.measureText(name) > room) name = name.dropLast(1)
                 if (name != e.name) name = name.dropLast(1) + "…"
                 label(c, name, nameX, base, 0.3f * u, col, Paint.Align.LEFT)
-                label(c, "${e.score}", x1 - 0.1f * u, base, 0.3f * u, col, Paint.Align.RIGHT)
+                label(c, value, x1 - 0.1f * u, base, 0.3f * u, col, Paint.Align.RIGHT)
                 y += rowH
             }
             lb.top.forEach(::row)
@@ -4193,11 +4730,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             Dialog.REVIVE -> return drawRevive(c)
             Dialog.SHOP -> return drawShop(c)
             Dialog.UNLOCK -> return drawUnlock(c)
+            Dialog.DAY -> return drawDay(c)
             else -> Unit
         }
         val (title, message) = when (d) {
             Dialog.RESTART -> s(R.string.restart_q) to s(R.string.restart_msg)
             Dialog.SURRENDER -> s(R.string.give_up_q) to s(R.string.give_up_msg)
+            Dialog.LEAVE_DAY -> s(R.string.day_leave_q) to s(R.string.day_leave_msg)
             Dialog.CHALLENGE -> s(R.string.challenge_title) to s(R.string.challenge_msg_fmt, pvp.challenge?.name ?: "")
             else -> s(R.string.pvp_title) to s(R.string.pvp_msg)
         }
@@ -4213,18 +4752,22 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         stroke.color = GOLD
         stroke.strokeWidth = 0.05f * u
         c.drawRoundRect(card, 0.35f * u, 0.35f * u, stroke)
-        label(c, title, cx, card.top + 0.9f * u, 0.5f * u, GOLD, Paint.Align.CENTER)
+        fitLabel(c, title, cx, card.top + 0.9f * u, 0.5f * u, w - 0.6f * u, GOLD, Paint.Align.CENTER)
         lines.forEachIndexed { i, s -> label(c, s, cx, card.top + 1.55f * u + i * 0.46f * u, 0.32f * u, Pal.TEXT, Paint.Align.CENTER) }
         val bTop = card.bottom - 1.1f * u
-        if (d == Dialog.RESTART || d == Dialog.SURRENDER) {
+        if (d == Dialog.RESTART || d == Dialog.SURRENDER || d == Dialog.LEAVE_DAY) {
             val half = (w - 0.9f * u) / 2f
             val yes = RectF(card.left + 0.3f * u, bTop, card.left + 0.3f * u + half, bTop + 0.8f * u)
             val no = RectF(card.right - 0.3f * u - half, bTop, card.right - 0.3f * u, bTop + 0.8f * u)
-            val restart = d == Dialog.RESTART
-            drawButton(c, yes, s(if (restart) R.string.restart else R.string.give_up), null, primary = false, small = true, danger = true)
-            drawButton(c, no, s(if (restart) R.string.cancel else R.string.keep_fighting), null, primary = false, small = true)
-            dialogButtons[if (restart) "restart" else "give_up"] = yes
-            dialogButtons[if (restart) "cancel" else "keep"] = no
+            val (yesText, yesId, noId) = when (d) {
+                Dialog.RESTART -> Triple(R.string.restart, "restart", "cancel")
+                Dialog.LEAVE_DAY -> Triple(R.string.day_leave, "day_leave", "day_resume")
+                else -> Triple(R.string.give_up, "give_up", "keep")
+            }
+            drawButton(c, yes, s(yesText), null, primary = false, small = true, danger = true)
+            drawButton(c, no, s(if (d == Dialog.RESTART) R.string.cancel else R.string.keep_fighting), null, primary = false, small = true)
+            dialogButtons[yesId] = yes
+            dialogButtons[noId] = no
         } else if (d == Dialog.CHALLENGE) {
             val half = (w - 0.9f * u) / 2f
             val no = RectF(card.left + 0.3f * u, bTop, card.left + 0.3f * u + half, bTop + 0.8f * u)
@@ -4802,9 +5345,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val title = when {
             practice != null -> s(R.string.practice)
             online -> s(R.string.pvp_duel)
+            daily != null -> s(R.string.day_title)
             else -> s(R.string.level_fmt, level + 1)
         }
-        label(c, title, cx, foot + 0.8f * u, 0.7f * u, GOLD, Paint.Align.CENTER, a)
+        // A long title ("Duel of the day" in another language) shrinks to fit the card.
+        text.textSize = 0.7f * u
+        label(c, title, cx, foot + 0.8f * u, 0.7f * u * min(1f, (rect.width() - 0.6f * u) / text.measureText(title)), GOLD, Paint.Align.CENTER, a)
         label(c, opponentName(o), cx, foot + 1.32f * u, 0.38f * u, Pal.TEXT, Paint.Align.CENTER, a)
         if (standing != null) label(c, standing, cx, foot + 1.95f * u, 0.36f * u, leagueColor(pvp.opp?.league ?: 0), Paint.Align.CENTER, a)
         if (nightmare != null) {
@@ -4894,8 +5440,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             label(c, s(R.string.defeated), cx, cy - 0.45f * u, 0.8f * u, Pal.ENEMY_HP, Paint.Align.CENTER, k)
         }
         // Whom you beat (or who beat you); long titles shrink to fit the card.
-        val subtitle = s(if (won) R.string.beaten_fmt else R.string.wins_fmt, opponentName(battle.opponent)) +
-            (nightmareLabel(battle.opponent)?.let { " · $it" } ?: "")
+        val subtitle = daily?.result?.text() ?: (s(if (won) R.string.beaten_fmt else R.string.wins_fmt, opponentName(battle.opponent)) +
+            (nightmareLabel(battle.opponent)?.let { " · $it" } ?: ""))
         text.textSize = 0.36f * u
         val room = card.width() - 0.6f * u
         val subWidth = text.measureText(subtitle)
@@ -5526,6 +6072,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_PURCHASES = "grantedPurchases"
         const val KEY_LAST_CLAIM_DAY = "lastClaimDay"
         const val KEY_STREAK_DAY = "streakDay"
+        const val KEY_LAST_DUEL_DAY = "lastDuelDay"
+        const val KEY_DAILY_INTRO = "dailyOffered"
+        const val KEY_REMIND = "remind"
         const val KEY_OWNED_AVATARS = "ownedAvatars"
         const val KEY_OWNED_PACKS = "ownedPacks"
         const val KEY_OWNED_FATALITIES = "ownedFatalities"
@@ -5535,6 +6084,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         /** How many times a player can skip a fatality for free (no ad) before "Skip (watch ad)". */
         const val FREE_SKIPS = 10
         const val KEY_PACK = "elementPack"
+
+        /** How much of a daily opponent's height the menu's small portrait shows. */
+        const val HEAD_SHARE = 0.36f
 
         /** Essence: the crystal's glow, its lit and its shaded side. */
         val ESSENCE = 0xFF6FE8FF.toInt()
@@ -5629,6 +6181,21 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val REFRESH_GAP = 0.3f
         const val QUEUE_SHIFT_TIME = 0.35f
         const val DIALOG_TAP_GUARD = 0.4f
+
+        /** The counter of the globes that must go until the field is cleared: its size (layout units), how solid it is at rest while many are left, and how long it lights up after a change (seconds). */
+        const val CLEAR_COUNT_SIZE = 0.52f
+        const val CLEAR_COUNT_ALPHA = 0.5f
+        const val CLEAR_COUNT_POP_TIME = 0.7f
+
+        /** Its colours, each with the number it stands for, and how fast it runs through them (numbers a second). */
+        val CLEAR_COUNT_COLORS = listOf(10f to 0xFFB4B0C4.toInt(), 7f to 0xFF4FC36A.toInt(), 4f to 0xFFF2CF4A.toInt(), 1f to 0xFFC8161D.toInt())
+        const val CLEAR_COUNT_SHADE_SPEED = 14f
+
+        /** How many pieces of magic fly at the mage whose opponent cleared the field, if no globe was left to fly. */
+        const val CLEAR_SPARKS = 12
+
+        /** The duel of the day opens at this level (as shown). */
+        const val DAILY_LEVEL = 4
 
         /** Other players can challenge you from this level (as shown) on, and how long a challenge ignores taps. */
         const val CHALLENGE_LEVEL = 5

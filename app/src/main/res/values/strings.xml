@@ -4,6 +4,7 @@
     <!-- Start menu -->
     <string name="tagline">Clash of Elements</string>
     <string name="continue_game">Continue</string>
+    <string name="single_play">Single play</string>
     <string name="level_fmt">Level %1$d</string>
     <string name="nightmare_fmt">Nightmare %1$d</string>
     <string name="nightmare">Nightmare</string>
@@ -107,6 +108,7 @@
     <string name="backfire">Backfire!</string>
     <string name="pushed_out">Pushed out!</string>
     <string name="chain_fmt">Chain ×%1$d!</string>
+    <string name="field_cleared">Field cleared!</string>
     <string name="dummy_info">Training dummy: doesn\'t fire back</string>
     <string name="victory">Victory!</string>
     <!-- Attribution required by CC BY 4.0 (audio/SOUNDS.md); the same in every language. -->
@@ -126,6 +128,7 @@
     <string name="tut_walls_watch">A shot flies on until something stops it. A wall does: a shot that reaches a wall breaks it and stays in its place.</string>
     <string name="tut_walls_use">The walls are up! Now cast the spell the hand points to: the wall stops it right where you need it.</string>
     <string name="tut_walls_break">Globes pushed against a wall stop too. If the row in front of it is full, the push breaks the wall. An explosion breaks the walls next to it.</string>
+    <string name="tut_cleared">Field cleared! When 5 globes or fewer are left, they hit your opponent for 30 and a new field falls in. The numbers above the field show how many must still go.</string>
     <string name="tut_refresh">No spell that helps? Tap Refresh all: all 15 grow anew, in the time your quickest spell takes.</string>
     <string name="tut_refresh_done">Fresh spells, just what you need! Cast the one the hand points to.</string>
     <string name="avatar">Avatar</string>
@@ -162,6 +165,56 @@
     <string name="daily_total">Total</string>
     <string name="daily_hint">Come back tomorrow for a bigger bonus. Miss a day and the streak starts over.</string>
     <string name="collect">Collect</string>
+
+    <!-- The duel of the day (game/DailyDuel.kt): its card, its opponents (in the order of DailyMage) and the reminder -->
+    <string name="day_title">Duel of the day</string>
+    <string name="day_intro">New: a special opponent every day, with the same field and the same spells for every player.</string>
+    <string name="day_reward">Today\'s first win</string>
+    <string name="day_master">The master\'s result</string>
+    <string name="day_yours">Your best</string>
+    <!-- Your result, e.g. "6 casts · 0:48", and your place on today's leaderboard. -->
+    <string name="day_place_fmt">%1$s · place %2$d</string>
+    <string name="day_fight">Fight!</string>
+    <string name="day_again">Try for a better result</string>
+    <string name="day_later">Later</string>
+    <string name="day_waits_fmt">in progress · %1$s</string>
+    <string name="day_restart">Start over</string>
+    <string name="day_leave_q">Leave the duel of the day?</string>
+    <string name="day_leave_msg">You are leaving the duel of the day: this try ends and doesn\'t count. You can try again as often as you like.</string>
+    <string name="day_leave">Leave</string>
+    <!-- How long until the next one, e.g. "7 h 42 min". -->
+    <string name="day_next_fmt">next duel in %1$s</string>
+    <string name="hours_fmt">%1$d h %2$d min</string>
+    <string name="minutes_fmt">%1$d min</string>
+    <string name="lb_casts">Casts</string>
+    <plurals name="casts">
+        <item quantity="one">%d cast</item>
+        <item quantity="other">%d casts</item>
+    </plurals>
+    <string-array name="daily_names">
+        <item>Bricta, the Wall Builder</item>
+        <item>Scorch, the Fire Eater</item>
+        <item>Grumm, the Giant</item>
+        <item>Globbo, the Collector</item>
+        <item>Fleeta, the Swift</item>
+        <item>Morrow, Warden of the Ruins</item>
+        <item>Tempesta, Queen of Storms</item>
+    </string-array>
+    <string-array name="daily_abouts">
+        <item>She raises walls again and again.</item>
+        <item>He casts fire, and little else.</item>
+        <item>He has a lot of health, but takes his time.</item>
+        <item>His field is nearly full from the start.</item>
+        <item>She has little health, but casts very quickly.</item>
+        <item>Old walls stand on his field from the start.</item>
+        <item>She casts only water and air. The hardest duel of the week!</item>
+    </string-array>
+    <string name="remind_me">Remind me</string>
+    <string name="remind_is_on">Reminder: on</string>
+    <string name="remind_option">Daily reminder</string>
+    <!-- The notification: who is waiting, and how much essence the win brings. -->
+    <string name="remind_text_fmt">Today\'s opponent: %1$s. Win and get %2$d essence!</string>
+
     <string name="revive_title">You fell!</string>
     <string name="revive_msg">Rise again for free and start this duel over from the beginning.</string>
     <string name="revive">Revive</string>

@@ -22,9 +22,18 @@ object Rules {
     /**
      * Every cast of yours, spells and walls, takes this share of the times below ([castTime],
      * [wallCastTime]): 20% quicker, so 7.56 s into lane 1 down to 3.51 s into lane 5, and 9.45 s for
-     * walls. Bots cast at the full times.
+     * walls.
      */
     const val PLAYER_CAST_SCALE = 0.8f
+
+    /**
+     * The same for the opponents of the levels: every cast of theirs takes 6.5% less than the times below, and on
+     * the first levels less still ([Opponents.early]).
+     */
+    const val BOT_CAST_SCALE = 0.935f
+
+    /** The opponents of the duel of the day cast 10% longer than that. */
+    const val DAILY_CAST_SCALE = 1.1f * BOT_CAST_SCALE
 
     /** A cast of yours can be cancelled only this long (seconds) after it started; the Cancel button shows then. */
     const val CANCEL_DELAY = 1f
@@ -97,6 +106,21 @@ object Rules {
     const val WALL_CAST_FACTOR = 1.25f
 
     fun wallCastTime(base: Float, laneScale: Float = 1f): Float = castTime(base, 0, laneScale) * WALL_CAST_FACTOR
+
+    /**
+     * Whoever clears the field (their explosions leave no more than [FEW_GLOBES] globes) hits the other side for this
+     * much on top of the explosions: the last globes fly at it, walls and all else goes, and then a new field
+     * falls in ([Battle.clearHits]: levels from 3 on and the duel of the day).
+     */
+    const val CLEAR_DAMAGE = 30
+
+    /** So many globes are too few to go on with, and a random field, the first one too, has at least [REFILL_GLOBES]. */
+    const val FEW_GLOBES = 5
+    const val REFILL_GLOBES = 8
+
+    /** The field stays empty this long (seconds) while that hit flies, then the new globes fall for [REFILL_FALL_TIME]. */
+    const val CLEAR_TIME = 0.9f
+    const val REFILL_FALL_TIME = 0.55f
 
     /** The chance that a move the bot plans is a wall (in a random column) instead of a shot. */
     const val BOT_WALL_CHANCE = 0.2f

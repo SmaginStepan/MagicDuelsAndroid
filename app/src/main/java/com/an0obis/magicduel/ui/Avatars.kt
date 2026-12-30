@@ -1,6 +1,8 @@
 package com.an0obis.magicduel.ui
 
+import android.graphics.PointF
 import com.an0obis.magicduel.R
+import com.an0obis.magicduel.game.DailyMage
 import com.an0obis.magicduel.game.Economy
 
 /**
@@ -189,6 +191,40 @@ class EnemyAvatar(
      */
     val fatalityClips: Map<String, Int> = emptyMap(),
 )
+
+/**
+ * The opponents of the duel of the day ([DailyMage], Monday's first), made with Google Flow (art/daily/PLAN.md): each has a still
+ * pose, a cast, an idle loop and a defeated pose. Their fatality endings are drawn in code.
+ */
+object DailyAvatars {
+    private fun avatar(id: String, defeatedRes: Int, idleRes: Int, tipX: Float, tipY: Float, glow: Long, scale: Float, female: Boolean = false) =
+        EnemyAvatar(id, idleRes, PackArt.id("${id}_cast1"), defeatedRes, tipX, tipY, glow.toInt(), scale, PackArt.id("${id}_idle"), female)
+
+    private val byMage = mapOf(
+        DailyMage.BRICTA to avatar("day_bricta", R.drawable.day_bricta_defeated, R.drawable.day_bricta, 0.12f, 0.20f, 0xFF8C6BFF, 1.04f, female = true),
+        DailyMage.SCORCH to avatar("day_scorch", R.drawable.day_scorch_defeated, R.drawable.day_scorch, 0.20f, 0.25f, 0xFFFF7A2A, 0.98f),
+        DailyMage.GRUMM to avatar("day_grumm", R.drawable.day_grumm_defeated, R.drawable.day_grumm, 0.16f, 0.23f, 0xFF3BE07A, 1.18f),
+        DailyMage.GLOBBO to avatar("day_globbo", R.drawable.day_globbo_defeated, R.drawable.day_globbo, 0.15f, 0.28f, 0xFFFFC23A, 1.05f),
+        DailyMage.FLEETA to avatar("day_fleeta", R.drawable.day_fleeta_defeated, R.drawable.day_fleeta, 0.16f, 0.22f, 0xFF39E0F0, 1.0f, female = true),
+        DailyMage.MORROW to avatar("day_morrow", R.drawable.day_morrow_defeated, R.drawable.day_morrow, 0.16f, 0.31f, 0xFF5FEBD8, 1.08f),
+        DailyMage.TEMPESTA to avatar("day_tempesta", R.drawable.day_tempesta_defeated, R.drawable.day_tempesta, 0.17f, 0.29f, 0xFFF04FE0, 1.06f, female = true),
+    )
+
+    val all: List<EnemyAvatar> = DailyMage.entries.map { byMage.getValue(it) }
+
+    fun of(mage: DailyMage): EnemyAvatar = byMage.getValue(mage)
+
+    /** Where the head is in the still pose, as a share of the frame (for a small portrait). */
+    fun head(mage: DailyMage): PointF = when (mage) {
+        DailyMage.BRICTA -> PointF(0.50f, 0.29f)
+        DailyMage.SCORCH -> PointF(0.51f, 0.25f)
+        DailyMage.GRUMM -> PointF(0.48f, 0.31f)
+        DailyMage.GLOBBO -> PointF(0.48f, 0.33f)
+        DailyMage.FLEETA -> PointF(0.48f, 0.27f)
+        DailyMage.MORROW -> PointF(0.52f, 0.27f)
+        DailyMage.TEMPESTA -> PointF(0.47f, 0.29f)
+    }
+}
 
 object EnemyAvatars {
     /** By mage: the first mage (game level 3) wears the first. Mages without one yet are drawn. */

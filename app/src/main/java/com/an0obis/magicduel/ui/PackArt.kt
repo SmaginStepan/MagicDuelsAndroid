@@ -16,8 +16,8 @@ import java.io.File
 /**
  * The animations that ship in Play asset packs instead of the app's res, so that the app itself, the part a
  * new player waits for, stays small:
- * - [EXTRAS] (extraanims/build.gradle.kts): the paid avatars, bots 4 to 10, and the globes, shots and wall
- *   breaks of the element packs;
+ * - [EXTRAS] (extraanims/build.gradle.kts): the paid avatars, bots 4 to 10, the opponents of the duel of the day,
+ *   and the globes, shots and wall breaks of the element packs;
  * - [ENEMIES] (enemyanims/build.gradle.kts): the casts, idle loops and fatality clips of bots 11 and up.
  *
  * Each file has a stand-in id ([id]), a negative number so it never matches a resource id, which [Art] takes

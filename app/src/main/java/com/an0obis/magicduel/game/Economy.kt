@@ -8,7 +8,9 @@ package com.an0obis.magicduel.game
  * streak bonus: the n-th day in a row gets [STREAK_BONUS] of n, over a 7-day cycle that starts again
  * after day 7. Missing a day resets the streak to day 1. A new player starts with [START_ESSENCE].
  *
- * The state is three numbers ([essence], [lastClaimDay], [streakDay]); the screen saves them.
+ * The first win of the day in the duel of the day ([DailyDuel]) brings [DUEL_REWARD] more.
+ *
+ * The state is four numbers ([essence], [lastClaimDay], [streakDay], [lastDuelDay]); the screen saves them.
  */
 class Economy(
     essence: Int = START_ESSENCE,
@@ -16,12 +18,16 @@ class Economy(
     lastClaimDay: Long = NEVER,
     /** The day of the streak cycle the last gift was for (1 to [STREAK_DAYS]), 0 before the first. */
     streakDay: Int = 0,
+    /** The epoch day of the last duel of the day that was won and rewarded, or [NEVER]. */
+    lastDuelDay: Long = NEVER,
 ) {
     var essence = essence
         private set
     var lastClaimDay = lastClaimDay
         private set
     var streakDay = streakDay
+        private set
+    var lastDuelDay = lastDuelDay
         private set
 
     /** What today's gift is: the streak day it counts as, the base essence and the streak bonus. */
@@ -57,6 +63,17 @@ class Economy(
         return gift
     }
 
+    /** Whether winning the duel of [day] still brings its reward (as with the gift, an earlier day than the last one brings none). */
+    fun duelRewardDue(day: Long): Boolean = day > lastDuelDay
+
+    /** The duel of [day] was won: adds the reward and returns it, or 0 if it was already given. */
+    fun wonDuel(day: Long): Int {
+        if (!duelRewardDue(day)) return 0
+        lastDuelDay = day
+        essence += DUEL_REWARD
+        return DUEL_REWARD
+    }
+
     /** Spends [amount] essence if there is enough; false (and nothing spent) if not. */
     fun spend(amount: Int): Boolean {
         if (amount < 0 || amount > essence) return false
@@ -81,6 +98,9 @@ class Economy(
 
         /** The bonus on day 1 to 7 of the streak, on top of [DAILY_ESSENCE]. */
         val STREAK_BONUS = intArrayOf(0, 1, 1, 2, 2, 3, 5)
+
+        /** The first win of the day in the duel of the day. */
+        const val DUEL_REWARD = 3
 
         const val NEVER = Long.MIN_VALUE
     }

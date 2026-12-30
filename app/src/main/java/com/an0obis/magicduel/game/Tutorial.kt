@@ -26,9 +26,10 @@ interface Lesson {
  * field ([battle]) where no spell explodes anything until walls are up, whichever wall button is tapped:
  *  1. the hand points at the best wall button;
  *  2. with the walls up, it points at the spell they make so strong, and a hint explains how walls break;
- *  3. the spells that come after that cast fit nothing, so the hand points at Refresh all, which brings
- *     what the field needs;
- *  4. the hand stays on the best spell until the dummy is beaten.
+ *  3. its explosions clear the field ([Rules.FEW_GLOBES]), and a hint explains that and the numbers above the field;
+ *  4. the spells that come after that cast fit nothing in the new field, so the hand points at Refresh all, which
+ *     brings what the field needs;
+ *  5. the hand stays on the best spell until the dummy is beaten.
  * The player is free to do anything else meanwhile; the hand then points at the best move from there.
  *
  * With [walls] false it teaches only Refresh all, in an ordinary duel (for a player who learned walls before
@@ -54,6 +55,10 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
      */
     val refreshSeen: Boolean get() = refreshTaught || (refreshOnly && done)
 
+    /** How long the hint about the cleared field still shows ([CLEARED], over the step's own), and whether it has come. */
+    private var clearedTime = 0f
+    private var clearedSeen = false
+
     /** True while the player could cast and the field is still, and then whether a spell explodes something. */
     private var ready = false
     private var spellFits = false
@@ -62,7 +67,7 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
     private val refreshNow: Boolean get() = step == Step.TAP_REFRESH && (refreshOnly || !spellFits)
 
     override val hint: String?
-        get() = when (step) {
+        get() = if (clearedTime > 0f) CLEARED else when (step) {
             Step.TAP_WALL -> TAP_WALL
             Step.WATCH_WALL -> WATCH_WALL
             Step.USE_WALL -> USE_WALL
@@ -85,6 +90,7 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
 
     override fun update(dt: Float) {
         stepTime += dt
+        clearedTime = (clearedTime - dt).coerceAtLeast(0f)
         val wasReady = ready
         ready = battle.still && !battle.player.isCasting
         if (ready && !wasReady) spellFits = Aim.bestDamage(battle) > 0
@@ -108,24 +114,37 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
                 else -> Unit
             }
             is BattleEvent.CastCancelled -> if (e.side == Side.PLAYER && step == Step.HOW_THEY_BREAK) advance(Step.USE_WALL)
-            BattleEvent.RefreshStarted -> if (step in REFRESHABLE) {
-                if (!refreshOnly) bringWhatFits(Aim.settled(battle))
-                advance(Step.WATCH_REFRESH)
+            is BattleEvent.FieldCleared -> if (e.by == Side.PLAYER && !clearedSeen && step != Step.DONE) {
+                clearedSeen = true
+                clearedTime = CLEARED_HINT_TIME
+            }
+            BattleEvent.RefreshStarted -> {
+                clearedTime = 0f // the refresh has its own hint
+                if (step in REFRESHABLE) {
+                    if (!refreshOnly) bringWhatFits(orNext(Aim.settled(battle)))
+                    advance(Step.WATCH_REFRESH)
+                }
             }
             is BattleEvent.RefreshCancelled -> if (step == Step.WATCH_REFRESH) advance(Step.TAP_REFRESH)
             BattleEvent.RefreshDone -> if (step == Step.WATCH_REFRESH) {
                 refreshTaught = true
                 advance(if (refreshOnly) Step.DONE else Step.FINISH)
             }
-            is BattleEvent.GameOver -> advance(Step.DONE)
+            is BattleEvent.GameOver -> {
+                clearedTime = 0f
+                advance(Step.DONE)
+            }
             else -> Unit
         }
     }
 
     /** The field once the shot being cast has landed too and everything has settled. */
-    private fun fieldAfter(cast: BattleEvent.CastStarted): Board = Aim.settled(battle).also {
+    private fun fieldAfter(cast: BattleEvent.CastStarted): Board = orNext(orNext(Aim.settled(battle)).also {
         if (!Aim.backfires(it, cast.lane)) Aim.damageOf(it, cast.lane, cast.element)
-    }
+    })
+
+    /** [field], or the one that takes its place if explosions have left too little of it. */
+    private fun orNext(field: Board): Board = if (battle.clearHits && field.globeCount <= Rules.FEW_GLOBES) battle.nextField().copy() else field
 
     /**
      * The new spells after the cast that used the walls: none that would explode anything right after it, so
@@ -166,10 +185,14 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
         const val HOW_THEY_BREAK_TIME = 6.5f
         const val FINISH_HINT_TIME = 8f
 
+        /** How long the hint about the cleared field stays, unless a refresh begins sooner. */
+        const val CLEARED_HINT_TIME = 9f
+
         const val TAP_WALL = "tut_walls_tap"
         const val WATCH_WALL = "tut_walls_watch"
         const val USE_WALL = "tut_walls_use"
         const val HOW_THEY_BREAK = "tut_walls_break"
+        const val CLEARED = "tut_cleared"
         const val TAP_REFRESH = "tut_refresh"
         const val FINISH = "tut_refresh_done"
 
@@ -177,11 +200,12 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
         private val REFRESHABLE = setOf(Step.USE_WALL, Step.HOW_THEY_BREAK, Step.TAP_REFRESH)
 
         /**
-         * The second duel (the oak dummy, 80 HP), prepared for the lesson. As it starts, no spell explodes
+         * The second duel (the oak dummy, 130 HP), prepared for the lesson. As it starts, no spell explodes
          * anything: a fire shot into the fourth lane pushes the two fires there apart. Walls in the second
          * column hold it right beside them instead: the fires explode and the waters above drop into a
-         * chain, 70 damage in all. The earths left on the floor are what the refresh then finishes the dummy
-         * with. Walls in the other two columns hold the water shot of the first lane on top of the waters (25).
+         * chain, 70 damage in all. That leaves only two earths, so the field is cleared: 30 more. In the field that falls in
+         * then ([REFILL]), no spell explodes anything until the refresh, which brings what finishes the dummy.
+         * Walls in the other two columns hold the water shot of the first lane on top of the waters (25).
          */
         fun battle(seed: Long = System.nanoTime()): Battle {
             val field = Board.parse(
@@ -192,8 +216,21 @@ class WallTutorial(private val battle: Battle, walls: Boolean = true) : Lesson {
                 "EFWE.",
             )
             val grid = listOf("WAE", "EWF", "AEW", "AFE", "FAW")
-            return preparedDuel(Opponents.forLevel(1), seed, field, grid)
+            return preparedDuel(Opponents.forLevel(1), seed, field, grid, REFILL)
         }
+
+        /**
+         * The field that falls in when the lesson's first one is cleared. None of the spells that are left then explodes
+         * anything; the air that the refresh brings into the bottom lane completes three there and sets off a chain of
+         * three, more than enough for what the dummy has left.
+         */
+        val REFILL = listOf(
+            ".....",
+            ".....",
+            "W.F..",
+            "AEEF.",
+            "AAEF.",
+        )
     }
 }
 
@@ -304,8 +341,8 @@ class Tutorial : Lesson {
     }
 }
 
-/** A duel that starts from [field] and the spells of [grid] (a row of element codes per lane). */
-private fun preparedDuel(opponent: Opponent, seed: Long, field: Board, grid: List<String>): Battle =
-    Battle(opponent, seed, startBoard = field).apply {
+/** A duel that starts from [field] and the spells of [grid] (a row of element codes per lane); [refill] falls in when the field is cleared. */
+private fun preparedDuel(opponent: Opponent, seed: Long, field: Board, grid: List<String>, refill: List<String>? = null): Battle =
+    Battle(opponent, seed, startBoard = field, firstRefill = refill).apply {
         grid.forEachIndexed { r, line -> line.forEachIndexed { c, code -> spells[r, c] = Board.element(code) } }
     }

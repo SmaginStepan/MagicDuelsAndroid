@@ -7,11 +7,30 @@ import kotlin.random.Random
  * Taking a spell dissolves its whole row and column. Their new spells are chosen at once (see
  * [upcoming], so the screen can show them growing during the cast) and become usable when the cast
  * completes ([refill]); a cancelled cast brings the old spells back instead ([restore]).
+ *
+ * The spells are random, or dealt by [dealer] (the duel of the day): then every place has its own fixed
+ * order of spells, the same for every player whatever they cast, and cancelling changes nothing in it.
  */
-class SpellGrid(private val random: Random, private val elements: List<Element>) {
+class SpellGrid(private val random: Random, private val elements: List<Element>, private val dealer: Dealer? = null) {
+    /** Says which spell a place of the grid holds as its [n]-th (0: the one it starts with). */
+    fun interface Dealer {
+        fun spell(row: Int, col: Int, n: Int): Element
+    }
+
     val rows = Rules.GRID_ROWS
     val cols = Rules.GRID_COLS
-    private val spells = Array(rows) { Array(cols) { elements.random(random) } }
+
+    /** How many spells each place has used up or holds now: the number of its next one for the [dealer]. */
+    private val dealt = Array(rows) { IntArray(cols) }
+    private val spells = Array(rows) { r -> Array(cols) { c -> newSpell(r, c) } }
+
+    init {
+        dealt.forEach { it.fill(1) }
+    }
+
+    /** The next spell for a place: the dealer's (the same one again until it comes into use, see [refill]) or a random one. */
+    private fun newSpell(row: Int, col: Int): Element = dealer?.spell(row, col, dealt[row][col]) ?: elements.random(random)
+
     private val refreshing = Array(rows) { BooleanArray(cols) }
     private val next = Array(rows) { arrayOfNulls<Element>(cols) }
 
@@ -35,7 +54,7 @@ class SpellGrid(private val random: Random, private val elements: List<Element>)
         for (c in 0 until cols) refreshing[row][c] = true
         for (r in 0 until rows) refreshing[r][col] = true
         for (r in 0 until rows) for (c in 0 until cols) {
-            if (refreshing[r][c] && next[r][c] == null) next[r][c] = elements.random(random)
+            if (refreshing[r][c] && next[r][c] == null) next[r][c] = newSpell(r, c)
         }
         return spells[row][col]
     }
@@ -48,7 +67,8 @@ class SpellGrid(private val random: Random, private val elements: List<Element>)
 
     /** Refresh all: every spell dissolves, and its new spell comes from the refresh plan. */
     fun takeAll() {
-        val plan = refreshPlan ?: Array(rows) { Array(cols) { elements.random(random) } }.also { refreshPlan = it }
+        // Dealt spells are fixed anyway, and a cast between two tries moves its places on: no plan to keep.
+        val plan = refreshPlan ?: Array(rows) { r -> Array(cols) { c -> newSpell(r, c) } }.also { if (dealer == null) refreshPlan = it }
         for (r in 0 until rows) for (c in 0 until cols) {
             refreshing[r][c] = true
             next[r][c] = plan[r][c]
@@ -79,7 +99,8 @@ class SpellGrid(private val random: Random, private val elements: List<Element>)
         val refilled = ArrayList<Cell>()
         for (r in 0 until rows) for (c in 0 until cols) {
             if (refreshing[r][c]) {
-                spells[r][c] = next[r][c] ?: elements.random(random)
+                spells[r][c] = next[r][c] ?: newSpell(r, c)
+                dealt[r][c]++
                 next[r][c] = null
                 refreshing[r][c] = false
                 refilled += Cell(r, c)

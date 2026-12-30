@@ -3,6 +3,7 @@
 
     <string name="tagline">Битва стихий</string>
     <string name="continue_game">Продолжить</string>
+    <string name="single_play">Одиночная игра</string>
     <string name="level_fmt">Уровень %1$d</string>
     <string name="nightmare_fmt">Кошмар %1$d</string>
     <string name="nightmare">Кошмар</string>
@@ -103,6 +104,7 @@
     <string name="backfire">Отдача!</string>
     <string name="pushed_out">Вытолкнута!</string>
     <string name="chain_fmt">Цепь ×%1$d!</string>
+    <string name="field_cleared">Поле очищено!</string>
     <string name="dummy_info">Тренировочное чучело: не отвечает</string>
     <string name="victory">Победа!</string>
     <string name="defeated">Поражение</string>
@@ -119,6 +121,7 @@
     <string name="tut_walls_watch">Снаряд летит, пока его что-нибудь не остановит. Стена останавливает: долетевший до неё снаряд разбивает её и остаётся на её месте.</string>
     <string name="tut_walls_use">Стены готовы! Теперь примените заклинание, на которое показывает рука: стена остановит его там, где нужно.</string>
     <string name="tut_walls_break">Сферы, которые толкает снаряд, тоже упираются в стену. Если ряд перед ней заполнен, толчок её разбивает. Взрыв разбивает соседние стены.</string>
+    <string name="tut_cleared">Поле очищено! Когда остаётся 5 сфер или меньше, они бьют соперника на 30, и падает новое поле. Числа над полем показывают, сколько сфер ещё нужно убрать.</string>
     <string name="tut_refresh">Ни одно заклинание не подходит? Нажмите «Обновить всё»: все 15 вырастут заново за время самого быстрого заклинания.</string>
     <string name="tut_refresh_done">Новые заклинания — как раз то, что нужно! Примените то, на которое показывает рука.</string>
     <string name="avatar">Аватар</string>
@@ -155,6 +158,55 @@
     <string name="daily_total">Итого</string>
     <string name="daily_hint">Заходите завтра за бонусом побольше. Пропустите день — серия начнётся заново.</string>
     <string name="collect">Забрать</string>
+
+    <!-- Дуэль дня -->
+    <string name="day_title">Дуэль дня</string>
+    <string name="day_intro">Новое: каждый день особый соперник, а поле и заклинания у всех игроков одинаковые.</string>
+    <string name="day_reward">Первая победа за день</string>
+    <string name="day_master">Результат мастера</string>
+    <string name="day_yours">Ваш лучший</string>
+    <string name="day_place_fmt">%1$s · место %2$d</string>
+    <string name="day_fight">В бой!</string>
+    <string name="day_again">Улучшить результат</string>
+    <string name="day_later">Позже</string>
+    <string name="day_waits_fmt">не окончена · %1$s</string>
+    <string name="day_restart">Начать заново</string>
+    <string name="day_leave_q">Покинуть дуэль дня?</string>
+    <string name="day_leave_msg">Вы покидаете дуэль дня: эта попытка закончится и не будет засчитана. Пробовать снова можно сколько угодно раз.</string>
+    <string name="day_leave">Покинуть</string>
+    <string name="day_next_fmt">следующая дуэль через %1$s</string>
+    <string name="hours_fmt">%1$d ч %2$d мин</string>
+    <string name="minutes_fmt">%1$d мин</string>
+    <string name="lb_casts">Ходы</string>
+    <plurals name="casts">
+        <item quantity="one">%d ход</item>
+        <item quantity="few">%d хода</item>
+        <item quantity="many">%d ходов</item>
+        <item quantity="other">%d хода</item>
+    </plurals>
+    <string-array name="daily_names">
+        <item>Брикта, строительница стен</item>
+        <item>Скорч, пожиратель огня</item>
+        <item>Великан Грумм</item>
+        <item>Коллекционер Глоббо</item>
+        <item>Быстроногая Флита</item>
+        <item>Морроу, хранитель руин</item>
+        <item>Темпеста, королева бурь</item>
+    </string-array>
+    <string-array name="daily_abouts">
+        <item>Возводит стены снова и снова.</item>
+        <item>Бьёт почти одним огнём.</item>
+        <item>У него очень много здоровья, но он не спешит.</item>
+        <item>Его поле почти заполнено с самого начала.</item>
+        <item>У неё мало здоровья, зато она колдует очень быстро.</item>
+        <item>На его поле с самого начала стоят старые стены.</item>
+        <item>Бьёт только водой и воздухом. Самая трудная дуэль недели!</item>
+    </string-array>
+    <string name="remind_me">Напомнить</string>
+    <string name="remind_is_on">Напомню</string>
+    <string name="remind_option">Напоминание</string>
+    <string name="remind_text_fmt">Соперник дня: %1$s. Победите и получите эссенцию: %2$d!</string>
+
     <string name="revive_title">Вы пали!</string>
     <string name="revive_msg">Поднимитесь бесплатно и начните эту дуэль заново.</string>
     <string name="revive">Воскреснуть</string>
