@@ -182,6 +182,9 @@
     <string name="day_restart">Start over</string>
     <string name="day_leave_q">Leave the duel of the day?</string>
     <string name="day_leave_msg">You are leaving the duel of the day: this try ends and doesn\'t count. You can try again as often as you like.</string>
+    <string name="day_leave_lost_msg">This try is on: leaving now counts as a loss, and your next try at the duel of the day uses a revive.</string>
+    <string name="forfeit_q">Leave this duel?</string>
+    <string name="forfeit_msg">Your duel is still on: leaving it now counts as a loss, and going on will take a revive.</string>
     <string name="day_leave">Leave</string>
     <!-- How long until the next one, e.g. "7 h 42 min". -->
     <string name="day_next_fmt">next duel in %1$s</string>
@@ -218,6 +221,9 @@
 
     <string name="revive_title">You fell!</string>
     <string name="revive_msg">Rise again for free and start this duel over from the beginning.</string>
+    <string name="revive_msg_free">Rise again and start this duel over from the beginning. Free revives left today: %1$d.</string>
+    <string name="revive_msg_paid">Your free revives for today are used up. Rise again for %1$d essence and start this duel over from the beginning.</string>
+    <string name="revive_cost_fmt">%1$d essence</string>
     <string name="revive">Revive</string>
     <string name="reviving">Reviving…</string>
     <string name="revived">Back on your feet!</string>

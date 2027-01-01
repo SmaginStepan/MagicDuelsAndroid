@@ -576,6 +576,19 @@ class Battle(
         return true
     }
 
+    /**
+     * Against a bot you left the duel while it was on (for another mode, or the app was closed): it counts as lost, and
+     * you go down as at 0 HP. Returns false online, once the duel is over or you are down already.
+     */
+    fun forfeit(): Boolean {
+        if (pvp != null || over || playerDown) return false
+        hurt(Side.PLAYER, player.hp)
+        return true
+    }
+
+    /** True while a duel against a bot is on: leaving it now ([forfeit]) would lose it. */
+    val inProgress: Boolean get() = pvp == null && started && !over && !playerDown
+
     fun update(dt: Float) {
         time += dt
         if (!over && !playerDown && started) {

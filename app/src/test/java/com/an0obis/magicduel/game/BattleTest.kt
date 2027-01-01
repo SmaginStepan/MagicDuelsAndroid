@@ -780,6 +780,24 @@ class BattleTest {
     }
 
     @Test
+    fun leavingABotDuelThatIsOnLosesIt() {
+        val b = Battle(sleepyMage(), seed = 1, introTime = 0.5f)
+        assertFalse("not yet: the intro is still on", b.inProgress)
+        run(b, 0.6f)
+        assertTrue(b.inProgress)
+        assertTrue(b.forfeit())
+        assertTrue(b.playerDown)
+        assertEquals(0, b.player.hp)
+        assertTrue(b.drainEvents().contains(BattleEvent.PlayerDown))
+        assertFalse(b.inProgress)
+        assertFalse("once is enough", b.forfeit())
+        // Online there is no forfeit: leaving there is giving up.
+        val online = Battle(Pvp.opponent("Other"), seed = 1, pvp = PvpSetup(Side.PLAYER, 1, 2), introTime = 0f)
+        assertFalse(online.inProgress)
+        assertFalse(online.forfeit())
+    }
+
+    @Test
     fun aFieldWithAnEmptyCellLeftLosesNothing() {
         // Your fire stops against the water in the top row; the corner beside it stays empty.
         val board = Board.parse("..WWA", "AAWWA", "EEFFE", "EEFFE", "AAWWA")

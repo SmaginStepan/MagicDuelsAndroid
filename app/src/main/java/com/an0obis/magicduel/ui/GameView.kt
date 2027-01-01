@@ -385,7 +385,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         prefs.getLong(KEY_LAST_CLAIM_DAY, Economy.NEVER),
         prefs.getInt(KEY_STREAK_DAY, 0),
         prefs.getLong(KEY_LAST_DUEL_DAY, Economy.NEVER),
+        prefs.getLong(KEY_REVIVE_DAY, Economy.NEVER),
+        prefs.getInt(KEY_REVIVES_USED, 0),
     )
+
+    /**
+     * The day whose next try at the duel of the day is a revive ([payRevive]): a try that day was lost, or left while it
+     * was on. [Economy.NEVER] when the next try is free.
+     */
+    private var dailyLostDay = prefs.getLong(KEY_DAILY_LOST_DAY, Economy.NEVER)
 
     /** Every purchase (its Play purchase token) whose essence was granted, so none is granted twice. */
     private val grantedPurchases = HashSet(prefs.getStringSet(KEY_PURCHASES, emptySet()) ?: emptySet())
@@ -482,7 +490,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     // ---- screens: the start menu (with small dialogs), the PvP screen and the duel ----
     private enum class Screen { MENU, BATTLE, PVP }
-    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER, CHALLENGE, DAY, LEAVE_DAY }
+    private enum class Dialog { RESTART, LEADERBOARD, PVP, OPTIONS, AVATAR, PACKS, DAILY, REVIVE, SHOP, UNLOCK, SURRENDER, CHALLENGE, DAY, LEAVE_DAY, FORFEIT }
     private var screen = Screen.MENU
     private var dialog: Dialog? = null
 
@@ -650,6 +658,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val r = Random(7)
         for (i in stars.indices) stars[i] = r.nextFloat()
         startBattle()
+        lostWhileClosed()
         pvp.onDuelFound = { startPvpDuel(it) }
         pvp.onNobodyFree = {
             if (screen == Screen.BATTLE && !versus) texts += FloatText(s(R.string.challenge_nobody), width / 2f, challengeNoteY(), Pal.TEXT_DIM, 0.32f * u, 2.6f)
@@ -662,6 +671,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // The leaderboard gets your level (players from before it existed join with theirs).
         leaderboard.reached(level + 1, displayName())
         dailies.sync(displayName()) // a result from when the phone was offline
+    }
+
+    /**
+     * The app was closed in the background in the middle of a bot duel ([pause]): that duel counts as lost. The ladder's
+     * starts with you down (the revive popup comes), and the next try at that day's duel is a revive.
+     */
+    private fun lostWhileClosed() {
+        val left = prefs.getString(KEY_DUEL_LEFT, null) ?: return
+        prefs.edit().remove(KEY_DUEL_LEFT).apply()
+        when {
+            left == DUEL_LEFT_LADDER -> ladder.forfeit()
+            left.startsWith(DUEL_LEFT_DAILY) -> left.removePrefix(DUEL_LEFT_DAILY).toLongOrNull()?.let { dailyLostDay = it }
+        }
+        save()
     }
 
     /** Marks a new player's first day, and leaves out what an older player passed long ago. */
@@ -718,6 +741,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             artReleased = false
             prepareDuelArt()
         }
+        // Still here: the duel that was on goes on, nothing was lost.
+        prefs.edit().remove(KEY_DUEL_LEFT).apply()
         Choreographer.getInstance().postFrameCallback(this)
         // Back on the PvP screen or in an online duel: connect again (a duel rebuilds from the server's log).
         // Back in a practice duel: connect again to search on (see keepSearching).
@@ -726,6 +751,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     fun pause() {
         leavingFirstDuel()
+        // If the app is closed in the background, a bot duel that was on counts as lost at the next start (see init).
+        val left = when {
+            ladder.inProgress && level >= 2 -> DUEL_LEFT_LADDER
+            daily?.battle?.inProgress == true -> DUEL_LEFT_DAILY + daily!!.day
+            else -> null
+        }
+        prefs.edit().putString(KEY_DUEL_LEFT, left).apply()
         running = false
         sounds.pause()
         Choreographer.getInstance().removeFrameCallback(this)
@@ -1018,6 +1050,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .putLong(KEY_LAST_CLAIM_DAY, economy.lastClaimDay)
             .putInt(KEY_STREAK_DAY, economy.streakDay)
             .putLong(KEY_LAST_DUEL_DAY, economy.lastDuelDay)
+            .putLong(KEY_REVIVE_DAY, economy.reviveDay)
+            .putInt(KEY_REVIVES_USED, economy.revivesUsed)
+            .putLong(KEY_DAILY_LOST_DAY, dailyLostDay)
             .putBoolean(KEY_DAILY_INTRO, dailyIntroSeen)
             .putBoolean(KEY_REMIND, remindWanted)
             .putStringSet(KEY_OWNED_AVATARS, HashSet(ownedAvatars))
@@ -1120,11 +1155,72 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         dialog = null
     }
 
-    /** Revive (free): it plays in the popup, then the duel starts over (see stepRevive). */
+    /**
+     * Revive: it plays in the popup, then the duel starts over (see stepRevive). The first [Economy.FREE_REVIVES] of a day
+     * are free, then each costs [Economy.REVIVE_PRICE] ([payRevive]); in the lessons of levels 1 and 2 they are always free.
+     */
     private fun startRevive() {
         if (reviveT >= 0f || !battle.playerDown) return
+        if (!reviveFree() && !payRevive()) return
+        if (daily != null) dailyLostDay = Economy.NEVER // this revive is the next try
+        save()
         reviveT = 0f
         sounds.play(Sounds.Fx.CAST, 0.8f)
+    }
+
+    /** True in the lessons of levels 1 and 2: there a revive neither counts nor costs anything. */
+    private fun reviveFree(): Boolean = daily == null && level < 2
+
+    /**
+     * Counts a revive and pays for it if today's free ones are used up. Without the essence for it the shop opens on its
+     * essence packs (the revive popup comes back once it closes) and it returns false.
+     */
+    private fun payRevive(): Boolean {
+        val day = LocalDate.now().toEpochDay()
+        val cost = economy.reviveCost(day)
+        if (!economy.revive(day)) {
+            shopTab = ShopTab.ESSENCE
+            openDialog(Dialog.SHOP)
+            shopSays(s(R.string.not_enough_essence))
+            return false
+        }
+        if (cost > 0) essencePulse = 1f
+        save()
+        return true
+    }
+
+    /** True while leaving for another mode would lose a bot duel ([forfeitBotDuels]): the ladder's (past the lessons) or a try at the day's is on. */
+    private fun botDuelRunning(): Boolean = (ladder.inProgress && level >= 2) || daily?.battle?.inProgress == true
+
+    /** What "Leave" in the [Dialog.FORFEIT] question does, and the popup that "Keep fighting" goes back to. */
+    private var pendingForfeit: (() -> Unit)? = null
+    private var forfeitFrom: Dialog? = null
+
+    /** Does [go] at once, or, if it would lose a bot duel that is on, asks first ("Keep fighting" goes back to [from]). */
+    private fun askBeforeForfeit(from: Dialog?, go: () -> Unit) {
+        if (!botDuelRunning()) {
+            go()
+            return
+        }
+        pendingForfeit = go
+        forfeitFrom = from
+        openDialog(Dialog.FORFEIT)
+    }
+
+    /**
+     * You start another mode (the duel of the day, or the PvP screen) or the app was closed: a bot duel that was on
+     * counts as lost. The ladder's waits with you down (the revive popup comes when you go back to it); a try at the
+     * day's makes its next try a revive. An accepted challenge is no leaving: the ladder's duel waits as it was.
+     */
+    private fun forfeitBotDuels() {
+        // Not in the lessons of levels 1 and 2, where losing costs nothing anyway.
+        if (ladder.inProgress && level >= 2) ladder.forfeit()
+        val t = daily ?: return
+        if (t.battle.inProgress) {
+            t.battle.forfeit()
+            dailyLostDay = t.day
+        }
+        save()
     }
 
     /**
@@ -1267,9 +1363,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     /** A try at today's duel begins (a second one brings no more essence, but maybe a better result). It takes the place of one that waits. */
     private fun startDaily() {
+        val day = today()
+        // The ladder's duel, or a try that was on and that this one replaces, counts as lost.
+        forfeitBotDuels()
+        // After a lost try today the next one is a revive.
+        if (dailyLostDay == day && !payRevive()) return
+        dailyLostDay = Economy.NEVER
+        save()
         if (daily == null) ladderTutorial = tutorial
         dailyIntro = false
-        val day = today()
         daily = DailyTry(day, dailies.duel(day))
         analytics.event(Analytics.DAILY_STARTED)
         showVersus()
@@ -1905,6 +2007,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             BattleEvent.Draw -> Unit
             is BattleEvent.PlayerDown -> {
                 downTimer = 0f
+                // A lost try at the duel of the day: the next one is a revive.
+                daily?.let { dailyLostDay = it.day; save() }
                 sounds.play(Sounds.Fx.LOSE)
                 // The revive popup plays the revive (or, without one, the collapse backwards).
                 art.prepareSheet(avatar.defeatRes)
@@ -2203,9 +2307,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 hit == "lb_retry" -> if (dayBoard) dailies.open(today(), displayName()) else leaderboard.open(displayName())
                 hit == "day_before" -> dayShift--
                 hit == "day_after" -> dayShift++
-                hit == "day_fight" -> startDaily()
+                hit == "day_fight" -> askBeforeForfeit(Dialog.DAY) { startDaily() }
                 hit == "day_resume" -> resumeDaily()
+                hit == "forfeit_yes" -> {
+                    val go = pendingForfeit
+                    pendingForfeit = null
+                    dialog = null
+                    go?.invoke()
+                }
+                hit == "forfeit_no" -> closeDialog()
                 hit == "day_leave" -> {
+                    // Leaving a try that was on for the ladder counts as losing it.
+                    daily?.let { if (it.battle.inProgress) { it.battle.forfeit(); dailyLostDay = it.day; save() } }
                     leaveDaily()
                     screen = Screen.BATTLE
                 }
@@ -2286,6 +2399,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 // A tap outside the card closes it ("coming soon" cards close on any tap).
                 open == Dialog.SHOP || open == Dialog.UNLOCK -> if (!dialogCard.contains(x, y)) closeDialog()
                 open == Dialog.RESTART -> if (!dialogCard.contains(x, y)) openDialog(Dialog.OPTIONS)
+                open == Dialog.FORFEIT -> if (!dialogCard.contains(x, y)) closeDialog()
                 open == Dialog.OPTIONS -> if (!dialogCard.contains(x, y)) dialog = null
                 open == Dialog.AVATAR || open == Dialog.PACKS -> if (!dialogCard.contains(x, y)) closeDialog()
                 open == Dialog.LEADERBOARD || open == Dialog.DAY -> if (!dialogCard.contains(x, y)) closeDialog()
@@ -2301,7 +2415,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             // "Single play" while the duel of the day waits: it asks first.
             "continue" -> if (daily != null) dialog = Dialog.LEAVE_DAY else screen = Screen.BATTLE
             "leaderboard" -> openLeaderboard()
-            "pvp" -> openPvp()
+            "pvp" -> askBeforeForfeit(null) {
+                forfeitBotDuels()
+                openPvp()
+            }
             "day" -> showDay()
             "options" -> dialog = Dialog.OPTIONS
             "shop" -> dialog = Dialog.SHOP
@@ -3853,7 +3970,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
 
     /**
-     * The revive popup, after your collapse: your fallen avatar and Revive (free; the only way on). It
+     * The revive popup, after your collapse: your fallen avatar and Revive (the only way on; free for the first ones of a
+     * day, then for essence, see [startRevive]). It
      * plays here: the avatar rises in a glow of its crystal's colour, then the duel starts over.
      */
     private fun drawRevive(c: Canvas) {
@@ -3861,7 +3979,16 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val pad = 0.35f * u
         val picH = 4.6f * u
         val playing = reviveT >= 0f
-        val msg = wrap(s(R.string.revive_msg), 0.3f * u, w - 2 * pad)
+        val day = LocalDate.now().toEpochDay()
+        val cost = if (reviveFree()) 0 else economy.reviveCost(day)
+        val msg = wrap(
+            when {
+                reviveFree() -> s(R.string.revive_msg)
+                cost > 0 -> s(R.string.revive_msg_paid, cost)
+                else -> s(R.string.revive_msg_free, economy.freeRevivesLeft(day))
+            },
+            0.3f * u, w - 2 * pad,
+        )
         val h = 1.3f * u + picH + 0.3f * u + msg.size * 0.42f * u + 0.35f * u + 0.9f * u + pad
         val card = drawCard(c, w, h, s(if (playing) R.string.reviving else R.string.revive_title))
         val cx = card.centerX()
@@ -3920,7 +4047,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (playing) return
         val by = card.bottom - pad - 0.9f * u
         val go = RectF(cx - 1.8f * u, by, cx + 1.8f * u, by + 0.9f * u)
-        drawButton(c, go, s(R.string.revive), null, primary = true, small = false)
+        drawButton(c, go, s(R.string.revive), if (cost > 0) s(R.string.revive_cost_fmt, cost) else null, primary = true, small = false)
         dialogButtons["revive"] = go
     }
 
@@ -4234,6 +4361,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         dialog = when {
             dialog == Dialog.LEADERBOARD && dayBoard -> Dialog.DAY
             dialog == Dialog.RESTART -> Dialog.OPTIONS
+            dialog == Dialog.FORFEIT -> forfeitFrom.also { pendingForfeit = null }
             dialog == Dialog.AVATAR && avatarFromOptions -> Dialog.OPTIONS
             dialog == Dialog.PACKS -> packsFrom
             dialog == Dialog.UNLOCK -> unlockFrom
@@ -4746,7 +4874,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val (title, message) = when (d) {
             Dialog.RESTART -> s(R.string.restart_q) to s(R.string.restart_msg)
             Dialog.SURRENDER -> s(R.string.give_up_q) to s(R.string.give_up_msg)
-            Dialog.LEAVE_DAY -> s(R.string.day_leave_q) to s(R.string.day_leave_msg)
+            Dialog.LEAVE_DAY -> s(R.string.day_leave_q) to s(if (daily?.battle?.inProgress == true) R.string.day_leave_lost_msg else R.string.day_leave_msg)
+            Dialog.FORFEIT -> s(R.string.forfeit_q) to s(R.string.forfeit_msg)
             Dialog.CHALLENGE -> s(R.string.challenge_title) to s(R.string.challenge_msg_fmt, pvp.challenge?.name ?: "")
             else -> s(R.string.pvp_title) to s(R.string.pvp_msg)
         }
@@ -4765,13 +4894,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         fitLabel(c, title, cx, card.top + 0.9f * u, 0.5f * u, w - 0.6f * u, GOLD, Paint.Align.CENTER)
         lines.forEachIndexed { i, s -> label(c, s, cx, card.top + 1.55f * u + i * 0.46f * u, 0.32f * u, Pal.TEXT, Paint.Align.CENTER) }
         val bTop = card.bottom - 1.1f * u
-        if (d == Dialog.RESTART || d == Dialog.SURRENDER || d == Dialog.LEAVE_DAY) {
+        if (d == Dialog.RESTART || d == Dialog.SURRENDER || d == Dialog.LEAVE_DAY || d == Dialog.FORFEIT) {
             val half = (w - 0.9f * u) / 2f
             val yes = RectF(card.left + 0.3f * u, bTop, card.left + 0.3f * u + half, bTop + 0.8f * u)
             val no = RectF(card.right - 0.3f * u - half, bTop, card.right - 0.3f * u, bTop + 0.8f * u)
             val (yesText, yesId, noId) = when (d) {
                 Dialog.RESTART -> Triple(R.string.restart, "restart", "cancel")
                 Dialog.LEAVE_DAY -> Triple(R.string.day_leave, "day_leave", "day_resume")
+                Dialog.FORFEIT -> Triple(R.string.day_leave, "forfeit_yes", "forfeit_no")
                 else -> Triple(R.string.give_up, "give_up", "keep")
             }
             drawButton(c, yes, s(yesText), null, primary = false, small = true, danger = true)
@@ -6090,6 +6220,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_OWNED_FATALITIES = "ownedFatalities"
         const val KEY_FATALITY = "fatality"
         const val KEY_SKIPS_USED = "skipsUsed"
+        const val KEY_REVIVE_DAY = "reviveDay"
+        const val KEY_REVIVES_USED = "revivesUsed"
+        const val KEY_DAILY_LOST_DAY = "dailyLostDay"
+
+        /** Set while the app is in the background with a bot duel on ("ladder", "daily"); still set at a cold start, it counts as lost. */
+        const val KEY_DUEL_LEFT = "duelLeft"
+        const val DUEL_LEFT_LADDER = "ladder"
+        const val DUEL_LEFT_DAILY = "daily:"
 
         /** How many times a player can skip a fatality for free (no ad) before "Skip (watch ad)". */
         const val FREE_SKIPS = 10

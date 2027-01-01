@@ -1,7 +1,7 @@
 package com.an0obis.magicduel.game
 
 /**
- * Essence, the game's crystal currency (from the daily gift and shop packs; revives are free), and
+ * Essence, the game's crystal currency (from the daily gift and shop packs), the revives it pays for, and
  * the daily gift that hands it out.
  *
  * Once a day (the phone's date, as an epoch day) the first launch collects [DAILY_ESSENCE] plus a
@@ -10,7 +10,9 @@ package com.an0obis.magicduel.game
  *
  * The first win of the day in the duel of the day ([DailyDuel]) brings [DUEL_REWARD] more.
  *
- * The state is four numbers ([essence], [lastClaimDay], [streakDay], [lastDuelDay]); the screen saves them.
+ * Against bots the first [FREE_REVIVES] revives of a day are free; each one after that costs [REVIVE_PRICE].
+ *
+ * The state is six numbers ([essence], [lastClaimDay], [streakDay], [lastDuelDay], [reviveDay], [revivesUsed]); the screen saves them.
  */
 class Economy(
     essence: Int = START_ESSENCE,
@@ -20,6 +22,10 @@ class Economy(
     streakDay: Int = 0,
     /** The epoch day of the last duel of the day that was won and rewarded, or [NEVER]. */
     lastDuelDay: Long = NEVER,
+    /** The epoch day [revivesUsed] counts for, or [NEVER]. */
+    reviveDay: Long = NEVER,
+    /** How many revives were used on [reviveDay]. */
+    revivesUsed: Int = 0,
 ) {
     var essence = essence
         private set
@@ -29,6 +35,30 @@ class Economy(
         private set
     var lastDuelDay = lastDuelDay
         private set
+    var reviveDay = reviveDay
+        private set
+    var revivesUsed = revivesUsed
+        private set
+
+    /**
+     * How many revives have been used on [today]. A new day starts again from 0; a day before [reviveDay] (the phone's
+     * clock turned back) counts as that day, so moving the date back and forth doesn't hand out free revives.
+     */
+    fun revivesOn(today: Long): Int = if (today > reviveDay) 0 else revivesUsed
+
+    /** What the next revive on [today] costs: nothing for the first [FREE_REVIVES], then [REVIVE_PRICE]. */
+    fun reviveCost(today: Long): Int = if (revivesOn(today) < FREE_REVIVES) 0 else REVIVE_PRICE
+
+    /** How many free revives are left on [today]. */
+    fun freeRevivesLeft(today: Long): Int = (FREE_REVIVES - revivesOn(today)).coerceAtLeast(0)
+
+    /** A revive on [today]: counts it and pays for it if it isn't free. False (nothing counted or spent) if the essence isn't enough. */
+    fun revive(today: Long): Boolean {
+        if (!spend(reviveCost(today))) return false
+        revivesUsed = revivesOn(today) + 1
+        reviveDay = maxOf(reviveDay, today)
+        return true
+    }
 
     /** What today's gift is: the streak day it counts as, the base essence and the streak bonus. */
     data class Gift(val streakDay: Int, val base: Int, val bonus: Int) {
@@ -101,6 +131,10 @@ class Economy(
 
         /** The first win of the day in the duel of the day. */
         const val DUEL_REWARD = 3
+
+        /** Revives a day that cost nothing (against bots); each one after them costs [REVIVE_PRICE]. */
+        const val FREE_REVIVES = 3
+        const val REVIVE_PRICE = 1
 
         const val NEVER = Long.MIN_VALUE
     }

@@ -174,6 +174,9 @@
     <string name="day_restart">Начать заново</string>
     <string name="day_leave_q">Покинуть дуэль дня?</string>
     <string name="day_leave_msg">Вы покидаете дуэль дня: эта попытка закончится и не будет засчитана. Пробовать снова можно сколько угодно раз.</string>
+    <string name="day_leave_lost_msg">Эта попытка идёт: если выйти сейчас, это засчитается как поражение, и следующая попытка в дуэли дня потребует воскрешения.</string>
+    <string name="forfeit_q">Покинуть дуэль?</string>
+    <string name="forfeit_msg">Ваша дуэль ещё идёт: если выйти сейчас, это засчитается как поражение, и чтобы продолжить, понадобится воскрешение.</string>
     <string name="day_leave">Покинуть</string>
     <string name="day_next_fmt">следующая дуэль через %1$s</string>
     <string name="hours_fmt">%1$d ч %2$d мин</string>
@@ -210,6 +213,9 @@
 
     <string name="revive_title">Вы пали!</string>
     <string name="revive_msg">Поднимитесь бесплатно и начните эту дуэль заново.</string>
+    <string name="revive_msg_free">Поднимитесь и начните эту дуэль заново. Бесплатных воскрешений на сегодня осталось: %1$d.</string>
+    <string name="revive_msg_paid">Бесплатные воскрешения на сегодня закончились. Поднимитесь за %1$d эссенции и начните эту дуэль заново.</string>
+    <string name="revive_cost_fmt">Эссенция: %1$d</string>
     <string name="revive">Воскреснуть</string>
     <string name="reviving">Воскрешение…</string>
     <string name="revived">Снова в бою!</string>

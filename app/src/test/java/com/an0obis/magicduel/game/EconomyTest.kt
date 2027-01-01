@@ -99,4 +99,27 @@ class EconomyTest {
         e.claim(100)
         assertFalse(e.firstGiftWaits(wins = 0, onMenu = false))
     }
+
+    @Test
+    fun threeRevivesADayAreFreeThenEachCostsOneEssence() {
+        val e = Economy(essence = 1)
+        repeat(3) { i ->
+            assertEquals(3 - i, e.freeRevivesLeft(100))
+            assertEquals(0, e.reviveCost(100))
+            assertTrue(e.revive(100))
+        }
+        assertEquals(1, e.essence)
+        assertEquals(0, e.freeRevivesLeft(100))
+        assertEquals(Economy.REVIVE_PRICE, e.reviveCost(100))
+        assertTrue("the fourth costs one essence", e.revive(100))
+        assertEquals(0, e.essence)
+        assertFalse("without essence there is no fifth", e.revive(100))
+        assertEquals(4, e.revivesOn(100))
+        // The next day the free ones are back; turning the clock back brings none.
+        assertEquals(0, e.reviveCost(101))
+        assertEquals(Economy.REVIVE_PRICE, e.reviveCost(99))
+        assertTrue(e.revive(101))
+        assertEquals(1, e.revivesOn(101))
+        assertEquals(1, Economy(reviveDay = e.reviveDay, revivesUsed = e.revivesUsed).revivesOn(101))
+    }
 }

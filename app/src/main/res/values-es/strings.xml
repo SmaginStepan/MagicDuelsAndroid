@@ -174,6 +174,9 @@
     <string name="day_restart">Empezar de nuevo</string>
     <string name="day_leave_q">¿Salir del duelo del día?</string>
     <string name="day_leave_msg">Vas a salir del duelo del día: este intento termina y no cuenta. Puedes volver a intentarlo cuantas veces quieras.</string>
+    <string name="day_leave_lost_msg">Este intento está en curso: si sales ahora cuenta como derrota, y tu próximo intento en el duelo del día usará una resurrección.</string>
+    <string name="forfeit_q">¿Salir de este duelo?</string>
+    <string name="forfeit_msg">Tu duelo sigue en curso: si sales ahora cuenta como derrota, y para seguir necesitarás una resurrección.</string>
     <string name="day_leave">Salir</string>
     <string name="day_next_fmt">próximo duelo en %1$s</string>
     <string name="hours_fmt">%1$d h %2$d min</string>
@@ -209,6 +212,9 @@
 
     <string name="revive_title">¡Has caído!</string>
     <string name="revive_msg">Levántate gratis y empieza este duelo de nuevo desde el principio.</string>
+    <string name="revive_msg_free">Levántate y empieza este duelo de nuevo desde el principio. Resurrecciones gratis que te quedan hoy: %1$d.</string>
+    <string name="revive_msg_paid">Ya usaste tus resurrecciones gratis de hoy. Levántate por %1$d de esencia y empieza este duelo de nuevo desde el principio.</string>
+    <string name="revive_cost_fmt">%1$d de esencia</string>
     <string name="revive">Revivir</string>
     <string name="reviving">Reviviendo…</string>
     <string name="revived">¡De vuelta en pie!</string>
