@@ -218,7 +218,9 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   in a guided level 2, and adds duel challenges from level 5 on (the duel server and the new privacy policy went
   online first); versionCode 11 / 0.2.8 (Dec 30) adds the duel of the day with its reminder (new permissions: notifications,
   asked for only when the player wants the reminder, and starting after a reboot; the new privacy policy has to go online
-  first), the hit for clearing the field, and quicker opponents. Every upload needs a higher versionCode.
+  first), the hit for clearing the field, and quicker opponents; versionCode 12 / 0.2.9 (Jan 1) makes a full field lose
+  against bots, gives 3 free revives a day (then 1 essence each), and counts leaving a running bot duel as a loss.
+  Every upload needs a higher versionCode.
 
 ## Release
 - Create the release on **Testing → Internal testing** first (instant, up to 100 testers by email), then a
@@ -431,5 +433,34 @@ Además, los rivales lanzan hechizos algo más rápido.
 Duelo del día: desde el nivel 4, cada día te espera un rival especial, igual para todos los jugadores. Gana y llévate 3 de esencia, e inténtalo con los menos hechizos posibles. Si quieres, el juego te avisa al día siguiente.
 Nueva regla para un jugador: deja 5 esferas o menos en el campo y golpearán a tu rival por 30 mientras cae un campo nuevo. Ojo: tu rival también puede hacerlo.
 Además, los rivales lanzan hechizos algo más rápido.
+</es-419>
+```
+
+- Release notes for 0.2.9 (versionCode 12):
+
+```
+<en-US>
+New rules in single play and the duel of the day:
+- If the field fills up completely, you lose the duel. Keep some room free!
+- The first 3 revives each day are free; after that a revive costs 1 essence.
+- Leaving a duel that is on for another mode counts as a loss (the game asks first). Accepting a challenge doesn't: your level still waits for you.
+</en-US>
+<ru-RU>
+Новые правила одиночной игры и дуэли дня:
+- Если поле заполнится целиком, вы проиграете дуэль. Оставляйте место!
+- Первые 3 воскрешения в день бесплатны, дальше каждое стоит 1 эссенцию.
+- Уход из идущей дуэли в другой режим засчитывается как поражение (игра сначала спросит). Принять вызов можно: ваш уровень подождёт.
+</ru-RU>
+<es-ES>
+Nuevas reglas para un jugador y el duelo del día:
+- Si el campo se llena por completo, pierdes el duelo. ¡Deja sitio libre!
+- Las 3 primeras resurrecciones de cada día son gratis; después cada una cuesta 1 de esencia.
+- Salir de un duelo en curso a otro modo cuenta como derrota (el juego pregunta antes). Aceptar un reto no: tu nivel te espera.
+</es-ES>
+<es-419>
+Nuevas reglas para un jugador y el duelo del día:
+- Si el campo se llena por completo, pierdes el duelo. ¡Deja espacio libre!
+- Las 3 primeras resurrecciones de cada día son gratis; después cada una cuesta 1 de esencia.
+- Salir de un duelo en curso a otro modo cuenta como derrota (el juego pregunta antes). Aceptar un reto no: tu nivel te espera.
 </es-419>
 ```
