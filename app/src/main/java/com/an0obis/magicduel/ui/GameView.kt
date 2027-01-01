@@ -1862,6 +1862,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                 if (storeShots) slowMo = max(slowMo, STORE_SLOW_MATCH)
             }
             is BattleEvent.FieldCleared -> spawnCleared(e)
+            BattleEvent.FieldFull -> spawnFieldFull()
             BattleEvent.FieldRefilled -> sounds.play(Sounds.Fx.REFRESH, 0.6f)
             // The grown symbols pop into buttons; the cast spell's own tile is swapped at once.
             is BattleEvent.SpellsRefilled -> e.cells.forEach {
@@ -1995,6 +1996,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (e.walls.isNotEmpty()) shatter(e.walls)
         texts += FloatText(s(R.string.field_cleared), cx, fieldTop + 3.4f * fu, color, 0.6f * u, 1.6f)
         sounds.play(Sounds.Fx.LAUNCH, 0.9f)
+    }
+
+    /** Against a bot the field filled up and you lost: a red wave runs over it and says so (you go down next). */
+    private fun spawnFieldFull() {
+        val cx = fieldLeft + 2.5f * fu
+        val cy = fieldTop + 2.5f * fu
+        rings += Ring(cx, cy, Pal.DAMAGE, 0.4f * fu, 3.4f * fu, 0.7f)
+        later += Later(0.12f) { rings += Ring(cx, cy, Pal.DAMAGE, 0.2f * fu, 2.6f * fu, 0.6f) }
+        texts += FloatText(s(R.string.field_full), cx, fieldTop + 2.5f * fu, Pal.ENEMY_HP, 0.5f * u, 2.5f)
     }
 
     /**

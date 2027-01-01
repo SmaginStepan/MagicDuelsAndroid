@@ -360,12 +360,15 @@ class BattleTest {
 
     @Test
     fun botShotIntoFullRowPushesAGlobeOutAtThePlayer() {
-        // A completely full field: the bot's shot still pushes its row one cell toward the player,
-        // and the globe pushed off the left edge hits the player. The bot never backfires.
-        val full = Board.parse("FWEAF", "EAFWE", "FWEAF", "EAFWE", "FWEAF")
+        // A field full but for its top left corner (a completely full one loses you the duel): the bot's shot into
+        // another row still pushes it one cell toward the player, and the globe pushed off the left edge hits the
+        // player. The bot never backfires.
         // The bot waits idleTime / 2 (20 s) before its first cast, then 40 s between casts.
         val mage = Opponent("Test mage", AvatarKind.MAGE, hp = 100, castTime = 0.3f, idleTime = 40f, wallChance = 0f)
-        val b = Battle(mage, seed = 4, startBoard = full, introTime = 0f)
+        fun field() = Board.parse(".WEAF", "EAFWE", "FWEAF", "EAFWE", "FWEAF")
+        val seed = (1L..100L).first { (Battle(mage, seed = it, startBoard = field(), introTime = 0f).botQueue[0] as Spell).shot.lane != 0 }
+        val full = field()
+        val b = Battle(mage, seed = seed, startBoard = full, introTime = 0f)
         val shot = (b.botQueue[0] as Spell).shot
         val events = mutableListOf<BattleEvent>()
         var t = 0f
@@ -558,6 +561,9 @@ class BattleTest {
         assertFalse(board.isWall(lane, 2))
         assertEquals(100, b.enemy.hp)
         assertEquals(before.substring(0, 2) + before.substring(3, 5), board.describe()[lane].substring(0, 4))
+        // That leaves the field full (globes everywhere), which loses you the duel.
+        assertTrue(events.contains(BattleEvent.FieldFull))
+        assertTrue(b.playerDown)
     }
 
     @Test
@@ -753,6 +759,37 @@ class BattleTest {
         assertEquals(100 - Rules.matchDamage(3, 1) - 30, b.enemy.hp)
         assertTrue(board.describe().none { '#' in it })
         assertTrue(board.globeCount >= Rules.REFILL_GLOBES)
+    }
+
+    @Test
+    fun aFullFieldLosesTheDuelAgainstABot() {
+        // Your fire fills the last cell and makes no line: the field is full, so you lose at once, as at 0 HP.
+        for (opponent in listOf(sleepyMage(), dummy)) {
+            val board = Board.parse("AAWWA", "AAWWA", "EEFFE", "EEFFE", ".AWWA")
+            val b = Battle(opponent, seed = 1, startBoard = board, introTime = 0f)
+            assertTrue(b.fullFieldLoses)
+            val events = fireBelow(b)
+            assertEquals(listOf(BattleEvent.FieldFull, BattleEvent.PlayerDown), events.filter { it == BattleEvent.FieldFull || it == BattleEvent.PlayerDown })
+            assertTrue(b.playerDown)
+            assertEquals(0, b.player.hp)
+            assertEquals(opponent.hp, b.enemy.hp)
+            assertEquals("FAWWA", board.describe()[4])
+        }
+        // Online a full field is a draw instead (PvpTest).
+        assertFalse(Battle(Pvp.opponent("Other"), seed = 1, pvp = PvpSetup(Side.PLAYER, 1, 2)).fullFieldLoses)
+    }
+
+    @Test
+    fun aFieldWithAnEmptyCellLeftLosesNothing() {
+        // Your fire stops against the water in the top row; the corner beside it stays empty.
+        val board = Board.parse("..WWA", "AAWWA", "EEFFE", "EEFFE", "AAWWA")
+        val b = Battle(sleepyMage(), seed = 1, startBoard = board, introTime = 0f)
+        b.spells[0, 0] = Element.FIRE
+        assertTrue(b.tryCast(0, 0))
+        val events = runCollecting(b, shotTime(0) + 1f)
+        assertTrue(events.none { it == BattleEvent.FieldFull || it == BattleEvent.PlayerDown })
+        assertEquals(".FWWA", board.describe()[0])
+        assertEquals(Rules.PLAYER_HP, b.player.hp)
     }
 
     @Test

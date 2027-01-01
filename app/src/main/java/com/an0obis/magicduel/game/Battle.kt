@@ -212,6 +212,9 @@ sealed interface BattleEvent {
         val walls: List<Cell>,
     ) : BattleEvent
 
+    /** Against a bot the field filled up, with no empty cell left ([Battle.fullFieldLoses]): you lost ([PlayerDown] follows). */
+    object FieldFull : BattleEvent
+
     /** New globes start falling into the empty field. */
     object FieldRefilled : BattleEvent
     data class GameOver(val winner: Side) : BattleEvent
@@ -272,7 +275,7 @@ class Battle(
 ) {
     /**
      * What the field is doing. FREEZE: a shot that stopped above an empty cell freezes into its globe
-     * in place first ([Rules.FREEZE_TIME]); only then does it fall. CLEARED: the field was cleared, and the new
+     * in place first ([Rules.FREEZE_TIME]); only then does it fall. CLEARED: the field was cleared (or filled up), and the new
      * globes are about to fall in ([clearHits]).
      */
     enum class Phase { IDLE, PUSH, FREEZE, FALL, POP, CLEARED }
@@ -297,6 +300,16 @@ class Battle(
      * need the rule at the same time).
      */
     val clearHits: Boolean get() = pvp == null && opponent.clears
+
+    /**
+     * Against a bot (the ladder, the lessons, the duel of the day) a field with no empty cell left (globes and walls
+     * everywhere) loses you the duel at once ([BattleEvent.FieldFull]). Online such a field is a draw instead
+     * ([EndReason.STALEMATE]).
+     */
+    val fullFieldLoses: Boolean get() = pvp == null
+
+    /** True if no cell of the field is empty. */
+    private fun fieldFull(): Boolean = (0 until board.rows).all { r -> (0 until board.cols).none { board.isEmpty(r, it) } }
 
     /**
      * How many more globes have to go until the field is cleared ([clearHits]), 0 if there are few enough; null where
@@ -751,6 +764,8 @@ class Battle(
             // Finished wall casts first: they only fill empty cells and the field stays still.
             pendingWalls.removeFirstOrNull()?.let { (side, column) ->
                 raiseWalls(side, column)
+                // Walls fill empty cells, so they can fill the field up too.
+                loseIfFull()
                 continue
             }
             val next = flying.filter { it.state == Projectile.State.WAITING }.minByOrNull { it.arrivalOrder } ?: break
@@ -871,6 +886,7 @@ class Battle(
             phase = Phase.IDLE
             phaseProgress = 0f
             if (chain > 0 && clearHits && !over && !playerDown && board.globeCount <= Rules.FEW_GLOBES) cleared(resolvingSide)
+            else loseIfFull()
             return
         }
         chain++
@@ -897,6 +913,16 @@ class Battle(
         board.clear()
         hurt(by.opponent, Rules.CLEAR_DAMAGE)
         if (!over && !playerDown) startPhase(Phase.CLEARED, Rules.CLEAR_TIME)
+    }
+
+    /**
+     * Against a bot ([fullFieldLoses]) a still field with no empty cell left means you lost: you go down at once, as at
+     * 0 HP. Checked before any waiting shot lands, so none backfires or pushes into the full field first.
+     */
+    private fun loseIfFull() {
+        if (!fullFieldLoses || over || playerDown || phase != Phase.IDLE || !fieldFull()) return
+        events += BattleEvent.FieldFull
+        hurt(Side.PLAYER, player.hp)
     }
 
     /** How many times the field has been filled again. */

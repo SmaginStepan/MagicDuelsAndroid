@@ -109,6 +109,7 @@
     <string name="pushed_out">Pushed out!</string>
     <string name="chain_fmt">Chain ×%1$d!</string>
     <string name="field_cleared">Field cleared!</string>
+    <string name="field_full">Field full: you lose!</string>
     <string name="dummy_info">Training dummy: doesn\'t fire back</string>
     <string name="victory">Victory!</string>
     <!-- Attribution required by CC BY 4.0 (audio/SOUNDS.md); the same in every language. -->

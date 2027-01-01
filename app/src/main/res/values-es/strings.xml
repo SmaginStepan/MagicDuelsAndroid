@@ -105,6 +105,7 @@
     <string name="pushed_out">¡Expulsada!</string>
     <string name="chain_fmt">¡Cadena ×%1$d!</string>
     <string name="field_cleared">¡Campo despejado!</string>
+    <string name="field_full">Campo lleno: ¡pierdes!</string>
     <string name="dummy_info">Muñeco de práctica: no contraataca</string>
     <string name="victory">¡Victoria!</string>
     <string name="defeated">Derrota</string>

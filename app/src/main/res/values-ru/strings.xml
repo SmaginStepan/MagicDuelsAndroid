@@ -105,6 +105,7 @@
     <string name="pushed_out">Вытолкнута!</string>
     <string name="chain_fmt">Цепь ×%1$d!</string>
     <string name="field_cleared">Поле очищено!</string>
+    <string name="field_full">Поле заполнено: поражение!</string>
     <string name="dummy_info">Тренировочное чучело: не отвечает</string>
     <string name="victory">Победа!</string>
     <string name="defeated">Поражение</string>

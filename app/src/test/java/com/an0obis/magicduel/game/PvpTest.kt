@@ -134,10 +134,10 @@ class PvpTest {
         assertEquals(EndReason.STALEMATE, b.endReason)
         assertEquals(Rules.PLAYER_HP, b.player.hp)
         assertEquals(Rules.PLAYER_HP, b.enemy.hp)
-        // Against a bot a full field is no stalemate: its shots push through full rows.
+        // Against a bot a full field is no draw: once it settles full you lose instead (BattleTest).
         val ladder = Battle(Pvp.opponent("B"), startBoard = fullBoard(), introTime = Pvp.INTRO_TIME)
         ladder.runFor(Pvp.INTRO_TIME + 1f)
-        assertFalse(ladder.over)
+        assertFalse(ladder.drawn)
     }
 
     @Test
