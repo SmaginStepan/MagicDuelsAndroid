@@ -16,6 +16,7 @@ import android.view.WindowManager
 import android.window.OnBackInvokedDispatcher
 import com.an0obis.magicduel.ui.GameView
 import com.an0obis.magicduel.ui.PackArt
+import com.google.android.play.core.review.ReviewManagerFactory
 
 class MainActivity : Activity() {
     private lateinit var game: GameView
@@ -47,6 +48,13 @@ class MainActivity : Activity() {
         game.showInterstitial = { done -> ads.showInterstitial(done) }
         game.privacyOptionsRequired = { ads.privacyOptionsRequired }
         game.showPrivacyOptions = { ads.showPrivacyOptions() }
+        // Google Play's stars card after a win that matters (GameView.maybeAskRating); Play decides whether it shows.
+        val reviews = ReviewManagerFactory.create(this)
+        game.askRating = {
+            reviews.requestReviewFlow().addOnCompleteListener { task ->
+                if (task.isSuccessful && !isFinishing) reviews.launchReviewFlow(this, task.result)
+            }
+        }
         // The shop's essence packs through Google Play; debug builds keep them free to test with.
         if (!BuildConfig.DEBUG) {
             val b = Billing(this)

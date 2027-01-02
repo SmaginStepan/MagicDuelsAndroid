@@ -172,5 +172,7 @@ dependencies {
     implementation(libs.play.asset.delivery)
     // Firebase Analytics: how far new players get (Analytics.kt).
     implementation(libs.firebase.analytics)
+    // Google Play In-App Review: the stars card after a win that matters (MainActivity, RatingPrompt.kt).
+    implementation(libs.play.review)
     testImplementation(libs.junit)
 }

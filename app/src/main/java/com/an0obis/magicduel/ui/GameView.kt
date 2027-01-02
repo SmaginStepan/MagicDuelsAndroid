@@ -57,6 +57,7 @@ import com.an0obis.magicduel.net.PvpClient
 import com.an0obis.magicduel.net.ScoreClient
 import com.an0obis.magicduel.game.Opponent
 import com.an0obis.magicduel.game.Opponents
+import com.an0obis.magicduel.game.RatingPrompt
 import com.an0obis.magicduel.game.PracticeDuel
 import com.an0obis.magicduel.game.Projectile
 import com.an0obis.magicduel.game.Point
@@ -370,6 +371,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
      */
     var buyEssence: ((Int) -> Unit)? = null
     var essencePrice: (Int) -> String? = { null }
+
+    /**
+     * Opens Google Play's stars card (In-App Review), set by the activity; null: no card. Asked for only when
+     * [rating] says so, right after a win that matters; Play itself decides whether the card really shows.
+     */
+    var askRating: (() -> Unit)? = null
+
+    /** How often the game has asked for a rating, and when last (saved). */
+    private val rating = RatingPrompt(prefs.getInt(KEY_RATING_ASKS, 0), prefs.getLong(KEY_RATING_DAY, RatingPrompt.NEVER))
+
+    /** Set when a duel of the day is won for the first time that day: going back to its card asks for a rating. */
+    private var firstDailyWin = false
 
     /** True once "Skip (watch ad)" was tapped, until the next duel starts: a second tap doesn't skip twice. */
     private var skipping = false
@@ -1014,6 +1027,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (daily != null) {
             leaveDaily()
             showDay()
+            if (firstDailyWin) {
+                firstDailyWin = false
+                maybeAskRating()
+            }
             return
         }
         val won = battle.winner == Side.PLAYER
@@ -1031,6 +1048,20 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             2 -> analytics.once(Analytics.LEVEL_3)
             4 -> analytics.once(Analytics.LEVEL_5)
         }
+        if (won && RatingPrompt.afterLevel(level)) maybeAskRating()
+    }
+
+    /** Right after a win that matters: Play's stars card, if [rating] says it's time (not while taking store screenshots). */
+    private fun maybeAskRating() {
+        val ask = askRating ?: return
+        if (storeShots) return
+        val today = LocalDate.now().toEpochDay()
+        if (!rating.due(today)) return
+        rating.asked(today)
+        save()
+        analytics.event(Analytics.RATING_ASKED, mapOf(Analytics.LEVEL to (level + 1).toLong()))
+        // A moment later, once the new screen is up; the card pauses the game while it shows (onPause).
+        postDelayed({ ask() }, RATING_DELAY_MS)
     }
 
     private fun save() {
@@ -1053,6 +1084,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             .putLong(KEY_REVIVE_DAY, economy.reviveDay)
             .putInt(KEY_REVIVES_USED, economy.revivesUsed)
             .putLong(KEY_DAILY_LOST_DAY, dailyLostDay)
+            .putInt(KEY_RATING_ASKS, rating.asks)
+            .putLong(KEY_RATING_DAY, rating.lastDay)
             .putBoolean(KEY_DAILY_INTRO, dailyIntroSeen)
             .putBoolean(KEY_REMIND, remindWanted)
             .putStringSet(KEY_OWNED_AVATARS, HashSet(ownedAvatars))
@@ -1382,7 +1415,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val b = t.battle
         val result = DailyResult(b.playerCasts.coerceAtLeast(1), (b.time - b.introTime).toInt())
         t.result = result
-        if (dailies.best(t.day) == null) analytics.event(Analytics.DAILY_WON, mapOf(Analytics.CASTS to result.casts.toLong()))
+        if (dailies.best(t.day) == null) {
+            analytics.event(Analytics.DAILY_WON, mapOf(Analytics.CASTS to result.casts.toLong()))
+            firstDailyWin = true
+        }
         dailies.won(t.day, result, displayName())
         t.reward = economy.wonDuel(t.day)
         save()
@@ -6223,6 +6259,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         const val KEY_REVIVE_DAY = "reviveDay"
         const val KEY_REVIVES_USED = "revivesUsed"
         const val KEY_DAILY_LOST_DAY = "dailyLostDay"
+        const val KEY_RATING_ASKS = "ratingAsks"
+        const val KEY_RATING_DAY = "ratingDay"
+
+        /** How long after a win that matters Play's stars card is asked for (the next screen is up by then). */
+        const val RATING_DELAY_MS = 900L
 
         /** Set while the app is in the background with a bot duel on ("ladder", "daily"); still set at a cold start, it counts as lost. */
         const val KEY_DUEL_LEFT = "duelLeft"

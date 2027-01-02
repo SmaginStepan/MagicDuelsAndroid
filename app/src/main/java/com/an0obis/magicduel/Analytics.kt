@@ -137,6 +137,10 @@ class Analytics(private val marks: Marks, private val sink: Sink) {
         /** Chose a name of their own. */
         const val NAME_CHOSEN = "name_chosen"
 
+        /** Google Play's stars card was asked for (Play decides whether it shows), with [LEVEL]: the level reached, as on screen. */
+        const val RATING_ASKED = "rating_asked"
+        const val LEVEL = "level"
+
         private const val FIRST_DAY = "first_day"
         private const val MAX_WAITING = 50
 

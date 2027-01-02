@@ -362,6 +362,15 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
   (`kept_apart` in the server's database). They can still meet when both press Play.
 - **Duel challenges** in Options turns them off (on by default); the game then doesn't connect during levels.
 
+## Store rating (`RatingPrompt.kt`)
+- Right after a win that matters the game asks the store for its stars card (Google Play In-App Review;
+  on iPhone, Apple's rating request): on reaching levels 3, 5 and 8, and when the duel of the day is won
+  for the first time that day (back on its card).
+- At most 3 asks in all, at least 7 days apart (saved). The store itself decides whether the card shows,
+  so an ask may show nothing (and never does in builds not installed from the store).
+- It comes 0.9 s after the win's screen changes: during the next duel's 1.6 s intro, before anyone can act, or on
+  the card of the duel of the day. The game pauses while it is up. Not during store screenshots.
+
 ## Analytics (`Analytics.kt`)
 - Firebase Analytics, to see how far new players get. The game reports only these events:
 
@@ -382,6 +391,7 @@ Start: 4 elements (fire, water, earth, air). Lightning and shadow are already dr
 | `reminder_opened` | the game is opened with a tap on the reminder, each time |
 | `next_day_return` | the game is opened on the day after the first day (once, by the phone's date) |
 | `name_chosen` | the random name was replaced by a chosen one (once) |
+| `rating_asked` | Google Play's stars card was asked for (see Store rating), with `level` as on screen |
 
 - What a player passed before a version reported it isn't reported later.
 - In 0.2.5 the user property `name_prompt` told the two halves of the name test apart (asked at the
