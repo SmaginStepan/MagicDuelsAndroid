@@ -219,7 +219,8 @@ If the upload key is ever lost, Play support can reset it (Play App Signing keep
   online first); versionCode 11 / 0.2.8 (Dec 30) adds the duel of the day with its reminder (new permissions: notifications,
   asked for only when the player wants the reminder, and starting after a reboot; the new privacy policy has to go online
   first), the hit for clearing the field, and quicker opponents; versionCode 12 / 0.2.9 (Jan 1) makes a full field lose
-  against bots, gives 3 free revives a day (then 1 essence each), and counts leaving a running bot duel as a loss.
+  against bots, gives 3 free revives a day (then 1 essence each), and counts leaving a running bot duel as a loss; versionCode 13 / 0.2.10 (Jan 2) asks for a store rating after
+  levels 3, 5 and 8 and the first daily win of the day (the new privacy policy went online first).
   Every upload needs a higher versionCode.
 
 ## Release
@@ -462,5 +463,22 @@ Nuevas reglas para un jugador y el duelo del día:
 - Si el campo se llena por completo, pierdes el duelo. ¡Deja espacio libre!
 - Las 3 primeras resurrecciones de cada día son gratis; después cada una cuesta 1 de esencia.
 - Salir de un duelo en curso a otro modo cuenta como derrota (el juego pregunta antes). Aceptar un reto no: tu nivel te espera.
+</es-419>
+```
+
+- Release notes for 0.2.10 (versionCode 13):
+
+```
+<en-US>
+Enjoying the duels? After some of your wins the game now offers a quick way to rate it on Google Play. Thank you for every star and review!
+</en-US>
+<ru-RU>
+Нравятся дуэли? После некоторых побед игра теперь предложит быстро оценить её в Google Play. Спасибо за каждую звезду и отзыв!
+</ru-RU>
+<es-ES>
+¿Te gustan los duelos? Tras algunas victorias, el juego ahora te ofrece valorarlo rápidamente en Google Play. ¡Gracias por cada estrella y reseña!
+</es-ES>
+<es-419>
+¿Te gustan los duelos? Después de algunas victorias, el juego ahora te ofrece calificarlo rápidamente en Google Play. ¡Gracias por cada estrella y reseña!
 </es-419>
 ```
